@@ -1801,7 +1801,7 @@ interface DataTableAppliedFiltersProps<TData> {
     removeLabel?: (columnLabel: string) => string;
     collapsedLabel?: (count: number) => string;
 }
-declare function DataTableAppliedFilters<TData>({ table, columns, inlineChipLimit, removeLabel, collapsedLabel, }: DataTableAppliedFiltersProps<TData>): import("react/jsx-runtime").JSX.Element | null;
+declare function DataTableAppliedFilters<TData>({ table, columns, inlineChipLimit, removeLabel: removeLabelProp, collapsedLabel: collapsedLabelProp, }: DataTableAppliedFiltersProps<TData>): import("react/jsx-runtime").JSX.Element | null;
 export { DataTableAddFilter, DataTableAppliedFilters };
 ```
 
@@ -3250,6 +3250,27 @@ declare const defaultMessages: {
     };
     dataTable: {
         filterValue: string;
+        empty: string;
+        selectAllRows: string;
+        selectAllOnPage: string;
+        clearPageSelection: string;
+        selectRow: string;
+        rowActions: string;
+        columnsTrigger: string;
+        columnsHeading: string;
+        addFilter: string;
+        clearFilters: string;
+        removeFilter: string;
+        sortLabel: string;
+        filtersCollapsed: string;
+    };
+    tablePagination: {
+        nav: string;
+        previous: string;
+        next: string;
+        pageSize: string;
+        range: string;
+        rangeEmpty: string;
     };
     dialog: {
         close: string;
@@ -3275,4 +3296,6 @@ type ResolvedMessages<Group extends MessageGroup> = {
 declare function useMessages<Group extends MessageGroup>(group: Group, overrides?: Partial<Record<keyof DefaultMessages[Group], string | undefined>>): ResolvedMessages<Group>;
 export { defaultMessages, useMessages };
 export type { FormatMessages };
+declare function fillMessage(template: string, values: Record<string, string | number>): string;
+export { fillMessage };
 ```
