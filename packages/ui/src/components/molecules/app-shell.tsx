@@ -68,6 +68,12 @@ function AppShellContent({ className, ...props }: React.ComponentProps<'div'>) {
 // centred in 52px), and 12px to the divider after it (the 6px gap plus a
 // 6px end margin). The header owns these margins, so a margin a consumer
 // puts on the toggle does not apply.
+//
+// The end padding (pe-4) is the page gutter, --app-shell-page-gutter in
+// pageFrameClassName, so the last item in the header ends where the page
+// content does. The header is outside the page frame and cannot read that
+// variable: change both together. On a window wider than the frame, the
+// centred page ends before the header.
 const headerToggleClassName =
   '[&_[data-slot=sidebar-trigger]]:ms-0 [&_[data-slot=sidebar-trigger]]:me-1.5';
 
@@ -77,7 +83,7 @@ function AppShellHeader({ className, ...props }: React.ComponentProps<'header'>)
       data-slot="app-shell-header"
       className={cn(
         // biome-ignore lint/plugin/no-raw-shadow: the header hairline is an inset shadow so it never adds height
-        'bg-background md:in-[[data-variant=inset]~[data-slot=sidebar-inset]]:bg-surface sticky top-0 z-10 flex h-13 shrink-0 items-center gap-1.5 pe-5 ps-3 shadow-[inset_0_-1px_0_var(--border)] forced-colors:after:pointer-events-none forced-colors:after:absolute forced-colors:after:inset-x-0 forced-colors:after:bottom-0 forced-colors:after:border-b forced-colors:after:border-[CanvasText]',
+        'bg-background md:in-[[data-variant=inset]~[data-slot=sidebar-inset]]:bg-surface sticky top-0 z-10 flex h-13 shrink-0 items-center gap-1.5 pe-4 ps-3 shadow-[inset_0_-1px_0_var(--border)] forced-colors:after:pointer-events-none forced-colors:after:absolute forced-colors:after:inset-x-0 forced-colors:after:bottom-0 forced-colors:after:border-b forced-colors:after:border-[CanvasText]',
         headerToggleClassName,
         className,
       )}
@@ -121,6 +127,8 @@ const pageEnterClassName = 'animate-page-enter motion-reduce:animate-page-fade';
 // AppShellMain, its content is at most 1180px wide, and a 16px gutter sits on
 // every side at every width, the top and bottom included. The gutter is outside
 // the 1180px, so the frame is at most 1180px plus two gutters wide.
+// The end padding of AppShellHeader (pe-4) is the same value as the gutter:
+// change both together.
 //
 // The values are CSS variables on the frame, `--app-shell-page-width` and
 // `--app-shell-page-gutter`, so a descendant can read them (a full-bleed band
