@@ -206,7 +206,11 @@ function TablePagination({
         )}
       >
         {totalKnown ? (
-          (formatRange ?? ((range) => defaultFormatRange(range, t)))({ start, end, total: totalItems })
+          (formatRange ?? ((range) => defaultFormatRange(range, t)))({
+            start,
+            end,
+            total: totalItems,
+          })
         ) : (
           // One line box tall, so the footer keeps the height it has with the
           // range text. The text is not known, so there is nothing to announce.

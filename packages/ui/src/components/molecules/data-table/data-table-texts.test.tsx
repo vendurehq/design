@@ -122,7 +122,11 @@ const cases: TextCase[] = [
     translated: 'aria-label="Filter Name entfernen"',
     render: (own) =>
       table({
-        filters: { value: nameFilter, onValueChange: () => {}, columns: [{ id: 'name', label: 'Name' }] },
+        filters: {
+          value: nameFilter,
+          onValueChange: () => {},
+          columns: [{ id: 'name', label: 'Name' }],
+        },
         labels: withLabels(own, (text) => ({ removeFilter: (column) => `${text} ${column}` })),
       }),
   },
@@ -170,7 +174,13 @@ const cases: TextCase[] = [
     messages: { tablePagination: { previous: 'Vorherige Seite' } },
     translated: 'Vorherige Seite',
     render: (own) => (
-      <TablePagination page={2} pageSize={10} totalItems={30} onPageChange={() => {}} previousLabel={own} />
+      <TablePagination
+        page={2}
+        pageSize={10}
+        totalItems={30}
+        onPageChange={() => {}}
+        previousLabel={own}
+      />
     ),
   },
   {
@@ -179,7 +189,13 @@ const cases: TextCase[] = [
     messages: { tablePagination: { next: 'Nächste Seite' } },
     translated: 'Nächste Seite',
     render: (own) => (
-      <TablePagination page={1} pageSize={10} totalItems={30} onPageChange={() => {}} nextLabel={own} />
+      <TablePagination
+        page={1}
+        pageSize={10}
+        totalItems={30}
+        onPageChange={() => {}}
+        nextLabel={own}
+      />
     ),
   },
   {
@@ -233,13 +249,17 @@ describe.each(cases)('$name', ({ english, messages, translated, render }) => {
   });
 
   test('reads the text from FormatProvider messages', () => {
-    const html = renderToStaticMarkup(<FormatProvider messages={messages}>{render()}</FormatProvider>);
+    const html = renderToStaticMarkup(
+      <FormatProvider messages={messages}>{render()}</FormatProvider>,
+    );
     expect(html).toContain(translated);
     expect(html).not.toContain(english);
   });
 
   test('the own label wins over FormatProvider messages', () => {
-    const html = renderToStaticMarkup(<FormatProvider messages={messages}>{render('Eigen')}</FormatProvider>);
+    const html = renderToStaticMarkup(
+      <FormatProvider messages={messages}>{render('Eigen')}</FormatProvider>,
+    );
     expect(html).toContain('Eigen');
     expect(html).not.toContain(translated);
   });

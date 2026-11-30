@@ -1393,7 +1393,9 @@ export const Messages: Story = {
     await userEvent.click(selectAll);
     await userEvent.unhover(selectAll);
     await userEvent.click(canvas.getByRole('button', { name: 'Spalten' }));
-    await expect(await body.findByText('Spalten ein- und ausblenden')).toBeVisible();
+    const heading = await body.findByText('Spalten ein- und ausblenden');
+    // The menu fades in.
+    await waitFor(() => expect(heading).toBeVisible());
     await userEvent.keyboard('{Escape}');
   },
 };

@@ -221,7 +221,8 @@ function DataTableAppliedFilters<TData>({
 }: DataTableAppliedFiltersProps<TData>) {
   const t = useMessages('dataTable');
   const removeLabel =
-    removeLabelProp ?? ((columnLabel: string) => fillMessage(t.removeFilter, { column: columnLabel }));
+    removeLabelProp ??
+    ((columnLabel: string) => fillMessage(t.removeFilter, { column: columnLabel }));
   const collapsedLabel =
     collapsedLabelProp ?? ((count: number) => fillMessage(t.filtersCollapsed, { count }));
   const applied = table.getState().columnFilters;

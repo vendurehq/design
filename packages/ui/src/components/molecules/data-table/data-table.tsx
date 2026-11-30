@@ -66,6 +66,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { isDevelopment } from '../../../lib/env.ts';
+import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 import { DataTableBulkActions, useSelectionCache } from './data-table-bulk-actions.tsx';
 // Relative: `data-table-helpers` is closed in the package exports.
 import {
@@ -88,7 +89,6 @@ import { skeletonRowCountFor, useRememberedListTotal } from './data-table-row-co
 // Relative: `data-table-selection-storage` is closed in the package exports.
 import { useSelectionStorage } from './data-table-selection-storage.tsx';
 import { DataTableViewOptions } from './data-table-view-options.tsx';
-import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 
 // Id of the generated row-actions column. Public: it is the `skeletonCells` key
 // for the actions cell.
