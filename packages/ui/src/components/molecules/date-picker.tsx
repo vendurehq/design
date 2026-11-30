@@ -31,6 +31,7 @@ interface DatePickerProps extends Omit<React.ComponentProps<'div'>, 'defaultValu
   onValueChange?: (value: string | undefined) => void;
   min?: string;
   max?: string;
+  /** @default `messages.datePicker.placeholder`, "Pick a date" */
   placeholder?: React.ReactNode;
   clearable?: boolean;
   disabled?: boolean;
@@ -52,7 +53,7 @@ function DatePicker(allProps: DatePickerProps) {
     onValueChange,
     min,
     max,
-    placeholder = 'Pick a date',
+    placeholder,
     clearable = true,
     disabled,
     invalid,
@@ -78,6 +79,7 @@ function DatePicker(allProps: DatePickerProps) {
   const triggerId = id ?? generatedId;
   const { locale } = useFormatSettings();
   const t = useMessages('datePicker', { clear: clearLabel });
+  const placeholderText = placeholder !== undefined ? placeholder : t.placeholder;
   const selected = parseCalendarDate(value);
   const minDate = parseCalendarDate(min);
   const maxDate = parseCalendarDate(max);
@@ -114,7 +116,7 @@ function DatePicker(allProps: DatePickerProps) {
             data-placeholder={selected ? undefined : ''}
             className={cn('truncate', !selected && 'text-faint-foreground')}
           >
-            {selected ? formatDateLabel(selected, locale) : placeholder}
+            {selected ? formatDateLabel(selected, locale) : placeholderText}
           </span>
         </PopoverTrigger>
         <PopoverContent

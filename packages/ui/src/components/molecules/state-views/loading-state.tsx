@@ -1,3 +1,5 @@
+'use client';
+
 import { Skeleton } from '@vendure-io/ui/components/atoms/skeleton';
 import { Spinner } from '@vendure-io/ui/components/atoms/spinner';
 import { cn } from '@vendure-io/ui/lib/utils';

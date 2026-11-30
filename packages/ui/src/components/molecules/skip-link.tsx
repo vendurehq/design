@@ -1,23 +1,25 @@
+'use client';
+
 import { cn } from '@vendure-io/ui/lib/utils';
 import type * as React from 'react';
+import { useMessages } from '../../lib/format-messages.ts';
 
 interface SkipLinkProps extends React.ComponentProps<'a'> {
   /** The main-content element to focus. Include the leading `#`. */
   href?: `#${string}`;
+  /** @default `messages.skipLink.label`, "Skip to main content" */
+  children?: React.ReactNode;
 }
 
 /**
  * Keyboard-only escape hatch for repeated application chrome. Place it as the
  * first focusable element in the document and point it at `AppShellMain` (whose
- * default id is `main-content`). Native anchor behavior keeps this server-safe
- * and works before React hydrates.
+ * default id is `main-content`). Native anchor behavior works before React
+ * hydrates. A client component, for its text from `FormatProvider`: a server
+ * component can still render it.
  */
-function SkipLink({
-  className,
-  href = '#main-content',
-  children = 'Skip to main content',
-  ...props
-}: SkipLinkProps) {
+function SkipLink({ className, href = '#main-content', children, ...props }: SkipLinkProps) {
+  const t = useMessages('skipLink');
   return (
     <a
       data-slot="skip-link"
@@ -28,7 +30,7 @@ function SkipLink({
       )}
       {...props}
     >
-      {children}
+      {children !== undefined ? children : t.label}
     </a>
   );
 }

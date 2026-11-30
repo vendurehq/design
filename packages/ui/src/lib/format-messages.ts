@@ -15,6 +15,8 @@ const defaultMessages = {
     search: 'Find {label}…',
     /** Screen-reader text of BreadcrumbEllipsis. */
     more: 'More',
+    /** Accessible name of the Breadcrumb landmark. */
+    nav: 'breadcrumb',
   },
   codeBlock: {
     copyCode: 'Copy code',
@@ -44,6 +46,8 @@ const defaultMessages = {
   confirmDialog: {
     /** Screen-reader text of the spinner while the confirm action runs. */
     loading: 'Loading',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
   },
   copyButton: {
     copy: 'Copy',
@@ -56,6 +60,8 @@ const defaultMessages = {
   multiSelect: {
     /** Stands in for the selected values while the options load. */
     loading: 'Loading…',
+    /** The trigger's text when nothing is selected. */
+    placeholder: 'Select…',
   },
   passwordInput: {
     showPassword: 'Show password',
@@ -64,6 +70,16 @@ const defaultMessages = {
   secretValue: {
     /** Screen-reader text of the spinner while the value loads. */
     loading: 'Loading',
+    /** Accessible name while the value is masked. */
+    hidden: 'Hidden value',
+    /** Accessible name of the reveal button. */
+    show: 'Show value',
+    /** Accessible name of the button that masks the value again. */
+    hide: 'Hide value',
+    copy: 'Copy value',
+    copied: 'Value copied',
+    /** Shown when `loadValue` rejects. */
+    loadError: "Couldn't load the value.",
   },
   searchTrigger: {
     label: 'Search',
@@ -85,6 +101,12 @@ const defaultMessages = {
   anonymizedToken: {
     /** Screen-reader text while the token loads (`value={undefined}`). */
     loading: 'Loading token',
+    /** Accessible name while the preview is blurred. */
+    obscured: 'Partially obscured token',
+    /** Accessible name while the preview is sharp. */
+    preview: 'Partially visible token',
+    copy: 'Copy token',
+    copied: 'Token copied',
   },
   dateTime: {
     /** Screen-reader text while the date loads (`value={undefined}`). */
@@ -101,16 +123,22 @@ const defaultMessages = {
   datePicker: {
     /** Accessible name of the button that clears the date. */
     clear: 'Clear date',
+    /** The trigger's text with no date. */
+    placeholder: 'Pick a date',
   },
   dateTimePicker: {
     /** Accessible name of the button that clears the date and time. */
     clear: 'Clear date and time',
     /** Accessible name of the time field. */
     time: 'Time',
+    /** The trigger's text with no date. */
+    placeholder: 'Pick a date and time',
   },
   dateRangePicker: {
     /** Accessible name of the button that clears the range. */
     clear: 'Clear date range',
+    /** The trigger's text with no range. */
+    placeholder: 'Pick a date range',
   },
   fileDropzone: {
     typeNotAccepted: 'This file type is not accepted.',
@@ -132,6 +160,12 @@ const defaultMessages = {
     byte: 'B',
     kilobyte: 'KB',
     megabyte: 'MB',
+    /** The field's label. */
+    label: 'Upload files',
+    /** The drop prompt. */
+    empty: 'Drag and drop files here, or choose files',
+    /** The drop prompt while files are dragged over. */
+    drag: 'Drop files to add them',
   },
   dataTable: {
     /** Placeholder and accessible name of the filter editor's default value input. */
@@ -177,6 +211,69 @@ const defaultMessages = {
     /** The range text of an empty list. */
     rangeEmpty: '0 of 0',
   },
+  checklist: {
+    /** Accessible name of the dismiss button. */
+    dismiss: 'Dismiss checklist',
+    /** Label of the group of finished steps. */
+    completed: 'Completed',
+    /** Read after a done step's label in system mode. */
+    stepDone: 'done',
+    /** Read after an open step's label in system mode. */
+    stepOpen: 'not done',
+    /** The count beside the title. `{done}` and `{total}` are step counts. */
+    count: '{done} of {total}',
+    /** Announced when the count changes. */
+    announcement: '{done} of {total} steps done',
+  },
+  errorState: {
+    /** The headline. */
+    title: 'Something went wrong',
+    /** The retry button. */
+    retry: 'Try again',
+  },
+  idChip: {
+    /** The tooltip before copying. The copy button's name adds the shown text: "Copy 9f2c4e1". */
+    copy: 'Copy',
+    copied: 'Copied',
+  },
+  issuedSecret: {
+    /** The copy button with one value. `{secret}` is the `secretName`. */
+    copy: 'Copy {secret}',
+    copied: 'Copied',
+    /** `{secret}` is the `secretName`. */
+    notice: 'You can copy the {secret} only now.',
+    /** `{secret}` is the `secretName`. */
+    fallbackDescription: 'The clipboard is not available. Select the {secret} and copy it by hand.',
+    /** `{secret}` is the `secretName`. */
+    warningTitle: 'The {secret} is not copied',
+    warningDescription:
+      'You cannot copy it after you close. Copy it now, or close without copying.',
+    /** IssuedSecretFooter's button. */
+    done: 'Done',
+    /** IssuedSecretFooter's button after the warning. */
+    closeAnyway: 'Close without copying',
+  },
+  pagination: {
+    /** Accessible name of the Pagination landmark. */
+    nav: 'pagination',
+    /** Accessible name of PaginationPrevious. */
+    previous: 'Go to previous page',
+    /** Visible text of PaginationPrevious. */
+    previousText: 'Previous',
+    /** Accessible name of PaginationNext. */
+    next: 'Go to next page',
+    /** Visible text of PaginationNext. */
+    nextText: 'Next',
+    /** Screen-reader text of PaginationEllipsis. */
+    more: 'More pages',
+  },
+  skipLink: {
+    label: 'Skip to main content',
+  },
+  spinner: {
+    /** The spinner's accessible name. */
+    loading: 'Loading',
+  },
   dialog: {
     /** Accessible name of the ✕, and the text of DialogFooter's Close button. */
     close: 'Close',
@@ -198,6 +295,10 @@ const defaultMessages = {
     previous: 'Previous slide',
     /** Screen-reader text of CarouselNext. */
     next: 'Next slide',
+    /** The Carousel region's `aria-roledescription`. */
+    region: 'carousel',
+    /** A CarouselItem's `aria-roledescription`. */
+    slide: 'slide',
   },
   command: {
     /** Screen-reader title of CommandDialog. */

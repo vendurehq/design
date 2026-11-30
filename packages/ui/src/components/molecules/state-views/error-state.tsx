@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from '@vendure-io/ui/components/atoms/button';
 import {
   Empty,
@@ -11,6 +13,7 @@ import { ErrorIllustration } from '@vendure-io/ui/components/molecules/illustrat
 import { cn } from '@vendure-io/ui/lib/utils';
 import { TriangleAlertIcon } from 'lucide-react';
 import { warnDeprecated } from '../../../lib/deprecated.ts';
+import { useMessages } from '../../../lib/format-messages.ts';
 
 // `title` is redefined as `ReactNode`, so drop the native string `title` attr.
 export interface ErrorStateProps extends Omit<React.ComponentProps<typeof Empty>, 'title'> {
@@ -27,13 +30,19 @@ export interface ErrorStateProps extends Omit<React.ComponentProps<typeof Empty>
    * for a 404), or `illustration={null}` to fall back to `icon`.
    */
   illustration?: React.ReactNode | null;
-  /** The headline. Defaults to "Something went wrong". */
+  /**
+   * The headline.
+   * @default `messages.errorState.title`, "Something went wrong"
+   */
   title?: React.ReactNode;
   /** Optional supporting copy. */
   description?: React.ReactNode;
   /** When provided, renders a "Try again" button that calls this handler. */
   onRetry?: () => void;
-  /** Label for the retry button. Defaults to "Try again". */
+  /**
+   * Label for the retry button.
+   * @default `messages.errorState.retry`, "Try again"
+   */
   retryLabel?: React.ReactNode;
   /** Extra actions (e.g. a not-found "Go back" link) rendered beside retry. */
   children?: React.ReactNode;
@@ -62,16 +71,17 @@ export interface ErrorStateProps extends Omit<React.ComponentProps<typeof Empty>
 function ErrorState({
   icon,
   illustration,
-  title = 'Something went wrong',
+  title,
   description,
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel,
   children,
   bordered = false,
   size: sizeProp = 'default',
   className,
   ...props
 }: ErrorStateProps) {
+  const t = useMessages('errorState');
   if (sizeProp === 'compact') warnDeprecated('ErrorState', 'size="compact"', 'size="sm"');
   const size = sizeProp === 'compact' ? 'sm' : sizeProp;
   const small = size === 'sm';
@@ -114,7 +124,9 @@ function ErrorState({
             {resolvedIcon}
           </EmptyMedia>
         ) : null}
-        <EmptyTitle className={cn(small && 'text-style-card-title')}>{title}</EmptyTitle>
+        <EmptyTitle className={cn(small && 'text-style-card-title')}>
+          {title !== undefined ? title : t.title}
+        </EmptyTitle>
         {description ? (
           <EmptyDescription className={cn(small && 'text-sm')}>{description}</EmptyDescription>
         ) : null}
@@ -123,7 +135,7 @@ function ErrorState({
         <EmptyContent className={cn(small && 'gap-2')}>
           {onRetry ? (
             <Button variant="outline" size="sm" onClick={onRetry}>
-              {retryLabel}
+              {retryLabel !== undefined ? retryLabel : t.retry}
             </Button>
           ) : null}
           {children}

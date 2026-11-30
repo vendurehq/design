@@ -1,15 +1,20 @@
+"use client"
+
 import * as React from "react"
 
 import { cn } from "@vendure-io/ui/lib/utils"
 import { Button } from "@vendure-io/ui/components/atoms/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 import { warnDeprecated } from "../../lib/deprecated.ts"
+import { useMessages } from "../../lib/format-messages.ts"
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+// `aria-label` defaults to `messages.pagination.nav`, "pagination".
+function Pagination({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"nav">) {
+  const t = useMessages("pagination", { nav: ariaLabel })
   return (
     <nav
       role="navigation"
-      aria-label="pagination"
+      aria-label={t.nav}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -70,35 +75,53 @@ function PaginationLink({
 
 function PaginationPrevious({
   className,
-  text = "Previous",
+  text,
+  "aria-label": ariaLabel,
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: React.ComponentProps<typeof PaginationLink> & {
+  /**
+   * The visible text, from the `sm` breakpoint up.
+   * @default `messages.pagination.previousText`, "Previous"
+   */
+  text?: string
+}) {
+  // `aria-label` defaults to `messages.pagination.previous`, "Go to previous page".
+  const t = useMessages("pagination", { previousText: text, previous: ariaLabel })
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={t.previous}
       size="default"
       className={cn("ps-2!", className)}
       {...props}
     >
       <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block">{t.previousText}</span>
     </PaginationLink>
   )
 }
 
 function PaginationNext({
   className,
-  text = "Next",
+  text,
+  "aria-label": ariaLabel,
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: React.ComponentProps<typeof PaginationLink> & {
+  /**
+   * The visible text, from the `sm` breakpoint up.
+   * @default `messages.pagination.nextText`, "Next"
+   */
+  text?: string
+}) {
+  // `aria-label` defaults to `messages.pagination.next`, "Go to next page".
+  const t = useMessages("pagination", { nextText: text, next: ariaLabel })
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={t.next}
       size="default"
       className={cn("pe-2!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block">{t.nextText}</span>
       <ChevronRightIcon data-icon="inline-end" />
     </PaginationLink>
   )
@@ -106,8 +129,16 @@ function PaginationNext({
 
 function PaginationEllipsis({
   className,
+  label,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<"span"> & {
+  /**
+   * Screen-reader text of the ellipsis.
+   * @default `messages.pagination.more`, "More pages"
+   */
+  label?: string
+}) {
+  const t = useMessages("pagination", { more: label })
   return (
     <span
       aria-hidden
@@ -120,7 +151,7 @@ function PaginationEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{t.more}</span>
     </span>
   )
 }

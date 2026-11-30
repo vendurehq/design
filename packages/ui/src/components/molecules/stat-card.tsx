@@ -1,3 +1,5 @@
+'use client';
+
 import { Card, CardAction, CardContent, CardHeader } from '@vendure-io/ui/components/atoms/card';
 import { useFormatSettings } from '@vendure-io/ui/components/molecules/format-provider';
 import { SkeletonLine } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
