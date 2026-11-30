@@ -68,8 +68,6 @@
 - `@vendure-io/ui/components/molecules/chip` → `./src/components/molecules/chip.tsx`
 - `@vendure-io/ui/components/molecules/choice-card` → `./src/components/molecules/choice-card.tsx`
 - `@vendure-io/ui/components/molecules/code-block` → `./src/components/molecules/code-block.tsx`
-- `@vendure-io/ui/components/molecules/code-block/file-type-icons` → `./src/components/molecules/code-block/file-type-icons.tsx`
-- `@vendure-io/ui/components/molecules/code-block/transform-command` → `./src/components/molecules/code-block/transform-command.tsx`
 - `@vendure-io/ui/components/molecules/collapsible-section` → `./src/components/molecules/collapsible-section.tsx`
 - `@vendure-io/ui/components/molecules/combobox-free-text` → `./src/components/molecules/combobox-free-text.tsx`
 - `@vendure-io/ui/components/molecules/confirm-dialog` → `./src/components/molecules/confirm-dialog.tsx`
@@ -259,7 +257,9 @@ declare function BreadcrumbItem({ className, ...props }: React.ComponentProps<"l
 declare function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 declare function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
-declare function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">): import("react/jsx-runtime").JSX.Element;
+declare function BreadcrumbEllipsis({ className, label, ...props }: React.ComponentProps<"span"> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 type BreadcrumbMenuOption = {
     value: string;
     label: string;
@@ -408,8 +408,12 @@ declare function useCarousel(): CarouselContextProps;
 declare function Carousel({ orientation, opts, setApi, plugins, className, children, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
 declare function CarouselContent({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function CarouselItem({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
-declare function CarouselPrevious({ className, variant, size, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
-declare function CarouselNext({ className, variant, size, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
+declare function CarouselPrevious({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
+declare function CarouselNext({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 export { type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, useCarousel, };
 ```
 
@@ -1100,8 +1104,12 @@ declare function Sidebar({ side: sideProp, variant, collapsible, className, chil
         description?: string;
     };
 }): import("react/jsx-runtime").JSX.Element;
-declare function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
-declare function SidebarRail({ className, ...props }: React.ComponentProps<"button">): import("react/jsx-runtime").JSX.Element;
+declare function SidebarTrigger({ className, onClick, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
+declare function SidebarRail({ className, label, ...props }: React.ComponentProps<"button"> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 declare function SidebarInset({ className, render, ...props }: useRender.ComponentProps<"main">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 declare function SidebarInput({ className, ...props }: React.ComponentProps<typeof Input>): import("react/jsx-runtime").JSX.Element;
 declare function SidebarHeader({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
@@ -1567,32 +1575,6 @@ declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockAc
 export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
 export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
-```
-
-## `@vendure-io/ui/components/molecules/code-block/file-type-icons`
-
-```ts
-interface FileTypeIconDef {
-    title: string;
-    path: string;
-}
-declare function matchFileTypeIcon(filename: string): FileTypeIconDef | undefined;
-declare function FileTypeIcon({ icon }: {
-    icon: FileTypeIconDef;
-}): import("react/jsx-runtime").JSX.Element;
-export { FileTypeIcon, matchFileTypeIcon };
-export type { FileTypeIconDef };
-```
-
-## `@vendure-io/ui/components/molecules/code-block/transform-command`
-
-```ts
-type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
-declare const PACKAGE_MANAGERS: PackageManager[];
-declare function isPackageManagerCommand(code: string): boolean;
-declare function transformCommand(code: string, targetPm: PackageManager): string;
-export { PACKAGE_MANAGERS, isPackageManagerCommand, transformCommand };
-export type { PackageManager };
 ```
 
 ## `@vendure-io/ui/components/molecules/collapsible-section`
@@ -3131,6 +3113,17 @@ import { type ClassValue } from 'clsx';
 export declare function cn(...inputs: ClassValue[]): string;
 ```
 
+## Internal: `src/components/molecules/code-block/transform-command.tsx`
+
+```ts
+type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+declare const PACKAGE_MANAGERS: PackageManager[];
+declare function isPackageManagerCommand(code: string): boolean;
+declare function transformCommand(code: string, targetPm: PackageManager): string;
+export { PACKAGE_MANAGERS, isPackageManagerCommand, transformCommand };
+export type { PackageManager };
+```
+
 ## Internal: `src/components/molecules/data-table/data-table-row-count-storage.tsx`
 
 ```ts
@@ -3169,6 +3162,9 @@ declare const defaultMessages: {
     breadcrumb: {
         loading: string;
         retry: string;
+        empty: string;
+        search: string;
+        more: string;
     };
     codeBlock: {
         copyCode: string;
@@ -3180,6 +3176,9 @@ declare const defaultMessages: {
     };
     combobox: {
         loading: string;
+        open: string;
+        clear: string;
+        remove: string;
     };
     comboboxFreeText: {
         loading: string;
@@ -3343,6 +3342,15 @@ declare const defaultMessages: {
     sidebar: {
         mobileTitle: string;
         mobileDescription: string;
+        toggle: string;
+    };
+    carousel: {
+        previous: string;
+        next: string;
+    };
+    command: {
+        title: string;
+        description: string;
     };
 };
 type DefaultMessages = typeof defaultMessages;
