@@ -1397,25 +1397,39 @@ export const uiGuidance = [
     id: 'multi-select',
     title: 'MultiSelect',
     summary:
-      'Choose multi-value controls by option count, search need, and how selected values must read.',
+      'Pick several values from a managed set in one searchable field: the picks are chips on one line, and the rest go behind a "+N" chip.',
     sourceStory: 'multi-select-guidance.stories.tsx',
     components: ['MultiSelect'],
     rules: [
       {
-        title: 'Use a compact multi-value trigger for bounded sets',
-        body: 'Use MultiSelect when several values may be chosen from a managed option set without exposing every checkbox.',
+        title: 'Use MultiSelect for several values from a managed set',
+        body: 'Use MultiSelect when several values may be picked from a set that already exists, such as facet values, channels or roles. It is searchable, so it also fits long sets.',
       },
       {
         title: 'Small visible sets may use checkboxes',
         body: 'Prefer a checkbox group when the option set is short and seeing every choice improves the task.',
       },
       {
-        title: 'Long sets need search',
-        body: 'Use a searchable multi-select or relation selector when scanning the full list is unreasonable.',
+        title: 'Search large sets on the server',
+        body: 'Pass `onSearchChange` and give the results as `items`, with `isLoading` while they load. Pass the items of saved values as `selectedItems`, so their chips have labels before any search.',
       },
       {
-        title: 'Summarize large selections',
-        body: 'Use a count or domain summary when joined labels would truncate into an unreadable trigger.',
+        title: 'Group the options of a mixed set',
+        body: 'When the values come from several sets, such as the facets of facet values, pass `itemToGroup`. The list shows each group under its name, and the "+N" tooltip names a hidden value as "group · label".',
+      },
+      {
+        title: 'Do not rebuild the field from Combobox parts',
+        body: 'MultiSelect keeps the field one line and 34px high, keeps the list open and in place while the user picks, and handles Enter, Backspace and Escape. Compose ComboboxChips yourself only when the values are free text.',
+      },
+    ],
+    replaces: [
+      {
+        pattern: 'A Combobox with chips that wrap onto new lines as values are picked',
+        use: ['MultiSelect'],
+      },
+      {
+        pattern: 'A select trigger that lists the picked labels joined with commas',
+        use: ['MultiSelect'],
       },
     ],
     related: ['combobox-free-text'],
