@@ -183,7 +183,6 @@ test('AppShellPage is the page frame: centred, 1180px of content, the gutter on 
     expect.arrayContaining([
       '[--app-shell-page-width:1180px]',
       '[--app-shell-page-gutter:--spacing(4)]',
-      'md:[--app-shell-page-gutter:--spacing(8)]',
       'mx-auto',
       'w-full',
       // The gutter sits outside the 1180px: the frame adds two gutters to the cap.
@@ -192,4 +191,8 @@ test('AppShellPage is the page frame: centred, 1180px of content, the gutter on 
       'p-(--app-shell-page-gutter)',
     ]),
   );
+  // One gutter at every width: no breakpoint sets another value.
+  expect(
+    pageFrameClassName.split(' ').filter((name) => name.includes('--app-shell-page-gutter:')),
+  ).toEqual(['[--app-shell-page-gutter:--spacing(4)]']);
 });
