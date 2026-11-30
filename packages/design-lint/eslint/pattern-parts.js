@@ -104,7 +104,7 @@ const rawArbitraryValue =
 // Shared regex building blocks for the no-raw-spacing rule: padding, margin,
 // gap and space utilities with a raw arbitrary value, negative or not, on any
 // side. Sizes, insets and grid templates are out of scope.
-export const arbitrarySpacing = `-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-${rawArbitraryValue}`;
+export const arbitrarySpacing = `-?(?:p(?:bs|be|[xytrblse])?|m(?:bs|be|[xytrblse])?|gap(?:-[xy])?|space-[xy])-${rawArbitraryValue}`;
 // Inline style keys for padding, margin and gap.
 export const spacingStyleKey =
   '(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)';

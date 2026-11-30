@@ -12,7 +12,7 @@ or {
   $name <: r"^Avatar(?:Fallback|Image)?$",
   $attributes <: some JsxAttribute(name=$attribute) as $className where {
     $attribute <: r"^className$",
-    $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded(?:-[a-z0-9]+)*(?:-\[[^\]]*\]|-\([^)]*\))?(?:[^a-zA-Z0-9_-]|$).*",
+    $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded(?:-[a-z0-9]+)*(?:-\[[^\]]*\]|-\([^)]*\))?(?:[^a-zA-Z0-9_-]|$).*" },
     register_diagnostic(span=$className, message="Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape=\"square\" for an account or a channel.", severity="warn")
   }
 }

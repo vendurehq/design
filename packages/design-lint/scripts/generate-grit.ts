@@ -196,8 +196,15 @@ type Severity = 'error' | 'warn';
 const diagnostic = (span: string, message: string, severity: Severity) =>
   `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
 
-// The className attribute of the named elements, reported once when its text
-// (every string of a cn() call included) matches every pattern.
+// A string in the className attribute that matches the pattern: the value
+// itself, a string or template chunk in a cn() call or a condition. Only
+// strings count, so an identifier such as \`className={rounded}\` does not.
+const classStringMatches = (pattern: string, index = 0) =>
+  `$className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text${index} where { $text${index} <: r"(?s).*${pattern}.*" },`;
+
+// The className attribute of the named elements, reported once when its
+// strings (every string of a cn() call included) match every pattern, each in
+// any of them.
 function classNameGrit(
   header: string,
   elements: string,
@@ -206,8 +213,8 @@ function classNameGrit(
   severity: Severity,
 ) {
   const conditions = patterns
-    .map((pattern) => `$className <: r"(?s).*${pattern}.*",`)
-    .join('\n      ');
+    .map((pattern, index) => classStringMatches(pattern, index))
+    .join('\n    ');
   return `${elementHeader}
 ${header}
 or {
@@ -268,7 +275,7 @@ or {
     },
     $attributes <: some JsxAttribute(name=$attribute) as $className where {
       $attribute <: r"^className$",
-      $className <: r"(?s).*${animateSpin}.*",
+      ${classStringMatches(animateSpin)}
       ${diagnostic('$className', spinnerMessage, severity)}
     }
   }

@@ -14,9 +14,9 @@ or {
   $name <: r"^[a-zA-Z][a-zA-Z0-9.]*$",
   $attributes <: some JsxAttribute(name=$attribute) as $className where {
     $attribute <: r"^className$",
-    $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded-full(?:[^a-zA-Z0-9_-]|$).*",
-      $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:size|h)-[2-7](?:[^a-zA-Z0-9_./-]|$).*",
-      $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:bg|border)-(?:success|warning|destructive|info).*",
+    $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded-full(?:[^a-zA-Z0-9_-]|$).*" },
+    $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text1 where { $text1 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:size|h)-[2-7](?:[^a-zA-Z0-9_./-]|$).*" },
+    $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text2 where { $text2 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:bg|border)-(?:success|warning|destructive|info).*" },
     register_diagnostic(span=$className, message="Hand-drawn status marker. Use TimelineMarker from @vendure-io/ui/components/molecules/timeline or StatusBadge from @vendure-io/ui/components/molecules/status-badge, with a state-dictionary tone.", severity="error")
   }
 }

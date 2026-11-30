@@ -15,7 +15,7 @@ or {
     },
     $attributes <: some JsxAttribute(name=$attribute) as $className where {
       $attribute <: r"^className$",
-      $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])animate-spin(?:[^a-zA-Z0-9_-]|$).*",
+      $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])animate-spin(?:[^a-zA-Z0-9_-]|$).*" },
       register_diagnostic(span=$className, message="Use Spinner from @vendure-io/ui/components/atoms/spinner, or LoadingState from @vendure-io/ui/components/molecules/state-views/loading-state for a loading region. Do not spin an icon or a border with animate-spin.", severity="error")
     }
   }

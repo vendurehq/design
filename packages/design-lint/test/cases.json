@@ -237,6 +237,7 @@
       "const view = <div className='gap-[0.3rem]' />;",
       "const view = <div className='space-y-[5px]' />;",
       "const view = <div className='-mt-[2px]' />;",
+      "const view = <div className='pbs-[3px] mbe-1' />;",
       "const view = <div className='has-[>kbd]:ms-[-0.275rem]' />;",
       "const view = <div className='md:hover:py-[7.5px]' />;",
       "const view = <div className='!px-[.5rem]' />;",
@@ -324,7 +325,8 @@
       "const view = <Kbd>K</Kbd>;",
       "const view = <div className='animate-spin-slow notanimate-spin' />;",
       "const view = <div title='animate-spin' />;",
-      "const view = <Kbdish />;"
+      "const view = <Kbdish />;",
+      "const view = <Loader2 className={spin ? spinning : idle} />;"
     ],
     "invalid": [
       "const view = <Loader2 className='size-4 animate-spin' />;",
@@ -341,7 +343,8 @@
       "const view = <AvatarBadge className='rounded-lg' />;",
       "const view = <div className='rounded-lg' />;",
       "const view = <Avatar title='rounded-lg' />;",
-      "const view = <Avatar><AvatarImage src='x' /><div className='rounded-lg' /></Avatar>;"
+      "const view = <Avatar><AvatarImage src='x' /><div className='rounded-lg' /></Avatar>;",
+      "const view = <Avatar className={rounded} />;"
     ],
     "invalid": [
       "const view = <Avatar className='rounded-lg' />;",
@@ -391,7 +394,8 @@
       "const view = <DialogContent size='xl' className='max-h-96 flex flex-col gap-0'>A</DialogContent>;",
       "const view = <div className='max-w-lg' />;",
       "const view = <SheetContent className='h-full overflow-y-auto' />;",
-      "const view = <DialogContent title='w-full'>A</DialogContent>;"
+      "const view = <DialogContent title='w-full'>A</DialogContent>;",
+      "const view = <DialogContent className={width}>A</DialogContent>;"
     ],
     "invalid": [
       "const view = <DialogContent className='sm:max-w-[560px]'>A</DialogContent>;",
