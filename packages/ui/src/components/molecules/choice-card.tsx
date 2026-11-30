@@ -164,7 +164,9 @@ function SelectedEdge({ edgeId, input }: { edgeId: string; input: ChoiceCardInpu
       data-slot="choice-card-edge"
       className="pointer-events-none absolute -inset-px z-10 rounded-[inherit]"
       style={{
+        // biome-ignore lint/plugin/no-raw-shadow: the moving edge draws the same inset ring as the checked card
         boxShadow: 'inset 0 0 0 2px var(--primary)',
+        // biome-ignore lint/plugin/no-raw-radius: motion measures the radius for the layout animation
         ...(radius !== undefined ? { borderRadius: radius } : null),
       }}
       initial={jump && input !== null ? { opacity: 0 } : false}
@@ -210,6 +212,7 @@ const choiceCardVariants = cva(
     // (inset-0) its corners would take the outer radius and leave a gap
     // between two strokes. So the card never clips its children: the media
     // variant rounds the image itself to the padding box instead.
+    // biome-ignore lint/plugin/no-raw-shadow: the checked ring is an inset shadow on the card edge
     'after:pointer-events-none after:absolute after:-inset-px after:z-10 after:rounded-[inherit] after:[transition:box-shadow_var(--transition-duration-fast)_var(--ease-soft)] data-[mode=multiple]:data-checked:border-primary data-[mode=multiple]:data-checked:hover:border-primary data-[mode=multiple]:data-checked:after:shadow-[inset_0_0_0_2px_var(--primary)]',
   ],
   {
