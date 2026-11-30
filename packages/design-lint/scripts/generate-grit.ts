@@ -1,11 +1,16 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  animateSpin,
+  anyRounded,
+  arbitraryFont,
   arbitraryFontSize,
   arbitraryRadius,
   arbitraryShadow,
+  arbitrarySpacing,
   classStart,
   colorFunctionNames,
+  fontStyleKey,
   offScaleRadius,
   offScaleShadow,
   opacitySuffix,
@@ -13,8 +18,13 @@ import {
   radiusStyleKey,
   rampNames,
   rampSteps,
+  roundedFull,
   shadowStyleKey,
+  smallMarkerSize,
+  spacingStyleKey,
+  toneFill,
   utilityPrefixes,
+  widthClass,
 } from '../eslint/pattern-parts.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -80,15 +90,27 @@ const shadowHeader = `// Flags an arbitrary shadow (shadow-[0_1px_2px_…], shad
 // colours belong to no-raw-colors; inset-shadow-*, drop-shadow-* and
 // text-shadow-* are not matched. Mirrors eslint/index.js.`;
 
+// A literal inline style value: a number, a negative number, a string or a
+// template. A value that holds a variable, a token or an expression is refused
+// by literalValueExceptions. Mirrors isLiteralStyleValue in eslint/index.js.
+const literalStyleValue = '(?:-\\s*)?(?:[0-9.][0-9a-zA-Z._]*|\'[^\']*\'|\\"[^\\"]*\\"|`[^`]*`)';
+const literalValueExceptions = '(?s).*(?:var\\(|--|\\$\\{).*';
+
 function gritFile(
   pattern: string,
   message: string,
   header: string,
   severity: 'error' | 'warn',
   styleKey?: string,
+  literalValuesOnly = false,
 ): string {
   const diagnostic = (span: string) =>
     `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
+  const memberValue = literalValuesOnly ? `\\s*:\\s*${literalStyleValue}` : '\\s*:.*';
+  const memberException = literalValuesOnly
+    ? `,
+      not $member <: r"${literalValueExceptions}"`
+    : '';
   // An object literal key, quoted or not, plain or shorthand. The span is the key
   // node, not the whole member: a member before a trailing comma matches twice.
   // The member must start with the key, so a destructured or method key nested
@@ -98,13 +120,17 @@ function gritFile(
   JsLiteralMemberName() as $key where {
     $key <: r"['\\"]?${styleKey}['\\"]?",
     $key <: within JsPropertyObjectMember() as $member where {
-      $member <: r"(?s)['\\"]?${styleKey}['\\"]?\\s*:.*"
+      $member <: r"(?s)['\\"]?${styleKey}['\\"]?${memberValue}"${memberException}
     },
     ${diagnostic('$key')}
-  },
+  }${
+    literalValuesOnly
+      ? ''
+      : `,
   JsShorthandPropertyObjectMember() as $key where {
     $key <: r"${styleKey}",
     ${diagnostic('$key')}
+  }`
   }`
     : '';
   return `engine biome(1.0)
@@ -133,22 +159,219 @@ or {
 `;
 }
 
+const forbiddenSpacing = `.*${classStart}${arbitrarySpacing}.*`;
+
+const spacingMessage =
+  'Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.';
+
+const spacingHeader = `// Flags a padding, margin, gap or space utility with a raw arbitrary value
+// (p-[13px], -mx-[7px], gap-[0.3rem], ms-[-0.275rem], pe-[calc(4px+1px)]) and
+// a literal inline padding, margin, gap, rowGap or columnGap. A value built
+// from a variable or a token (p-(--x), gap-[var(--x)], ps-[calc(var(--x)*2)],
+// gap-[--spacing(2)]) and a computed inline value are allowed. Sizes, insets
+// and grid templates are not checked. Mirrors eslint/index.js.`;
+
+const forbiddenFont = `.*${classStart}${arbitraryFont}.*`;
+
+const fontMessage =
+  'Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.';
+
+const fontHeader = `// Flags an arbitrary font family or weight (font-[450], font-['Inter']) unless
+// it is a variable, a raw arbitrary line height or letter spacing
+// (leading-[1.1], tracking-[0.01em]), and a literal inline fontFamily,
+// fontWeight, lineHeight or letterSpacing. Font sizes belong to
+// no-raw-font-sizes. Mirrors eslint/index.js.`;
+
+// The seven element rules below have no shared class pattern to compose, but
+// their class patterns come from eslint/pattern-parts.js all the same.
+const elementHeader = `engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run \`bun scripts/generate-grit.ts\`.
+// Mirrors eslint/index.js.
+//`;
+
+type Severity = 'error' | 'warn';
+
+const diagnostic = (span: string, message: string, severity: Severity) =>
+  `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
+
+// The className attribute of the named elements, reported once when its text
+// (every string of a cn() call included) matches every pattern.
+function classNameGrit(
+  header: string,
+  elements: string,
+  patterns: string[],
+  message: string,
+  severity: Severity,
+) {
+  const conditions = patterns
+    .map((pattern) => `$className <: r"(?s).*${pattern}.*",`)
+    .join('\n      ');
+  return `${elementHeader}
+${header}
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $name <: r"${elements}",
+  $attributes <: some JsxAttribute(name=$attribute) as $className where {
+    $attribute <: r"^className$",
+    ${conditions}
+    ${diagnostic('$className', message, severity)}
+  }
+}
+`;
+}
+
+const descriptionListMessage =
+  'Use DescriptionList, DescriptionItem or DescriptionListItem from @vendure-io/ui/components/molecules/description-list, not a hand-built dl, dt or dd.';
+
+const descriptionListGrit = (severity: Severity) => `${elementHeader}
+// Flags a dl, dt or dd element.
+or {
+  JsxOpeningElement(name=$name),
+  JsxSelfClosingElement(name=$name)
+} where {
+  $name <: r"^d[ltd]$",
+  ${diagnostic('$name', descriptionListMessage, severity)}
+}
+`;
+
+const timelineMarkerMessage =
+  'Hand-drawn status marker. Use TimelineMarker from @vendure-io/ui/components/molecules/timeline or StatusBadge from @vendure-io/ui/components/molecules/status-badge, with a state-dictionary tone.';
+
+const timelineMarkerGrit = (severity: Severity) =>
+  classNameGrit(
+    `// Flags a className that holds rounded-full, a size- or h- of 2 to 7 and a tone
+// bg- or border- class, in one string or across the strings of a cn() call.
+// A heuristic with the odd false positive.`,
+    '^[a-zA-Z][a-zA-Z0-9.]*$',
+    [roundedFull, smallMarkerSize, toneFill],
+    timelineMarkerMessage,
+    severity,
+  );
+
+const spinnerMessage =
+  'Use Spinner from @vendure-io/ui/components/atoms/spinner, or LoadingState from @vendure-io/ui/components/molecules/state-views/loading-state for a loading region. Do not spin an icon or a border with animate-spin.';
+const kbdMessage = 'Use Kbd or KbdGroup from @vendure-io/ui/components/atoms/kbd, not a raw <kbd>.';
+
+const spinnerOrKbdGrit = (severity: Severity) => `${elementHeader}
+// Flags animate-spin in a className, with or without a variant, and a raw kbd.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^kbd$" where {
+      ${diagnostic('$name', kbdMessage, severity)}
+    },
+    $attributes <: some JsxAttribute(name=$attribute) as $className where {
+      $attribute <: r"^className$",
+      $className <: r"(?s).*${animateSpin}.*",
+      ${diagnostic('$className', spinnerMessage, severity)}
+    }
+  }
+}
+`;
+
+const avatarMessage =
+  'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape=\\"square\\" for an account or a channel.';
+
+const avatarGrit = (severity: Severity) =>
+  classNameGrit(
+    '// Flags a rounded-* class on Avatar, AvatarImage or AvatarFallback.',
+    '^Avatar(?:Fallback|Image)?$',
+    [anyRounded],
+    avatarMessage,
+    severity,
+  );
+
+const commandInPopoverMessage =
+  'Use Combobox from @vendure-io/ui/components/atoms/combobox for a search picker. Do not put a Command list in a PopoverContent.';
+
+const commandInPopoverGrit = (severity: Severity) => `${elementHeader}
+// Flags the first Command or CommandList inside a PopoverContent. A Command
+// palette in a Dialog, and a Command list outside a PopoverContent, are not
+// flagged.
+\`<PopoverContent $props>$body</PopoverContent>\` where {
+  $body <: contains or {
+    \`<Command $_>$_</Command>\`,
+    \`<CommandList $_>$_</CommandList>\`
+  } as $command,
+  ${diagnostic('$command', commandInPopoverMessage, severity)}
+}
+`;
+
+const nativeTitleMessage =
+  'Use Tooltip from @vendure-io/ui/components/atoms/tooltip, or RelativeTime from @vendure-io/ui/components/molecules/relative-time for a time. Do not use a native title for a hover hint.';
+const buttonTitleMessage =
+  'Button passes title to the native button. An icon-only Button takes aria-label plus Tooltip from @vendure-io/ui/components/atoms/tooltip; a Button with visible text drops the title.';
+
+const nativeTitleGrit = (severity: Severity) => `${elementHeader}
+// Flags title on a lower-case tag, which passes it to the DOM, and on Button,
+// which passes it to the native button. Other components take title as a
+// prop. iframe and abbr keep title.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $attributes <: some JsxAttribute(name=$attribute) as $title where { $attribute <: r"^title$" },
+  or {
+    $name <: r"^Button$" where {
+      ${diagnostic('$title', buttonTitleMessage, severity)}
+    },
+    and {
+      $name <: r"^[a-z][a-zA-Z0-9-]*$",
+      not $name <: r"^(?:iframe|abbr)$",
+      ${diagnostic('$title', nativeTitleMessage, severity)}
+    }
+  }
+}
+`;
+
+const dialogWidthMessage =
+  'Set the width with the size prop of DialogContent (@vendure-io/ui/components/atoms/dialog: default, lg, xl, full) or SheetContent (@vendure-io/ui/components/atoms/sheet: default, xl), not a w-*, min-w-* or max-w-* class.';
+
+const dialogWidthGrit = (severity: Severity) =>
+  classNameGrit(
+    '// Flags a w-*, min-w-* or max-w-* class on DialogContent or SheetContent.',
+    '^(?:DialogContent|SheetContent)$',
+    [widthClass],
+    dialogWidthMessage,
+    severity,
+  );
+
 for (const severity of ['error', 'warn'] as const) {
   const suffix = severity === 'warn' ? '-warn' : '';
-  await Bun.write(
-    resolve(biomeDir, `no-raw-colors${suffix}.grit`),
-    gritFile(forbiddenColor, colorMessage, colorHeader, severity),
-  );
-  await Bun.write(
-    resolve(biomeDir, `no-raw-font-sizes${suffix}.grit`),
+  const write = (rule: string, content: string) =>
+    Bun.write(resolve(biomeDir, `${rule}${suffix}.grit`), content);
+  await write('no-raw-colors', gritFile(forbiddenColor, colorMessage, colorHeader, severity));
+  await write(
+    'no-raw-font-sizes',
     gritFile(forbiddenFontSize, fontSizeMessage, fontSizeHeader, severity),
   );
-  await Bun.write(
-    resolve(biomeDir, `no-raw-radius${suffix}.grit`),
+  await write(
+    'no-raw-radius',
     gritFile(forbiddenRadius, radiusMessage, radiusHeader, severity, radiusStyleKey),
   );
-  await Bun.write(
-    resolve(biomeDir, `no-raw-shadow${suffix}.grit`),
+  await write(
+    'no-raw-shadow',
     gritFile(forbiddenShadow, shadowMessage, shadowHeader, severity, shadowStyleKey),
   );
+  await write(
+    'no-raw-spacing',
+    gritFile(forbiddenSpacing, spacingMessage, spacingHeader, severity, spacingStyleKey, true),
+  );
+  await write(
+    'no-raw-font',
+    gritFile(forbiddenFont, fontMessage, fontHeader, severity, fontStyleKey, true),
+  );
+  await write('no-hand-built-description-list', descriptionListGrit(severity));
+  await write('no-hand-drawn-timeline-marker', timelineMarkerGrit(severity));
+  await write('no-hand-drawn-spinner-or-kbd', spinnerOrKbdGrit(severity));
+  await write('no-hand-rounded-avatar', avatarGrit(severity));
+  await write('no-command-in-popover', commandInPopoverGrit(severity));
+  await write('no-native-title', nativeTitleGrit(severity));
+  await write('no-dialog-width-class', dialogWidthGrit(severity));
 }

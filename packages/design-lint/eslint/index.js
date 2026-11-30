@@ -1,9 +1,14 @@
 import {
+  animateSpin,
+  anyRounded,
+  arbitraryFont,
   arbitraryFontSize,
   arbitraryRadius,
   arbitraryShadow,
+  arbitrarySpacing,
   classStart,
   colorFunctionNames,
+  fontStyleKey,
   offScaleRadius,
   offScaleShadow,
   opacitySuffix,
@@ -11,8 +16,13 @@ import {
   radiusStyleKey,
   rampNames,
   rampSteps,
+  roundedFull,
   shadowStyleKey,
+  smallMarkerSize,
+  spacingStyleKey,
+  toneFill,
   utilityPrefixes,
+  widthClass,
 } from './pattern-parts.js';
 
 const rampUtilityPattern = new RegExp(
@@ -149,12 +159,39 @@ const noRawFontSizes = {
 };
 
 /**
+ * Whether an inline style value is a literal: a number, a negative number, a
+ * string or a template without an expression. A string that holds a CSS
+ * variable or a token (`var(--x)`, `--spacing(2)`) is not.
+ * @param {import('estree').Node} value
+ */
+function isLiteralStyleValue(value) {
+  /** @param {string} text */
+  const raw = (text) => !/var\(|--/.test(text);
+  if (value.type === 'Literal') {
+    return typeof value.value === 'number' || (typeof value.value === 'string' && raw(value.value));
+  }
+  if (value.type === 'UnaryExpression') {
+    return (
+      value.operator === '-' &&
+      value.argument.type === 'Literal' &&
+      typeof value.argument.value === 'number'
+    );
+  }
+  if (value.type === 'TemplateLiteral') {
+    return value.expressions.length === 0 && raw(value.quasis[0]?.value.raw ?? '');
+  }
+  return false;
+}
+
+/**
  * A rule that flags off-scale utilities in class strings and the inline style
- * keys that bypass the scale, such as `style={{ borderRadius: 3 }}`.
- * @param {{ description: string; message: string; classPattern: RegExp; styleKey: RegExp }} options
+ * keys that bypass the scale, such as `style={{ borderRadius: 3 }}`. With
+ * `literalValuesOnly`, a style key counts only when its value is a literal, so
+ * a computed value (`{ padding: gutter }`) is allowed.
+ * @param {{ description: string; message: string; classPattern: RegExp; styleKey: RegExp; literalValuesOnly?: boolean }} options
  * @returns {import('eslint').Rule.RuleModule}
  */
-function scaleRule({ description, message, classPattern, styleKey }) {
+function scaleRule({ description, message, classPattern, styleKey, literalValuesOnly = false }) {
   return {
     meta: {
       type: 'problem',
@@ -198,7 +235,11 @@ function scaleRule({ description, message, classPattern, styleKey }) {
               : key.type === 'Literal' && typeof key.value === 'string'
                 ? key.value
                 : null;
-          if (name !== null && styleKey.test(name)) {
+          if (
+            name !== null &&
+            styleKey.test(name) &&
+            (!literalValuesOnly || isLiteralStyleValue(node.value))
+          ) {
             context.report({ node: key, messageId: 'offScale' });
           }
         },
@@ -223,6 +264,250 @@ const noRawShadow = scaleRule({
   styleKey: new RegExp(`^${shadowStyleKey}$`),
 });
 
+const noRawSpacing = scaleRule({
+  description: 'Require padding, margin and gap from the Vendure spacing scale in component code.',
+  message:
+    'Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.',
+  classPattern: new RegExp(`${classStart}${arbitrarySpacing}`),
+  styleKey: new RegExp(`^${spacingStyleKey}$`),
+  literalValuesOnly: true,
+});
+
+const noRawFont = scaleRule({
+  description:
+    'Require font families, weights, line heights and letter spacing from the Vendure type tokens in component code.',
+  message:
+    'Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.',
+  classPattern: new RegExp(`${classStart}${arbitraryFont}`),
+  styleKey: new RegExp(`^${fontStyleKey}$`),
+  literalValuesOnly: true,
+});
+
+/**
+ * The name of a JSX element, or null for a member (`motion.div`) or a
+ * namespaced name (`svg:title`).
+ * @param {any} name
+ * @returns {string | null}
+ */
+function jsxName(name) {
+  return name?.type === 'JSXIdentifier' ? name.name : null;
+}
+
+/**
+ * An attribute of a JSX opening element, by name.
+ * @param {any} element
+ * @param {string} name
+ */
+function jsxAttribute(element, name) {
+  return element.attributes.find(
+    (/** @type {any} */ attribute) =>
+      attribute.type === 'JSXAttribute' && jsxName(attribute.name) === name,
+  );
+}
+
+/**
+ * Every string an attribute value holds, at any depth: the value itself, the
+ * arguments of a cn() call, both sides of a condition, template chunks.
+ * @param {any} node
+ * @param {string[]} strings
+ * @returns {string[]}
+ */
+function attributeStrings(node, strings = []) {
+  if (!node || typeof node.type !== 'string') {
+    return strings;
+  }
+  if (node.type === 'Literal' && typeof node.value === 'string') {
+    strings.push(node.value);
+  } else if (node.type === 'TemplateElement') {
+    strings.push(node.value.raw);
+  }
+  for (const [key, child] of Object.entries(node)) {
+    if (key === 'parent') {
+      continue;
+    }
+    for (const item of Array.isArray(child) ? child : [child]) {
+      if (item && typeof item === 'object') {
+        attributeStrings(item, strings);
+      }
+    }
+  }
+  return strings;
+}
+
+/**
+ * A rule that reports a JSX element once.
+ * @param {{ description: string; messages: Record<string, string>; check: (element: any) => { messageId: string; node: any } | null | undefined }} options
+ * @returns {import('eslint').Rule.RuleModule}
+ */
+function elementRule({ description, messages, check }) {
+  return {
+    meta: { type: 'problem', docs: { description }, schema: [], messages },
+    create(context) {
+      return {
+        /** @param {any} element */
+        JSXOpeningElement(element) {
+          const problem = check(element);
+          if (problem) {
+            context.report(problem);
+          }
+        },
+      };
+    },
+  };
+}
+
+/**
+ * A rule that reports the className of the named elements once when one of
+ * its strings matches `pattern`.
+ * @param {{ description: string; message: string; elements: RegExp; pattern: RegExp }} options
+ */
+function classNameRule({ description, message, elements, pattern }) {
+  return elementRule({
+    description,
+    messages: { handBuilt: message },
+    check(element) {
+      const name = jsxName(element.name);
+      const className = name !== null && elements.test(name) && jsxAttribute(element, 'className');
+      if (className && attributeStrings(className.value).some((text) => pattern.test(text))) {
+        return { messageId: 'handBuilt', node: className };
+      }
+      return null;
+    },
+  });
+}
+
+const noHandBuiltDescriptionList = elementRule({
+  description: 'Require DescriptionList instead of a hand-built dl, dt or dd.',
+  messages: {
+    handBuilt:
+      'Use DescriptionList, DescriptionItem or DescriptionListItem from @vendure-io/ui/components/molecules/description-list, not a hand-built dl, dt or dd.',
+  },
+  check(element) {
+    const name = jsxName(element.name);
+    return name !== null && /^d[ltd]$/.test(name)
+      ? { messageId: 'handBuilt', node: element.name }
+      : null;
+  },
+});
+
+const markerPatterns = [roundedFull, smallMarkerSize, toneFill].map((part) => new RegExp(part));
+
+// The three classes may sit in different strings of one className (the
+// arguments of a cn() call), so the strings are read together.
+const noHandDrawnTimelineMarker = elementRule({
+  description: 'Require TimelineMarker or StatusBadge instead of a hand-drawn status marker.',
+  messages: {
+    handDrawn:
+      'Hand-drawn status marker. Use TimelineMarker from @vendure-io/ui/components/molecules/timeline or StatusBadge from @vendure-io/ui/components/molecules/status-badge, with a state-dictionary tone.',
+  },
+  check(element) {
+    const className = jsxAttribute(element, 'className');
+    const text = className ? attributeStrings(className.value).join(' ') : '';
+    return className && markerPatterns.every((pattern) => pattern.test(text))
+      ? { messageId: 'handDrawn', node: className }
+      : null;
+  },
+});
+
+const spinPattern = new RegExp(animateSpin);
+
+const noHandDrawnSpinnerOrKbd = elementRule({
+  description: 'Require Spinner and Kbd instead of animate-spin and a raw kbd.',
+  messages: {
+    spinner:
+      'Use Spinner from @vendure-io/ui/components/atoms/spinner, or LoadingState from @vendure-io/ui/components/molecules/state-views/loading-state for a loading region. Do not spin an icon or a border with animate-spin.',
+    kbd: 'Use Kbd or KbdGroup from @vendure-io/ui/components/atoms/kbd, not a raw <kbd>.',
+  },
+  check(element) {
+    if (jsxName(element.name) === 'kbd') {
+      return { messageId: 'kbd', node: element.name };
+    }
+    const className = jsxAttribute(element, 'className');
+    return className && attributeStrings(className.value).some((text) => spinPattern.test(text))
+      ? { messageId: 'spinner', node: className }
+      : null;
+  },
+});
+
+const noHandRoundedAvatar = classNameRule({
+  description: 'Require the Avatar shape instead of a rounded class on an avatar.',
+  message:
+    'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape="square" for an account or a channel.',
+  elements: /^Avatar(?:Fallback|Image)?$/,
+  pattern: new RegExp(anyRounded),
+});
+
+const noDialogWidthClass = classNameRule({
+  description: 'Require the size prop instead of a width class on a dialog or sheet.',
+  message:
+    'Set the width with the size prop of DialogContent (@vendure-io/ui/components/atoms/dialog: default, lg, xl, full) or SheetContent (@vendure-io/ui/components/atoms/sheet: default, xl), not a w-*, min-w-* or max-w-* class.',
+  elements: /^(?:DialogContent|SheetContent)$/,
+  pattern: new RegExp(widthClass),
+});
+
+/**
+ * The first Command or CommandList inside a JSX element, depth first.
+ * @param {any} node
+ * @returns {any}
+ */
+function findCommand(node) {
+  for (const child of node.children ?? []) {
+    if (child.type !== 'JSXElement') {
+      continue;
+    }
+    const name = jsxName(child.openingElement.name);
+    if (name === 'Command' || name === 'CommandList') {
+      return child.openingElement;
+    }
+    const nested = findCommand(child);
+    if (nested) {
+      return nested;
+    }
+  }
+  return null;
+}
+
+const noCommandInPopover = elementRule({
+  description: 'Require Combobox instead of a Command list in a PopoverContent.',
+  messages: {
+    commandInPopover:
+      'Use Combobox from @vendure-io/ui/components/atoms/combobox for a search picker. Do not put a Command list in a PopoverContent.',
+  },
+  check(element) {
+    if (jsxName(element.name) !== 'PopoverContent' || !element.parent) {
+      return null;
+    }
+    const command = findCommand(element.parent);
+    return command ? { messageId: 'commandInPopover', node: command } : null;
+  },
+});
+
+// Lower-case tags pass title to the DOM; so does Button, to the native button.
+// Other components (PageHeader, Card…) take title as a prop. iframe and abbr
+// keep title, where it names the frame or expands the abbreviation.
+const noNativeTitle = elementRule({
+  description: 'Require Tooltip instead of a native title.',
+  messages: {
+    nativeTitle:
+      'Use Tooltip from @vendure-io/ui/components/atoms/tooltip, or RelativeTime from @vendure-io/ui/components/molecules/relative-time for a time. Do not use a native title for a hover hint.',
+    buttonTitle:
+      'Button passes title to the native button. An icon-only Button takes aria-label plus Tooltip from @vendure-io/ui/components/atoms/tooltip; a Button with visible text drops the title.',
+  },
+  check(element) {
+    const name = jsxName(element.name);
+    const title = jsxAttribute(element, 'title');
+    if (name === null || !title) {
+      return null;
+    }
+    if (name === 'Button') {
+      return { messageId: 'buttonTitle', node: title };
+    }
+    return /^[a-z]/.test(name) && name !== 'iframe' && name !== 'abbr'
+      ? { messageId: 'nativeTitle', node: title }
+      : null;
+  },
+});
+
 const plugin = {
   meta: {
     name: '@vendure-io/design-lint',
@@ -232,6 +517,15 @@ const plugin = {
     'no-raw-font-sizes': noRawFontSizes,
     'no-raw-radius': noRawRadius,
     'no-raw-shadow': noRawShadow,
+    'no-raw-spacing': noRawSpacing,
+    'no-raw-font': noRawFont,
+    'no-hand-built-description-list': noHandBuiltDescriptionList,
+    'no-hand-drawn-timeline-marker': noHandDrawnTimelineMarker,
+    'no-hand-drawn-spinner-or-kbd': noHandDrawnSpinnerOrKbd,
+    'no-hand-rounded-avatar': noHandRoundedAvatar,
+    'no-command-in-popover': noCommandInPopover,
+    'no-native-title': noNativeTitle,
+    'no-dialog-width-class': noDialogWidthClass,
   },
   configs: {},
 };
@@ -247,9 +541,33 @@ plugin.configs.recommended = [
       '@vendure-io/design/no-raw-font-sizes': 'error',
       '@vendure-io/design/no-raw-radius': 'error',
       '@vendure-io/design/no-raw-shadow': 'error',
+      '@vendure-io/design/no-raw-spacing': 'error',
+      '@vendure-io/design/no-raw-font': 'error',
+      '@vendure-io/design/no-hand-built-description-list': 'error',
+      // A heuristic with the odd false positive, so it warns.
+      '@vendure-io/design/no-hand-drawn-timeline-marker': 'warn',
+      '@vendure-io/design/no-hand-drawn-spinner-or-kbd': 'error',
+      '@vendure-io/design/no-hand-rounded-avatar': 'error',
+      '@vendure-io/design/no-command-in-popover': 'error',
+      '@vendure-io/design/no-native-title': 'error',
+      '@vendure-io/design/no-dialog-width-class': 'error',
     },
   },
 ];
 
 export default plugin;
-export { noRawColors, noRawFontSizes, noRawRadius, noRawShadow };
+export {
+  noCommandInPopover,
+  noDialogWidthClass,
+  noHandBuiltDescriptionList,
+  noHandDrawnSpinnerOrKbd,
+  noHandDrawnTimelineMarker,
+  noHandRoundedAvatar,
+  noNativeTitle,
+  noRawColors,
+  noRawFont,
+  noRawFontSizes,
+  noRawRadius,
+  noRawShadow,
+  noRawSpacing,
+};

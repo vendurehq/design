@@ -1,0 +1,22 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a className that holds rounded-full, a size- or h- of 2 to 7 and a tone
+// bg- or border- class, in one string or across the strings of a cn() call.
+// A heuristic with the odd false positive.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $name <: r"^[a-zA-Z][a-zA-Z0-9.]*$",
+  $attributes <: some JsxAttribute(name=$attribute) as $className where {
+    $attribute <: r"^className$",
+    $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded-full(?:[^a-zA-Z0-9_-]|$).*",
+      $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:size|h)-[2-7](?:[^a-zA-Z0-9_./-]|$).*",
+      $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:bg|border)-(?:success|warning|destructive|info).*",
+    register_diagnostic(span=$className, message="Hand-drawn status marker. Use TimelineMarker from @vendure-io/ui/components/molecules/timeline or StatusBadge from @vendure-io/ui/components/molecules/status-badge, with a state-dictionary tone.", severity="error")
+  }
+}

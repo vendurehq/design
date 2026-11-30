@@ -1,0 +1,35 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`;
+// the pattern is composed from eslint/pattern-parts.js so both engines stay
+// behaviorally equivalent.
+//
+// Flags an arbitrary font family or weight (font-[450], font-['Inter']) unless
+// it is a variable, a raw arbitrary line height or letter spacing
+// (leading-[1.1], tracking-[0.01em]), and a literal inline fontFamily,
+// fontWeight, lineHeight or letterSpacing. Font sizes belong to
+// no-raw-font-sizes. Mirrors eslint/index.js.
+or {
+  JsxAttribute() as $attribute where {
+    $attribute <: r"(?i)(?:className|style|fill|stroke|stopColor)=(?:\"[^\"]*\"|'[^']*')",
+    $attribute <: r".*(?:^|[^a-z0-9_-])(?:font-\[(?:[^vfnw]|v(?:[^a]|a(?:[^r]|r(?:[^(])))|f(?:[^a]|a(?:[^m]|m(?:[^i]|i(?:[^l]|l(?:[^y]|y(?:[^\-]|-(?:[^n]|n(?:[^a]|a(?:[^m]|m(?:[^e]|e(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))))))|n(?:[^u]|u(?:[^m]|m(?:[^b]|b(?:[^e]|e(?:[^r]|r(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(]))))))))))|w(?:[^e]|e(?:[^i]|i(?:[^g]|g(?:[^h]|h(?:[^t]|t(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))|(?:leading|tracking)-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\])).*",
+    register_diagnostic(span=$attribute, message="Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.", severity="warn")
+  },
+  string() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])(?:font-\[(?:[^vfnw]|v(?:[^a]|a(?:[^r]|r(?:[^(])))|f(?:[^a]|a(?:[^m]|m(?:[^i]|i(?:[^l]|l(?:[^y]|y(?:[^\-]|-(?:[^n]|n(?:[^a]|a(?:[^m]|m(?:[^e]|e(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))))))|n(?:[^u]|u(?:[^m]|m(?:[^b]|b(?:[^e]|e(?:[^r]|r(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(]))))))))))|w(?:[^e]|e(?:[^i]|i(?:[^g]|g(?:[^h]|h(?:[^t]|t(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))|(?:leading|tracking)-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\])).*",
+    register_diagnostic(span=$literal, message="Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.", severity="warn")
+  },
+  JsTemplateChunkElement() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])(?:font-\[(?:[^vfnw]|v(?:[^a]|a(?:[^r]|r(?:[^(])))|f(?:[^a]|a(?:[^m]|m(?:[^i]|i(?:[^l]|l(?:[^y]|y(?:[^\-]|-(?:[^n]|n(?:[^a]|a(?:[^m]|m(?:[^e]|e(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))))))|n(?:[^u]|u(?:[^m]|m(?:[^b]|b(?:[^e]|e(?:[^r]|r(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(]))))))))))|w(?:[^e]|e(?:[^i]|i(?:[^g]|g(?:[^h]|h(?:[^t]|t(?:[^:]|:(?:[^v]|v(?:[^a]|a(?:[^r]|r(?:[^(])))))))))))|(?:leading|tracking)-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\])).*",
+    register_diagnostic(span=$literal, message="Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.", severity="warn")
+  },
+  JsLiteralMemberName() as $key where {
+    $key <: r"['\"]?(?:fontFamily|fontWeight|lineHeight|letterSpacing)['\"]?",
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\"]?(?:fontFamily|fontWeight|lineHeight|letterSpacing)['\"]?\s*:\s*(?:-\s*)?(?:[0-9.][0-9a-zA-Z._]*|'[^']*'|\"[^\"]*\"|`[^`]*`)",
+      not $member <: r"(?s).*(?:var\(|--|\$\{).*"
+    },
+    register_diagnostic(span=$key, message="Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.", severity="warn")
+  }
+}

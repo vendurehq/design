@@ -68,3 +68,67 @@ export const arbitraryShadow =
   'shadow-(?:\\[(?:[0-9.-]|inset_|var\\(|calc\\(|none\\]|shadow:)|\\((?:--|shadow:))';
 export const offScaleShadow = 'shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)';
 export const shadowStyleKey = 'boxShadow';
+
+// A regex that matches any text which starts with none of `prefixes`, without
+// lookaround: a trie of the prefixes, where each node accepts a character
+// that leaves the trie, and a prefix that ends refuses the text.
+/** @param {string[]} prefixes */
+function notStartingWithAny(prefixes) {
+  /** @param {string[]} rests */
+  const node = (rests) => {
+    if (rests.includes('')) {
+      return null;
+    }
+    const firsts = [...new Set(rests.map((rest) => rest[0] ?? ''))];
+    const branches = [`[^${firsts.map((char) => char.replace(/[\]\\^-]/g, '\\$&')).join('')}]`];
+    for (const first of firsts) {
+      const child = node(rests.filter((rest) => rest[0] === first).map((rest) => rest.slice(1)));
+      if (child !== null) {
+        branches.push(`${escapeRegex(first)}${child}`);
+      }
+    }
+    return `(?:${branches.join('|')})`;
+  };
+  return node(prefixes) ?? '[^\\s\\S]';
+}
+
+// An arbitrary value built from raw numbers: a number or a negative number
+// (`[13px]`, `[-0.25rem]`, `[.5]`), a length or number type hint followed by
+// one, or a size function with no CSS variable in it (`[calc(4px+1px)]`).
+// A value that holds a variable or a token (`[var(--x)]`,
+// `[calc(var(--x)*2)]`, `[--spacing(3)]`) and a keyword (`[inherit]`) are
+// not matched, and neither is the parenthesis form (`p-(--x)`).
+const rawArbitraryValue =
+  '\\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\\((?:[^\\]-]|-[^\\]-])*-?\\])';
+
+// Shared regex building blocks for the no-raw-spacing rule: padding, margin,
+// gap and space utilities with a raw arbitrary value, negative or not, on any
+// side. Sizes, insets and grid templates are out of scope.
+export const arbitrarySpacing = `-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-${rawArbitraryValue}`;
+// Inline style keys for padding, margin and gap.
+export const spacingStyleKey =
+  '(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)';
+
+// Shared regex building blocks for the no-raw-font rule: an arbitrary font
+// family or weight (`font-[450]`, `font-['Inter']`, `font-[Inter]`), unless it
+// is a variable, and a raw arbitrary line height or letter spacing
+// (`leading-[1.1]`, `tracking-[0.01em]`). Font sizes belong to no-raw-font-sizes.
+export const arbitraryFont = `(?:font-\\[${notStartingWithAny(['var(', 'family-name:var(', 'number:var(', 'weight:var('])}|(?:leading|tracking)-${rawArbitraryValue})`;
+// Inline style keys for the font family, weight, line height and letter spacing.
+export const fontStyleKey = '(?:fontFamily|fontWeight|lineHeight|letterSpacing)';
+
+// A boundary around a class in the seven element rules below: the class must
+// not continue a word, so `not-rounded-x` and `notanimate-spin` do not count.
+const wordStart = '(?:^|[^a-zA-Z0-9_-])';
+const wordEnd = '(?:[^a-zA-Z0-9_-]|$)';
+// no-hand-drawn-spinner-or-kbd: `animate-spin` with or without a variant.
+export const animateSpin = `${wordStart}animate-spin${wordEnd}`;
+// no-hand-rounded-avatar: any radius class, on any side, arbitrary or not.
+export const anyRounded = `${wordStart}rounded(?:-[a-z0-9]+)*(?:-\\[[^\\]]*\\]|-\\([^)]*\\))?${wordEnd}`;
+// no-dialog-width-class: a width, min-width or max-width class.
+export const widthClass = `${wordStart}(?:min-|max-)?w-`;
+// no-hand-drawn-timeline-marker: a class value holding all three of a full
+// round, a small size (2 to 7) and a tone background or border.
+export const roundedFull = `${wordStart}rounded-full${wordEnd}`;
+export const smallMarkerSize = `${wordStart}(?:size|h)-[2-7](?:[^a-zA-Z0-9_./-]|$)`;
+export const toneFill = `${wordStart}(?:bg|border)-(?:success|warning|destructive|info)`;

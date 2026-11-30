@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a w-*, min-w-* or max-w-* class on DialogContent or SheetContent.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $name <: r"^(?:DialogContent|SheetContent)$",
+  $attributes <: some JsxAttribute(name=$attribute) as $className where {
+    $attribute <: r"^className$",
+    $className <: r"(?s).*(?:^|[^a-zA-Z0-9_-])(?:min-|max-)?w-.*",
+    register_diagnostic(span=$className, message="Set the width with the size prop of DialogContent (@vendure-io/ui/components/atoms/dialog: default, lg, xl, full) or SheetContent (@vendure-io/ui/components/atoms/sheet: default, xl), not a w-*, min-w-* or max-w-* class.", severity="error")
+  }
+}

@@ -207,5 +207,201 @@
       "const view = <div className='shadow-[0_0_0_1px_#fafafa]' />;",
       "const view = <div className='shadow-[0_0_0_1px_var(--blue-500)]' />;"
     ]
+  },
+  "no-raw-spacing": {
+    "valid": [
+      "const view = <div className='p-4 px-2.5 -mx-1.5 gap-x-3 space-y-2 ms-0.75' />;",
+      "const view = <div className='p-(--card-px) -my-(--card-gap) ps-(--card-ps) gap-(--card-gap)' />;",
+      "const view = <div className='py-[var(--card-gap,0.5rem)] gap-[var(--x)]' />;",
+      "const view = <div className='pe-[calc(var(--card-px)-1px)] ps-[calc(var(--spacing)*2)]' />;",
+      "const view = <div className='has-[>svg]:my-[calc((var(--card-head)-var(--x))/2)]' />;",
+      "const view = <div className='gap-[--spacing(var(--gap))] [--card-gap:--spacing(4)]' />;",
+      "const view = <div className='gap-[inherit] p-[length:var(--x)]' />;",
+      "const view = <div className='w-[13px] h-[7px] min-w-[200px] max-h-[3px] size-[18px]' />;",
+      "const view = <div className='top-[3px] inset-x-[7px] -translate-y-[2px] grid-cols-[200px_1fr]' />;",
+      "const view = <div className='step-[3px] snap-[7px] text-[var(--x)]' />;",
+      "const view = <div title='p-[13px] is not allowed' />;",
+      "const view = <div className={`p-${size}`} />;",
+      "const view = <div style={{ padding }} />;",
+      "const view = <div style={{ padding: gutter, margin: getMargin() }} />;",
+      "const view = <div style={{ paddingInline: `${inset}px` }} />;",
+      "const view = <div style={{ gap: 'var(--card-gap)', rowGap: 'calc(var(--spacing) * 2)' }} />;",
+      "const { paddingTop } = getComputedStyle(element);",
+      "expect(style.paddingInlineEnd).toBe('12px');",
+      "const styles = { padding() { return 4; } };",
+      "const view = <div style={{ width: 13, top: 4 }} />;"
+    ],
+    "invalid": [
+      "const view = <div className='p-[13px]' />;",
+      "const view = <div className='mx-[7px] flex' />;",
+      "const view = <div className='gap-[0.3rem]' />;",
+      "const view = <div className='space-y-[5px]' />;",
+      "const view = <div className='-mt-[2px]' />;",
+      "const view = <div className='has-[>kbd]:ms-[-0.275rem]' />;",
+      "const view = <div className='md:hover:py-[7.5px]' />;",
+      "const view = <div className='!px-[.5rem]' />;",
+      "const view = <div className='gap-x-[10px]' />;",
+      "const view = <div className='pe-[calc(4px+1px)]' />;",
+      "const view = <div className='p-[length:13px]' />;",
+      "const classes = cn('flex', 'pt-[3px]');",
+      "const classes = `pb-[3px] ${tone}`;",
+      "const view = <div style={{ padding: 4 }} />;",
+      "const view = <div style={{ marginTop: '-4px' }} />;",
+      "const view = <div style={{ 'paddingInlineStart': 12 }} />;",
+      "const view = <div style={{ gap: -2 }} />;",
+      "const view = <div style={{ columnGap: `8px` }} />;",
+      "const variants = { exit: { opacity: 0, paddingTop: 0 } };",
+      "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};"
+    ]
+  },
+  "no-raw-font": {
+    "valid": [
+      "const view = <div className='font-medium font-mono leading-tight leading-5 tracking-tight' />;",
+      "const view = <div className='font-(--font-display) font-(family-name:--x) leading-(--x) tracking-(--x)' />;",
+      "const view = <div className='font-[var(--font-weight)] font-[family-name:var(--font-x)] font-[number:var(--w)]' />;",
+      "const view = <div className='leading-[var(--line)] tracking-[calc(var(--tracking-tight)/2)] leading-[normal]' />;",
+      "const view = <div className='font-features-[\"ss01\"] text-[13px]' />;",
+      "const view = <div className='notfont-[450] myleading-[1.1]' />;",
+      "const view = <div title='font-[450] is not allowed' />;",
+      "const view = <div style={{ fontWeight: weight, lineHeight: getLineHeight() }} />;",
+      "const view = <div style={{ letterSpacing: `${tracking}em`, fontFamily: 'var(--font-mono)' }} />;",
+      "const { fontWeight } = getComputedStyle(element);",
+      "expect(style.lineHeight).toBe('20px');",
+      "const view = <div style={{ fontStyle: 'italic', fontVariant: 'small-caps' }} />;"
+    ],
+    "invalid": [
+      "const view = <div className='font-[450]' />;",
+      "const view = <div className=\"font-['Inter']\" />;",
+      "const view = <div className='font-[Inter_Variable]' />;",
+      "const view = <div className='font-[family-name:Inter]' />;",
+      "const view = <div className='leading-[1.1]' />;",
+      "const view = <div className='leading-[17px] text-xs' />;",
+      "const view = <div className='tracking-[0.01em]' />;",
+      "const view = <div className='md:tracking-[-0.005em]' />;",
+      "const classes = cn('flex', 'leading-[1.25]');",
+      "const classes = `tracking-[.02em] ${tone}`;",
+      "const view = <div style={{ fontWeight: 450 }} />;",
+      "const view = <div style={{ fontFamily: 'Inter, sans-serif' }} />;",
+      "const view = <div style={{ lineHeight: 1.1 }} />;",
+      "const view = <div style={{ 'letterSpacing': '0.01em' }} />;"
+    ]
+  },
+  "no-hand-built-description-list": {
+    "valid": [
+      "const view = <DescriptionList><DescriptionItem label='SKU'>A-1</DescriptionItem></DescriptionList>;",
+      "const view = <div className='dl dt dd' />;",
+      "const view = <Dl />;",
+      "const view = <dialog open />;"
+    ],
+    "invalid": [
+      "const view = <dl className='grid' />;",
+      "const view = <dt>SKU</dt>;",
+      "const view = <dd />;"
+    ]
+  },
+  "no-hand-drawn-timeline-marker": {
+    "valid": [
+      "const view = <span className='size-2 rounded-full bg-muted-foreground' />;",
+      "const view = <span className='size-8 rounded-full bg-success' />;",
+      "const view = <span className='h-2.5 rounded-full bg-success' />;",
+      "const view = <span className='size-2 rounded-md bg-success' />;",
+      "const view = <span className='size-2 rounded-full text-success' />;",
+      "const view = <TimelineMarker tone='success' />;",
+      "const view = <span title='size-2 rounded-full bg-success' />;"
+    ],
+    "invalid": [
+      "const view = <span className='size-2 rounded-full bg-success' />;",
+      "const view = <span className='h-3 w-3 rounded-full border-2 border-warning' />;",
+      "const view = <span className={cn('size-2 rounded-full', done ? 'bg-success' : 'bg-muted')} />;",
+      "const view = <span className={`size-1.5 h-2 rounded-full bg-destructive-subtle ${extra}`} />;",
+      "const view = <span className='sm:size-2 rounded-full bg-info/40' />;"
+    ]
+  },
+  "no-hand-drawn-spinner-or-kbd": {
+    "valid": [
+      "const view = <Spinner />;",
+      "const view = <Loader2 className='size-4' />;",
+      "const view = <Kbd>K</Kbd>;",
+      "const view = <div className='animate-spin-slow notanimate-spin' />;",
+      "const view = <div title='animate-spin' />;",
+      "const view = <Kbdish />;"
+    ],
+    "invalid": [
+      "const view = <Loader2 className='size-4 animate-spin' />;",
+      "const view = <Loader2 className='motion-safe:animate-spin' />;",
+      "const view = <div className={cn('animate-spin rounded-full', loading && 'animate-spin')} />;",
+      "const view = <kbd>K</kbd>;",
+      "const view = <kbd />;"
+    ]
+  },
+  "no-hand-rounded-avatar": {
+    "valid": [
+      "const view = <Avatar shape='square' className='size-8' />;",
+      "const view = <AvatarFallback className='bg-muted not-rounded-x'>A</AvatarFallback>;",
+      "const view = <AvatarBadge className='rounded-lg' />;",
+      "const view = <div className='rounded-lg' />;",
+      "const view = <Avatar title='rounded-lg' />;",
+      "const view = <Avatar><AvatarImage src='x' /><div className='rounded-lg' /></Avatar>;"
+    ],
+    "invalid": [
+      "const view = <Avatar className='rounded-lg' />;",
+      "const view = <AvatarImage className='size-8 rounded-lg' src='x' />;",
+      "const view = <AvatarFallback className={cn('rounded-full', x)}>A</AvatarFallback>;",
+      "const view = <Avatar className={'rounded-lg'} />;",
+      "const view = <Avatar className='after:rounded-lg' />;",
+      "const view = <Avatar className='rounded-t-lg' />;",
+      "const view = <Avatar className='rounded' />;",
+      "const view = <Avatar className={cn('rounded-md', 'rounded-full')}>A</Avatar>;"
+    ]
+  },
+  "no-command-in-popover": {
+    "valid": [
+      "const view = <PopoverContent><p>Hello</p></PopoverContent>;",
+      "const view = <Dialog><Command><CommandList /></Command></Dialog>;",
+      "const view = <Command><CommandList /></Command>;",
+      "const view = <Combobox><ComboboxContent><ComboboxList /></ComboboxContent></Combobox>;",
+      "const view = <PopoverContent><CommandDialog /></PopoverContent>;"
+    ],
+    "invalid": [
+      "const view = <PopoverContent><Command><CommandInput /></Command></PopoverContent>;",
+      "const view = <PopoverContent className='p-0'><CommandList>x</CommandList></PopoverContent>;",
+      "const view = <PopoverContent><div><Command><CommandList><CommandItem>a</CommandItem></CommandList></Command></div></PopoverContent>;"
+    ]
+  },
+  "no-native-title": {
+    "valid": [
+      "const view = <PageHeader title='Orders' />;",
+      "const view = <iframe title='Preview' src='x' />;",
+      "const view = <abbr title='Stock keeping unit'>SKU</abbr>;",
+      "const view = <Tooltip><TooltipTrigger render={<span />} /></Tooltip>;",
+      "const view = <span aria-label='Copy'>x</span>;",
+      "const view = <motion.div title='x' />;"
+    ],
+    "invalid": [
+      "const view = <span title='Copied'>x</span>;",
+      "const view = <div title={label} />;",
+      "const view = <a href='/x' title='Open'>Open</a>;",
+      "const view = <Button title='Delete'>x</Button>;",
+      "const view = <Button title={label} />;"
+    ]
+  },
+  "no-dialog-width-class": {
+    "valid": [
+      "const view = <DialogContent size='lg'>A</DialogContent>;",
+      "const view = <DialogContent size='xl' className='max-h-96 flex flex-col gap-0'>A</DialogContent>;",
+      "const view = <div className='max-w-lg' />;",
+      "const view = <SheetContent className='h-full overflow-y-auto' />;",
+      "const view = <DialogContent title='w-full'>A</DialogContent>;"
+    ],
+    "invalid": [
+      "const view = <DialogContent className='sm:max-w-[560px]'>A</DialogContent>;",
+      "const view = <DialogContent className='flex min-w-0'>A</DialogContent>;",
+      "const view = <DialogContent className={cn('w-full', x)}>A</DialogContent>;",
+      "const view = <DialogContent className='!max-w-4xl'>A</DialogContent>;",
+      "const view = <DialogContent className='min-[900px]:max-w-3xl'>A</DialogContent>;",
+      "const view = <SheetContent className='w-[800px]'>A</SheetContent>;",
+      "const view = <SheetContent className='data-[side=right]:max-w-lg' />;",
+      "const view = <DialogContent className={cn('w-full max-w-lg', x)}>A</DialogContent>;"
+    ]
   }
 }

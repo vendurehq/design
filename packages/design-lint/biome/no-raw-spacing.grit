@@ -1,0 +1,36 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`;
+// the pattern is composed from eslint/pattern-parts.js so both engines stay
+// behaviorally equivalent.
+//
+// Flags a padding, margin, gap or space utility with a raw arbitrary value
+// (p-[13px], -mx-[7px], gap-[0.3rem], ms-[-0.275rem], pe-[calc(4px+1px)]) and
+// a literal inline padding, margin, gap, rowGap or columnGap. A value built
+// from a variable or a token (p-(--x), gap-[var(--x)], ps-[calc(var(--x)*2)],
+// gap-[--spacing(2)]) and a computed inline value are allowed. Sizes, insets
+// and grid templates are not checked. Mirrors eslint/index.js.
+or {
+  JsxAttribute() as $attribute where {
+    $attribute <: r"(?i)(?:className|style|fill|stroke|stopColor)=(?:\"[^\"]*\"|'[^']*')",
+    $attribute <: r".*(?:^|[^a-z0-9_-])-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\]).*",
+    register_diagnostic(span=$attribute, message="Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.", severity="error")
+  },
+  string() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\]).*",
+    register_diagnostic(span=$literal, message="Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.", severity="error")
+  },
+  JsTemplateChunkElement() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-\[(?:-?[0-9.]|(?:length|number):-?[0-9.]|(?:calc|min|max|clamp)\((?:[^\]-]|-[^\]-])*-?\]).*",
+    register_diagnostic(span=$literal, message="Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.", severity="error")
+  },
+  JsLiteralMemberName() as $key where {
+    $key <: r"['\"]?(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)['\"]?",
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\"]?(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)['\"]?\s*:\s*(?:-\s*)?(?:[0-9.][0-9a-zA-Z._]*|'[^']*'|\"[^\"]*\"|`[^`]*`)",
+      not $member <: r"(?s).*(?:var\(|--|\$\{).*"
+    },
+    register_diagnostic(span=$key, message="Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.", severity="error")
+  }
+}
