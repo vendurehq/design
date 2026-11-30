@@ -3,6 +3,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@vendure-io/ui/components/atoms/tooltip';
 import { CopyButton, useCopyAction } from '@vendure-io/ui/components/molecules/copyable-text';
 import { cn } from '@vendure-io/ui/lib/utils';
+import { useMessages } from '../../lib/format-messages.ts';
 import { ChipCopyTooltip, chipChromeClass, chipCopyButtonProps } from './id-chip-chrome.tsx';
 
 type TruncateMode = 'middle' | 'start' | 'none';
@@ -58,10 +59,10 @@ interface IdChipProps {
    * The tooltip text before copying, e.g. "Copy commit". Keep it short and
    * leave the value out: the copy button's accessible name adds the shown
    * text itself ("Copy commit 9f2c4e1"), so each button in a list has its own
-   * name. @default "Copy"
+   * name. @default `messages.idChip.copy`, "Copy"
    */
   copyLabel?: string;
-  /** The tooltip text and the copy button's accessible name while the copied state is active. @default "Copied" */
+  /** The tooltip text and the copy button's accessible name while the copied state is active. @default `messages.idChip.copied`, "Copied" */
   copiedLabel?: string;
   /** How long the check-mark feedback stays visible, in ms. @default 2000 */
   timeout?: number;
@@ -82,11 +83,12 @@ function IdChip({
   className,
   onCopied,
   onCopyError,
-  copyLabel = 'Copy',
-  copiedLabel = 'Copied',
+  copyLabel,
+  copiedLabel,
   timeout,
 }: IdChipProps) {
   const action = useCopyAction({ timeout, onCopied, onCopyError });
+  const t = useMessages('idChip', { copy: copyLabel, copied: copiedLabel });
   const text = display ?? truncateId(value, truncate);
   const shortened = text !== value;
   const chip = (
@@ -103,8 +105,8 @@ function IdChip({
         <CopyButton
           value={value}
           copyAction={action}
-          copyLabel={`${copyLabel} ${text}`}
-          copiedLabel={copiedLabel}
+          copyLabel={`${t.copy} ${text}`}
+          copiedLabel={t.copied}
           {...chipCopyButtonProps}
         />
       ) : null}
@@ -118,8 +120,8 @@ function IdChip({
       <ChipCopyTooltip
         chip={chip}
         copied={action.copied}
-        copyLabel={copyLabel}
-        copiedLabel={copiedLabel}
+        copyLabel={t.copy}
+        copiedLabel={t.copied}
       />
     );
   }

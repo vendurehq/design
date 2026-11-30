@@ -60,9 +60,12 @@ interface FileDropzoneProps extends Omit<React.ComponentProps<'div'>, 'defaultVa
   required?: boolean;
   name?: string;
   id?: string;
+  /** @default `messages.fileDropzone.label`, "Upload files" */
   label?: React.ReactNode;
   description?: React.ReactNode;
+  /** @default `messages.fileDropzone.empty`, "Drag and drop files here, or choose files" */
   emptyLabel?: React.ReactNode;
+  /** @default `messages.fileDropzone.drag`, "Drop files to add them" */
   dragLabel?: React.ReactNode;
   renderFile?: (file: File, remove: () => void) => React.ReactNode;
   /** The component's own texts: rejection messages, status text, remove button and size units. */
@@ -142,10 +145,10 @@ function FileDropzone(allProps: FileDropzoneProps) {
     required,
     name,
     id: providedId,
-    label = 'Upload files',
+    label,
     description,
-    emptyLabel = 'Drag and drop files here, or choose files',
-    dragLabel = 'Drop files to add them',
+    emptyLabel,
+    dragLabel,
     renderFile,
     labels,
     className,
@@ -241,7 +244,7 @@ function FileDropzone(allProps: FileDropzoneProps) {
     <div data-slot="file-dropzone" className={cn('flex flex-col gap-3', className)} {...props}>
       <div>
         <label htmlFor={id} className="text-sm font-medium">
-          {label}
+          {label !== undefined ? label : t.label}
           {required ? <span className="text-destructive-text"> *</span> : null}
         </label>
         {description ? (
@@ -305,7 +308,15 @@ function FileDropzone(allProps: FileDropzoneProps) {
       >
         <UploadCloudIcon className="size-7" />
         <span className="text-foreground text-sm font-medium">
-          {validating ? t.checking : dragging ? dragLabel : emptyLabel}
+          {validating
+            ? t.checking
+            : dragging
+              ? dragLabel !== undefined
+                ? dragLabel
+                : t.drag
+              : emptyLabel !== undefined
+                ? emptyLabel
+                : t.empty}
         </span>
         {accept ? <span className="text-xs">{`${t.accepted} ${accept}`}</span> : null}
       </label>

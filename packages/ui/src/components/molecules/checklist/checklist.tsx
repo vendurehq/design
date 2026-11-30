@@ -10,6 +10,7 @@ import { cn } from '@vendure-io/ui/lib/utils';
 import { ChevronDown, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import * as React from 'react';
+import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 
 // What was taken from Stealth UI's Checklist: the two lists (open steps, then
 // a "Completed" group) joined by a shared `layoutId`, so a finished step flies
@@ -166,22 +167,40 @@ type ChecklistProps = Omit<React.ComponentProps<'div'>, 'title' | 'children'> & 
    * hide itself: remove it in this callback.
    */
   onDismiss?: () => void;
-  /** Accessible name of the dismiss button. Default "Dismiss checklist". */
+  /**
+   * Accessible name of the dismiss button.
+   * @default `messages.checklist.dismiss`, "Dismiss checklist"
+   */
   dismissLabel?: string;
-  /** Label of the group of finished steps. Default "Completed". */
+  /**
+   * Label of the group of finished steps.
+   * @default `messages.checklist.completed`, "Completed"
+   */
   completedLabel?: string;
   /** Whether the Completed group is open (controlled). */
   completedOpen?: boolean;
   /** Whether the Completed group starts open. Default `true`. */
   defaultCompletedOpen?: boolean;
   onCompletedOpenChange?: (open: boolean) => void;
-  /** What a screen reader hears after a done step's label in system mode. Default "done". */
+  /**
+   * What a screen reader hears after a done step's label in system mode.
+   * @default `messages.checklist.stepDone`, "done"
+   */
   stepDoneLabel?: string;
-  /** What a screen reader hears after an open step's label in system mode. Default "not done". */
+  /**
+   * What a screen reader hears after an open step's label in system mode.
+   * @default `messages.checklist.stepOpen`, "not done"
+   */
   stepOpenLabel?: string;
-  /** The count beside the title. Default "2 of 6". */
+  /**
+   * The count beside the title.
+   * @default `messages.checklist.count`, "{done} of {total}"
+   */
   formatCount?: (done: number, total: number) => string;
-  /** What a screen reader hears when the count changes. Default "2 of 6 steps done". */
+  /**
+   * What a screen reader hears when the count changes.
+   * @default `messages.checklist.announcement`, "{done} of {total} steps done"
+   */
   formatAnnouncement?: (done: number, total: number) => string;
   /** The steps: ChecklistStep elements, as direct children (fragments and arrays are fine). */
   children?: React.ReactNode;
@@ -219,19 +238,30 @@ function Checklist({
   mode = 'system',
   onStepCheckedChange,
   onDismiss,
-  dismissLabel = 'Dismiss checklist',
-  completedLabel = 'Completed',
-  stepDoneLabel = 'done',
-  stepOpenLabel = 'not done',
+  dismissLabel,
+  completedLabel,
+  stepDoneLabel,
+  stepOpenLabel,
   completedOpen: completedOpenProp,
   defaultCompletedOpen = true,
   onCompletedOpenChange,
-  formatCount = (done, total) => `${done} of ${total}`,
-  formatAnnouncement = (done, total) => `${done} of ${total} steps done`,
+  formatCount: formatCountProp,
+  formatAnnouncement: formatAnnouncementProp,
   className,
   children,
   ...props
 }: ChecklistProps) {
+  const t = useMessages('checklist', {
+    dismiss: dismissLabel,
+    completed: completedLabel,
+    stepDone: stepDoneLabel,
+    stepOpen: stepOpenLabel,
+  });
+  const formatCount =
+    formatCountProp ?? ((done: number, total: number) => fillMessage(t.count, { done, total }));
+  const formatAnnouncement =
+    formatAnnouncementProp ??
+    ((done: number, total: number) => fillMessage(t.announcement, { done, total }));
   const reduce = useReducedMotion() ?? false;
   const groupId = React.useId();
   const titleId = React.useId();
@@ -303,8 +333,8 @@ function Checklist({
     isDone: (id) => doneById.get(id) ?? false,
     isKnown: (id) => knownBefore.has(id),
     justDone: (id) => knownBefore.get(id) === false && doneById.get(id) === true,
-    doneLabel: stepDoneLabel,
-    openLabel: stepOpenLabel,
+    doneLabel: t.stepDone,
+    openLabel: t.stepOpen,
     toggle: (id, checked, input) => {
       const from = checklistSection(!checked, holdsRef.current[id]);
       setToggled((prev) => ({ ...prev, [id]: checked }));
@@ -405,7 +435,7 @@ function Checklist({
                   data-slot="checklist-dismiss"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={dismissLabel}
+                  aria-label={t.dismiss}
                   onClick={onDismiss}
                   className="-me-1.5"
                 >
@@ -461,7 +491,7 @@ function Checklist({
                 onClick={() => setCompletedOpen(!completedOpen)}
                 className="group/checklist-completed text-foreground-secondary flex min-h-11 w-full cursor-pointer items-center gap-2 ps-(--card-ps) pe-(--card-px) text-start text-sm font-medium outline-none [transition:color_var(--transition-duration-fast)_var(--ease-default),background-color_var(--transition-duration-fast)_var(--ease-default),opacity_var(--transition-duration-moderate)_var(--ease-soft)] data-arrived:starting:opacity-0 hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                {completedLabel}
+                {t.completed}
                 <CardCount className="ms-0">{finished.length}</CardCount>
                 <ChevronDown
                   aria-hidden="true"
@@ -476,7 +506,7 @@ function Checklist({
                 <ul
                   id={completedId}
                   data-slot="checklist-completed-steps"
-                  aria-label={completedLabel}
+                  aria-label={t.completed}
                   className="relative flex flex-col"
                 >
                   <AnimatePresence initial={false} mode="popLayout">

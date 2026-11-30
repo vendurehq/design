@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Field, FieldDescription, FieldLabel } from '../src/components/atoms/field.tsx';
 import { Input } from '../src/components/atoms/input.tsx';
+import { expect, userEvent, within } from 'storybook/test';
 import { ConfirmDialog } from '../src/components/molecules/confirm-dialog.tsx';
+import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 
 const meta = {
   title: 'Molecules/ConfirmDialog',
@@ -33,6 +35,34 @@ export const Uncontrolled: Story = {
       <Button>Publish</Button>
     </ConfirmDialog>
   ),
+};
+
+// The buttons read `FormatProvider`'s `messages.confirmDialog`; a
+// `confirmLabel` wins.
+export const Messages: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <FormatProvider messages={{ confirmDialog: { confirm: 'Bestätigen', cancel: 'Abbrechen' } }}>
+      <ConfirmDialog title="Änderungen veröffentlichen?" onConfirm={() => {}}>
+        <Button>Veröffentlichen</Button>
+      </ConfirmDialog>
+      <ConfirmDialog title="Projekt löschen?" confirmLabel="Löschen" onConfirm={() => {}}>
+        <Button>Löschen…</Button>
+      </ConfirmDialog>
+    </FormatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole('button', { name: 'Veröffentlichen' }));
+    const dialog = await body.findByRole('alertdialog', { name: 'Änderungen veröffentlichen?' });
+    await expect(within(dialog).getByRole('button', { name: 'Bestätigen' })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Löschen…' }));
+    const second = await body.findByRole('alertdialog', { name: 'Projekt löschen?' });
+    await expect(within(second).getByRole('button', { name: 'Löschen' })).toBeInTheDocument();
+    await userEvent.click(within(second).getByRole('button', { name: 'Abbrechen' }));
+  },
 };
 
 // `variant="destructive"` tints the confirm action for irreversible actions.

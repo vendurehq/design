@@ -66,7 +66,9 @@ interface ConfirmDialogProps {
    * A rejection leaves the dialog open so the user can retry.
    */
   onConfirm: () => void | Promise<void>;
+  /** @default `messages.confirmDialog.confirm`, "Confirm" */
   confirmLabel?: ReactNode;
+  /** @default `messages.confirmDialog.cancel`, "Cancel" */
   cancelLabel?: ReactNode;
   /**
    * Screen-reader text of the spinner while `onConfirm` runs.
@@ -118,8 +120,8 @@ function ConfirmDialog({
   description,
   body,
   onConfirm,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   loadingLabel,
   variant = 'default',
   confirmDisabled = false,
@@ -222,7 +224,7 @@ function ConfirmDialog({
             </p>
           ) : null}
           <AlertDialogCancel ref={cancelRef} disabled={pending} className={focusRing}>
-            {cancelLabel}
+            {cancelLabel !== undefined ? cancelLabel : t.cancel}
           </AlertDialogCancel>
           {/* AlertDialogAction is a plain Button (not a Close), so closing stays
               under our control — the promise decides when the dialog leaves. */}
@@ -238,7 +240,7 @@ function ConfirmDialog({
             className={cn('relative', focusRing)}
           >
             <span data-slot="confirm-dialog-label" className={cn(pending && 'opacity-0')}>
-              {confirmLabel}
+              {confirmLabel !== undefined ? confirmLabel : t.confirm}
             </span>
             {pending ? (
               <Spinner aria-label={t.loading} className="absolute inset-0 m-auto" />

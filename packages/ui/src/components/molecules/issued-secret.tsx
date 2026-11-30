@@ -9,6 +9,7 @@ import { CopyStateIcon, useCopyAction } from '@vendure-io/ui/components/molecule
 import { cn } from '@vendure-io/ui/lib/utils';
 import type * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { fillMessage, useMessages } from '../../lib/format-messages.ts';
 
 /**
  * The close guard of a dialog that holds a secret that was just issued. Before
@@ -61,21 +62,21 @@ interface IssuedSecretOwnProps {
   name?: React.ReactNode;
   /** Values of the issue that are not secret, for example a sign-in name. */
   children?: React.ReactNode;
-  /** Text of the copy button when there is one value. @default `Copy ${secretName}` */
+  /** Text of the copy button when there is one value. @default `messages.issuedSecret.copy`, "Copy {secret}", with `{secret}` the `secretName` */
   copyLabel?: string;
-  /** Text of a copy button just after a copy. @default "Copied" */
+  /** Text of a copy button just after a copy. @default `messages.issuedSecret.copied`, "Copied" */
   copiedLabel?: string;
-  /** The line under the buttons. @default `You can copy the ${secretName} only now.` */
+  /** The line under the buttons. @default `messages.issuedSecret.notice`, "You can copy the {secret} only now." */
   notice?: React.ReactNode;
   /** Label of the field that shows the value when the clipboard fails. @default secretName, capitalised */
   fallbackLabel?: string;
-  /** @default `The clipboard is not available. Select the ${secretName} and copy it by hand.` */
+  /** @default `messages.issuedSecret.fallbackDescription`, "The clipboard is not available. Select the {secret} and copy it by hand." */
   fallbackDescription?: React.ReactNode;
   /** Classes for that field, for example a session replay mask class. */
   fallbackInputClassName?: string;
-  /** @default `The ${secretName} is not copied` */
+  /** @default `messages.issuedSecret.warningTitle`, "The {secret} is not copied" */
   warningTitle?: React.ReactNode;
-  /** @default "You cannot copy it after you close. Copy it now, or close without copying." */
+  /** @default `messages.issuedSecret.warningDescription`, "You cannot copy it after you close. Copy it now, or close without copying." */
   warningDescription?: React.ReactNode;
   /** Called after a copy by a button. Falls back to `CopyFeedbackProvider`. */
   onCopied?: () => void;
@@ -112,25 +113,27 @@ function IssuedSecret({
   children,
   value,
   formats,
-  copyLabel = `Copy ${secretName}`,
-  copiedLabel = 'Copied',
-  notice = `You can copy the ${secretName} only now.`,
+  copyLabel,
+  copiedLabel,
+  notice,
   fallbackLabel = capitalize(secretName),
-  fallbackDescription = `The clipboard is not available. Select the ${secretName} and copy it by hand.`,
+  fallbackDescription,
   fallbackInputClassName,
-  warningTitle = `The ${secretName} is not copied`,
-  warningDescription = 'You cannot copy it after you close. Copy it now, or close without copying.',
+  warningTitle,
+  warningDescription,
   onCopied,
   onCopyError,
   className,
   ...props
 }: IssuedSecretProps) {
+  const t = useMessages('issuedSecret', { copy: copyLabel, copied: copiedLabel });
+  const named = (text: string) => fillMessage(text, { secret: secretName });
   // The text of the copy the clipboard refused. It contains the secret.
   const [manual, setManual] = useState<string | null>(null);
   const firstButton = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const fieldId = useId();
-  const buttons = formats ?? [{ label: copyLabel, value: value ?? '' }];
+  const buttons = formats ?? [{ label: named(t.copy), value: value ?? '' }];
 
   useEffect(() => {
     firstButton.current?.focus();
@@ -172,7 +175,7 @@ function IssuedSecret({
             key={format.label}
             ref={index === 0 ? firstButton : undefined}
             format={format}
-            copiedLabel={copiedLabel}
+            copiedLabel={t.copied}
             // One primary until the first copy; then Done takes it.
             variant={index === 0 && !guard.copied ? 'default' : 'outline'}
             onCopied={() => {
@@ -185,7 +188,7 @@ function IssuedSecret({
           />
         ))}
         <p data-slot="issued-secret-notice" className="text-muted-foreground text-xs">
-          {notice}
+          {notice !== undefined ? notice : named(t.notice)}
         </p>
       </div>
       {manual !== null ? (
@@ -202,13 +205,19 @@ function IssuedSecret({
             onFocus={(event) => event.currentTarget.select()}
             onCopy={guard.markCopied}
           />
-          <FieldDescription>{fallbackDescription}</FieldDescription>
+          <FieldDescription>
+            {fallbackDescription !== undefined ? fallbackDescription : named(t.fallbackDescription)}
+          </FieldDescription>
         </Field>
       ) : null}
       {guard.warned ? (
         <Alert data-slot="issued-secret-warning" tone="warning">
-          <AlertTitle>{warningTitle}</AlertTitle>
-          <AlertDescription>{warningDescription}</AlertDescription>
+          <AlertTitle>
+            {warningTitle !== undefined ? warningTitle : named(t.warningTitle)}
+          </AlertTitle>
+          <AlertDescription>
+            {warningDescription !== undefined ? warningDescription : t.warningDescription}
+          </AlertDescription>
         </Alert>
       ) : null}
     </section>
@@ -266,9 +275,9 @@ interface IssuedSecretFooterProps
   extends Omit<React.ComponentProps<typeof DialogFooter>, 'children'> {
   /** The guard from `useIssuedSecretGuard`, shared with `IssuedSecret`. */
   guard: IssuedSecretGuard;
-  /** @default "Done" */
+  /** @default `messages.issuedSecret.done`, "Done" */
   doneLabel?: string;
-  /** The second action after the warning. @default "Close without copying" */
+  /** The second action after the warning. @default `messages.issuedSecret.closeAnyway`, "Close without copying" */
   closeAnywayLabel?: string;
 }
 
@@ -279,10 +288,11 @@ interface IssuedSecretFooterProps
  */
 function IssuedSecretFooter({
   guard,
-  doneLabel = 'Done',
-  closeAnywayLabel = 'Close without copying',
+  doneLabel,
+  closeAnywayLabel,
   ...props
 }: IssuedSecretFooterProps) {
+  const t = useMessages('issuedSecret', { done: doneLabel, closeAnyway: closeAnywayLabel });
   return (
     <DialogFooter data-slot="issued-secret-footer" {...props}>
       {guard.warned ? (
@@ -293,7 +303,7 @@ function IssuedSecretFooter({
           variant="destructive-outline"
           onClick={guard.closeAnyway}
         >
-          {closeAnywayLabel}
+          {t.closeAnyway}
         </Button>
       ) : (
         <Button
@@ -303,7 +313,7 @@ function IssuedSecretFooter({
           variant={guard.copied ? 'default' : 'outline'}
           onClick={guard.requestClose}
         >
-          {doneLabel}
+          {t.done}
         </Button>
       )}
     </DialogFooter>
