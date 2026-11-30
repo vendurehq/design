@@ -40,11 +40,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const nav = [
-  { icon: ShoppingCart, label: 'Orders', active: true },
-  { icon: Package, label: 'Products', active: false },
-  { icon: Users, label: 'Customers', active: false },
-  { icon: BarChart3, label: 'Analytics', active: false },
-  { icon: Settings, label: 'Settings', active: false },
+  { icon: ShoppingCart, label: 'Orders' },
+  { icon: Package, label: 'Products' },
+  { icon: Users, label: 'Customers' },
+  { icon: BarChart3, label: 'Analytics' },
+  { icon: Settings, label: 'Settings' },
 ];
 
 const orders = [
@@ -73,17 +73,17 @@ const toneDot: Record<string, string> = {
   muted: 'bg-muted-foreground',
 };
 
-function Nav() {
+function Nav({ current = 'Orders' }: { current?: string }) {
   return (
     <AppShellSidebar>
       <div className="mb-3 flex items-center gap-2 px-2 py-1">
         <div className="bg-brand size-5 rounded-md" />
         <span className="text-sm font-semibold">Vendure</span>
       </div>
-      {nav.map(({ icon: Icon, label, active }) => (
+      {nav.map(({ icon: Icon, label }) => (
         <div
           key={label}
-          data-active={active}
+          data-active={label === current}
           className="text-sidebar-foreground data-[active=true]:bg-surface-raised data-[active=true]:border-sidebar-border data-[active=true]:shadow-control data-[active=true]:text-sidebar-accent-foreground flex h-8 items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-sm data-[active=true]:font-medium"
         >
           <Icon className="size-4 in-data-[active=true]:text-brand-indicator" strokeWidth={1.75} />
@@ -224,7 +224,7 @@ export const NarrowColumn: Story = {
   name: 'Narrow column in the page frame',
   render: () => (
     <AppShell>
-      <Nav />
+      <Nav current="Settings" />
       <AppShellContent>
         <AppShellHeader>
           <span className="text-muted-foreground text-sm">Settings / Store</span>
