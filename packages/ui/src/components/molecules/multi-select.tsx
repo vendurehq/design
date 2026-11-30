@@ -154,7 +154,7 @@ function useChipFit(keys: readonly ItemValue[]) {
     const row = rowRef.current;
     const measure = measureRef.current;
     if (!row || !measure) return;
-    const widths = [...measure.querySelectorAll<HTMLElement>('[data-measure=chip]')].map(
+    const widths = Array.from(measure.querySelectorAll<HTMLElement>('[data-measure=chip]')).map(
       (chip) => chip.offsetWidth,
     );
     const countWidth = measure.querySelector<HTMLElement>('[data-measure=count]')?.offsetWidth ?? 0;
@@ -180,7 +180,10 @@ function useChipFit(keys: readonly ItemValue[]) {
     // without a pick (a web font that loads after the first count).
     let rowWidth = row.clientWidth;
     const chipsWidth = () =>
-      [...measure.children].reduce((sum, chip) => sum + (chip as HTMLElement).offsetWidth, 0);
+      Array.from(measure.children).reduce(
+        (sum, chip) => sum + (chip as HTMLElement).offsetWidth,
+        0,
+      );
     let chips = chipsWidth();
     const observer = new ResizeObserver(() => {
       if (row.clientWidth === rowWidth && chipsWidth() === chips) return;
@@ -189,7 +192,7 @@ function useChipFit(keys: readonly ItemValue[]) {
       compute();
     });
     observer.observe(row);
-    for (const chip of measure.children) observer.observe(chip);
+    for (const chip of Array.from(measure.children)) observer.observe(chip);
     // A change between the count before paint and now.
     compute();
     return () => observer.disconnect();
@@ -337,7 +340,7 @@ function MultiSelect<T>({
   React.useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input || ariaLabel) return;
-    const labelIds = [...(input.labels ?? [])].map((label, index) => {
+    const labelIds = Array.from(input.labels ?? []).map((label, index) => {
       if (!label.id) label.id = `${input.id}-label${index > 0 ? `-${index}` : ''}`;
       return label.id;
     });
