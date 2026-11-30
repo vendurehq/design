@@ -359,6 +359,9 @@ export const SearchLoading: Story = {
     // The previous results stay; no loading row replaces them.
     await expect(body().getByRole('option', { name: 'Nikon' })).toBeVisible();
     await expect(document.querySelector('[data-slot=combobox-loading]')).toBeNull();
+    // No row shows as highlighted, and none is announced as active.
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await expect(document.querySelector('[data-slot=combobox-list]')).toHaveAttribute('data-quiet');
     // Enter picks nothing while the search loads.
     await userEvent.keyboard('{Enter}');
     await expect(chipLabels(field)).toEqual(['Apple', 'Electronics']);

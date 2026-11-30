@@ -321,6 +321,10 @@ function MultiSelect<T>({
     if (stale) setStale(false);
   }
   wasLoading.current = isLoading;
+  const pending = stale || isLoading;
+  // While the rows belong to the previous search, Enter picks nothing, so no
+  // row shows as highlighted either.
+  const highlightHidden = quiet || pending;
 
   // The input needs its own id: without one, Base UI gives the input and the
   // open button the same id.
@@ -515,7 +519,7 @@ function MultiSelect<T>({
             render={(props) => (
               <input
                 {...props}
-                aria-activedescendant={quiet ? undefined : props['aria-activedescendant']}
+                aria-activedescendant={highlightHidden ? undefined : props['aria-activedescendant']}
               />
             )}
             onClick={() => setArmed(null)}
@@ -526,7 +530,7 @@ function MultiSelect<T>({
                 open,
                 quiet,
                 hasHighlight,
-                stale: stale || isLoading,
+                stale: pending,
                 valueCount: ids.length,
                 armed,
               });
@@ -558,7 +562,7 @@ function MultiSelect<T>({
       <ComboboxContent anchor={anchor} className={contentClassName}>
         <ComboboxEmpty>{t.empty}</ComboboxEmpty>
         <ComboboxList
-          data-quiet={quiet || undefined}
+          data-quiet={highlightHidden || undefined}
           className="data-quiet:[&_[data-highlighted]]:bg-transparent! data-quiet:[&_[data-highlighted]]:outline-none!"
         >
           {groups
