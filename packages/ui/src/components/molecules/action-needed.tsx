@@ -375,6 +375,7 @@ function ActionNeeded<T extends ActionNeededItem>({
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span
               data-slot="action-needed-heading"
+              // biome-ignore lint/plugin/no-raw-font: matches the card title tracking, which has no tracking token
               className="font-heading text-sm font-semibold tracking-[-0.005em] text-foreground"
             >
               {title}

@@ -181,7 +181,7 @@ describe('Nested corners follow outer - gap', () => {
     expect(source('context-menu.tsx')).toMatch(/rounded-2xl p-1\.25/);
     expect(source('select.tsx')).toContain('className="p-1.25"');
     expect(source('navigation-menu.tsx')).toContain('p-2 pe-2.5');
-    expect(source('tabs.tsx')).toContain('rounded-lg p-[3px]');
+    expect(source('tabs.tsx')).toContain('rounded-lg p-0.75');
   });
 });
 

@@ -671,7 +671,9 @@ function ChecklistStep({
               ? {
                   opacity: 0,
                   height: 0,
+                  // biome-ignore lint/plugin/no-raw-spacing: motion closes the leaving row, padding included
                   paddingTop: 0,
+                  // biome-ignore lint/plugin/no-raw-spacing: motion closes the leaving row, padding included
                   paddingBottom: 0,
                   borderTopWidth: 0,
                   transition: reduce ? { ...INSTANT, opacity: FADE } : { ...HEIGHT, opacity: FADE },
