@@ -124,9 +124,9 @@ function AppShellMain({
 const pageEnterClassName = 'animate-page-enter motion-reduce:animate-page-fade';
 
 // The page frame: one frame for every app on AppShell. The page is centred in
-// AppShellMain, its content is at most 1180px wide, and a 16px gutter sits on
+// AppShellMain, its content is at most 1480px wide, and a 16px gutter sits on
 // every side at every width, the top and bottom included. The gutter is outside
-// the 1180px, so the frame is at most 1180px plus two gutters wide.
+// the 1480px, so the frame is at most 1480px plus two gutters wide.
 // The end padding of AppShellHeader (pe-4) is the same value as the gutter:
 // change both together.
 //
@@ -136,7 +136,7 @@ const pageEnterClassName = 'animate-page-enter motion-reduce:animate-page-fade';
 // A page that wants a narrower column, such as a settings form at `max-w-4xl`,
 // puts it inside the frame; it stays left-aligned there.
 const pageFrameClassName =
-  '[--app-shell-page-width:1180px] [--app-shell-page-gutter:--spacing(4)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)';
+  '[--app-shell-page-width:1480px] [--app-shell-page-gutter:--spacing(4)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)';
 
 // AppShellPage wraps the page inside AppShellMain. It is the page frame (see
 // pageFrameClassName), and it is the page enter: when it mounts, the page
