@@ -68,8 +68,6 @@
 - `@vendure-io/ui/components/molecules/chip` → `./src/components/molecules/chip.tsx`
 - `@vendure-io/ui/components/molecules/choice-card` → `./src/components/molecules/choice-card.tsx`
 - `@vendure-io/ui/components/molecules/code-block` → `./src/components/molecules/code-block.tsx`
-- `@vendure-io/ui/components/molecules/code-block/file-type-icons` → `./src/components/molecules/code-block/file-type-icons.tsx`
-- `@vendure-io/ui/components/molecules/code-block/transform-command` → `./src/components/molecules/code-block/transform-command.tsx`
 - `@vendure-io/ui/components/molecules/collapsible-section` → `./src/components/molecules/collapsible-section.tsx`
 - `@vendure-io/ui/components/molecules/combobox-free-text` → `./src/components/molecules/combobox-free-text.tsx`
 - `@vendure-io/ui/components/molecules/confirm-dialog` → `./src/components/molecules/confirm-dialog.tsx`
@@ -1565,32 +1563,6 @@ declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockAc
 export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
 export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
-```
-
-## `@vendure-io/ui/components/molecules/code-block/file-type-icons`
-
-```ts
-interface FileTypeIconDef {
-    title: string;
-    path: string;
-}
-declare function matchFileTypeIcon(filename: string): FileTypeIconDef | undefined;
-declare function FileTypeIcon({ icon }: {
-    icon: FileTypeIconDef;
-}): import("react/jsx-runtime").JSX.Element;
-export { FileTypeIcon, matchFileTypeIcon };
-export type { FileTypeIconDef };
-```
-
-## `@vendure-io/ui/components/molecules/code-block/transform-command`
-
-```ts
-type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
-declare const PACKAGE_MANAGERS: PackageManager[];
-declare function isPackageManagerCommand(code: string): boolean;
-declare function transformCommand(code: string, targetPm: PackageManager): string;
-export { PACKAGE_MANAGERS, isPackageManagerCommand, transformCommand };
-export type { PackageManager };
 ```
 
 ## `@vendure-io/ui/components/molecules/collapsible-section`
@@ -3126,6 +3098,17 @@ export declare const toneIcons: Record<Tone, LucideIcon>;
 ```ts
 import { type ClassValue } from 'clsx';
 export declare function cn(...inputs: ClassValue[]): string;
+```
+
+## Internal: `src/components/molecules/code-block/transform-command.tsx`
+
+```ts
+type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+declare const PACKAGE_MANAGERS: PackageManager[];
+declare function isPackageManagerCommand(code: string): boolean;
+declare function transformCommand(code: string, targetPm: PackageManager): string;
+export { PACKAGE_MANAGERS, isPackageManagerCommand, transformCommand };
+export type { PackageManager };
 ```
 
 ## Internal: `src/components/molecules/data-table/data-table-row-count-storage.tsx`

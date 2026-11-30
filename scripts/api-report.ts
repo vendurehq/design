@@ -59,37 +59,66 @@ function listFiles(packageDir: string, dir: string): string[] {
 /** Files the package leaves out of its tarball, and story files. */
 const notPublished = /\.test\.[jt]sx?$|\.stories\.[jt]sx?$|\/test\//;
 
+/** The part of a subpath that `*` stands for in `key`, or null when `key` does not match. */
+function matchPattern(key: string, subpath: string): string | null {
+  const [prefix, suffix] = key.split('*') as [string, string];
+  if (subpath.length < key.length) return null;
+  if (!subpath.startsWith(prefix) || !subpath.endsWith(suffix)) return null;
+  return subpath.slice(prefix.length, subpath.length - suffix.length);
+}
+
 /**
- * Expands a package's `exports` into one entry per import path, the way Node
- * resolves them: `*` matches any string (slashes included), an exact key wins
- * over a pattern, and a `null` target hides the path.
+ * The file an import path resolves to, the way Node picks it: an exact key wins,
+ * then the pattern with the longest part before `*` (the longer key on a tie).
+ * Null when the winning key hides the path.
+ */
+function resolveSubpath(
+  exportsMap: Record<string, ExportTarget>,
+  subpath: string,
+): string | null {
+  if (Object.hasOwn(exportsMap, subpath)) return pickTarget(exportsMap[subpath] ?? null);
+  const [key] = Object.keys(exportsMap)
+    .filter((k) => k.includes('*') && matchPattern(k, subpath) !== null)
+    .sort((a, b) => b.indexOf('*') - a.indexOf('*') || b.length - a.length);
+  if (!key) return null;
+  const match = matchPattern(key, subpath) as string;
+  return pickTarget(exportsMap[key] ?? null)?.replaceAll('*', match) ?? null;
+}
+
+/**
+ * Expands a package's `exports` into one entry per import path a consumer can
+ * import. `*` matches any string, slashes included.
  */
 export function expandExports(
   exportsMap: Record<string, ExportTarget>,
   files: (dir: string) => string[],
 ): Entry[] {
-  const entries = new Map<string, string | null>();
+  const subpaths = new Set<string>();
+  const published = new Set<string>();
   for (const [key, value] of Object.entries(exportsMap)) {
+    if (!key.includes('*')) {
+      subpaths.add(key);
+      continue;
+    }
     const target = pickTarget(value);
-    if (!key.includes('*')) continue;
     if (target === null) continue;
-    const [keyPrefix, keySuffix] = key.split('*') as [string, string];
-    const [prefix, suffix] = target.split('*') as [string, string];
+    const prefix = target.slice(0, target.indexOf('*'));
     for (const file of files(dirname(`${prefix}x`))) {
-      if (!file.startsWith(prefix) || !file.endsWith(suffix)) continue;
-      if (notPublished.test(file)) continue;
-      const match = file.slice(prefix.length, file.length - suffix.length);
-      entries.set(`${keyPrefix}${match}${keySuffix}`, file);
+      const match = matchPattern(target, file);
+      if (match === null || notPublished.test(file)) continue;
+      published.add(file);
+      subpaths.add(key.replace('*', match));
     }
   }
-  // Exact keys, `null` included, win over patterns.
-  for (const [key, value] of Object.entries(exportsMap)) {
-    if (!key.includes('*')) entries.set(key, pickTarget(value));
+  const entries: Entry[] = [];
+  for (const subpath of subpaths) {
+    const file = resolveSubpath(exportsMap, subpath);
+    // A pattern can send a path to a file that does not exist.
+    if (file === null) continue;
+    if (!Object.hasOwn(exportsMap, subpath) && !published.has(file)) continue;
+    entries.push({ subpath, file });
   }
-  return [...entries]
-    .filter((entry): entry is [string, string] => entry[1] !== null)
-    .map(([subpath, file]) => ({ subpath, file }))
-    .sort((a, b) => a.subpath.localeCompare(b.subpath));
+  return entries.sort((a, b) => a.subpath.localeCompare(b.subpath));
 }
 
 /** `./dist/tokens/index.d.ts` → `./src/tokens/index.ts` when that exists. */
