@@ -13,6 +13,7 @@ import {
 } from '@vendure-io/ui/components/atoms/dropdown-menu';
 import { SlidersHorizontalIcon } from 'lucide-react';
 // Relative: `data-table-helpers` is closed in the package exports.
+import { useMessages } from '../../../lib/format-messages.ts';
 import { getHideableLeafColumns } from './data-table-helpers.tsx';
 
 // The column picker ("Columns" trigger). Lists only hideable columns (`getCanHide()`), so
@@ -22,7 +23,15 @@ import { getHideableLeafColumns } from './data-table-helpers.tsx';
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>;
+  /**
+   * The trigger's text.
+   * @default `messages.dataTable.columnsTrigger`, "Columns"
+   */
   triggerLabel?: string;
+  /**
+   * The menu's heading.
+   * @default `messages.dataTable.columnsHeading`, "Toggle columns"
+   */
   heading?: string;
 }
 
@@ -33,9 +42,10 @@ function columnLabel<TData>(column: Column<TData, unknown>): string {
 
 function DataTableViewOptions<TData>({
   table,
-  triggerLabel = 'Columns',
-  heading = 'Toggle columns',
+  triggerLabel,
+  heading,
 }: DataTableViewOptionsProps<TData>) {
+  const t = useMessages('dataTable', { columnsTrigger: triggerLabel, columnsHeading: heading });
   const hideableColumns = getHideableLeafColumns(table);
 
   return (
@@ -48,7 +58,7 @@ function DataTableViewOptions<TData>({
         render={
           <Button variant="outline">
             <SlidersHorizontalIcon />
-            {triggerLabel}
+            {t.columnsTrigger}
           </Button>
         }
       />
@@ -56,7 +66,7 @@ function DataTableViewOptions<TData>({
         {/* Base UI ties `GroupLabel` to a `Group` via context: the heading names
             the toggle group and errors if rendered outside one. */}
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{heading}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t.columnsHeading}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {hideableColumns.map((column) => (
             <DropdownMenuCheckboxItem

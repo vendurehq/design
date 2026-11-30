@@ -12,7 +12,7 @@ import type {
 import { cn } from '@vendure-io/ui/lib/utils';
 import { ChevronLeftIcon, ListFilterIcon } from 'lucide-react';
 import * as React from 'react';
-import { useMessages } from '../../../lib/format-messages.ts';
+import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 
 // The two filter surfaces. `DataTableAddFilter` is the core-owned column picker
 // + value editor (rendered only when `filters.columns` is declared).
@@ -53,6 +53,10 @@ function DefaultFilterInput<TData>({
 interface DataTableAddFilterProps<TData> {
   table: Table<TData>;
   columns: DataTableFilterColumn<TData>[];
+  /**
+   * The trigger's text.
+   * @default `messages.dataTable.addFilter`, "Add filter"
+   */
   label?: string;
   /**
    * Placeholder and accessible name of the default value input.
@@ -64,10 +68,10 @@ interface DataTableAddFilterProps<TData> {
 function DataTableAddFilter<TData>({
   table,
   columns,
-  label = 'Add filter',
+  label,
   valueLabel,
 }: DataTableAddFilterProps<TData>) {
-  const t = useMessages('dataTable', { filterValue: valueLabel });
+  const t = useMessages('dataTable', { filterValue: valueLabel, addFilter: label });
   const [open, setOpen] = React.useState(false);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const active = columns.find((column) => column.id === activeId) ?? null;
@@ -86,11 +90,11 @@ function DataTableAddFilter<TData>({
         render={
           <Button variant="outline">
             <ListFilterIcon />
-            {label}
+            {t.addFilter}
           </Button>
         }
       />
-      <PopoverContent align="start" className="w-64 gap-2 p-2" aria-label={label}>
+      <PopoverContent align="start" className="w-64 gap-2 p-2" aria-label={t.addFilter}>
         {active ? (
           <div className="flex flex-col gap-2">
             <button
@@ -196,7 +200,15 @@ interface DataTableAppliedFiltersProps<TData> {
   table: Table<TData>;
   columns?: DataTableFilterColumn<TData>[];
   inlineChipLimit?: number;
+  /**
+   * Accessible name of a chip's remove button.
+   * @default `messages.dataTable.removeFilter`, "Remove {column} filter"
+   */
   removeLabel?: (columnLabel: string) => string;
+  /**
+   * The chip that holds the filters past `inlineChipLimit`.
+   * @default `messages.dataTable.filtersCollapsed`, "{count} filters"
+   */
   collapsedLabel?: (count: number) => string;
 }
 
@@ -204,9 +216,15 @@ function DataTableAppliedFilters<TData>({
   table,
   columns,
   inlineChipLimit = Number.POSITIVE_INFINITY,
-  removeLabel = (columnLabel) => `Remove ${columnLabel} filter`,
-  collapsedLabel = (count) => `${count} filters`,
+  removeLabel: removeLabelProp,
+  collapsedLabel: collapsedLabelProp,
 }: DataTableAppliedFiltersProps<TData>) {
+  const t = useMessages('dataTable');
+  const removeLabel =
+    removeLabelProp ??
+    ((columnLabel: string) => fillMessage(t.removeFilter, { column: columnLabel }));
+  const collapsedLabel =
+    collapsedLabelProp ?? ((count: number) => fillMessage(t.filtersCollapsed, { count }));
   const applied = table.getState().columnFilters;
   if (applied.length === 0) return null;
 

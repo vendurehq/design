@@ -66,6 +66,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { isDevelopment } from '../../../lib/env.ts';
+import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 import { DataTableBulkActions, useSelectionCache } from './data-table-bulk-actions.tsx';
 // Relative: `data-table-helpers` is closed in the package exports.
 import {
@@ -776,26 +777,46 @@ function DataTable<TData>({
     );
   }
 
-  // Resolve labels once per `labels` identity.
+  // The texts DataTable draws itself: the `labels` entry, then
+  // `messages.dataTable`, then English. The texts of the toolbar parts
+  // (DataTableAddFilter, DataTableViewOptions, DataTableAppliedFilters,
+  // TablePagination) get the raw `labels` entry and resolve it there, so each
+  // text has one resolution point.
+  const t = useMessages('dataTable', {
+    empty: labels?.empty,
+    selectAllRows: labels?.selectAllRows,
+    selectAllOnPage: labels?.selectAllOnPage,
+    clearPageSelection: labels?.clearPageSelection,
+    rowActions: labels?.rowActions,
+    clearFilters: labels?.clearFilters,
+  });
+  // Resolve labels once per `labels` identity and messages.
   const l = React.useMemo(
     () => ({
-      empty: labels?.empty ?? 'No results',
-      selectAllRows: labels?.selectAllRows ?? 'Select all rows',
-      selectAllOnPage: labels?.selectAllOnPage ?? 'Select all on this page',
-      clearPageSelection: labels?.clearPageSelection ?? 'Clear selection on this page',
-      selectRow: labels?.selectRow ?? ((index: number) => `Select row ${index + 1}`),
-      rowActions: labels?.rowActions ?? 'Open row actions',
-      columnsTrigger: labels?.columnsTrigger ?? 'Columns',
-      columnsHeading: labels?.columnsHeading ?? 'Toggle columns',
-      addFilter: labels?.addFilter ?? 'Add filter',
-      clearFilters: labels?.clearFilters ?? 'Clear filters',
-      removeFilter:
-        labels?.removeFilter ?? ((columnLabel: string) => `Remove ${columnLabel} filter`),
-      sortLabel: labels?.sortLabel ?? ((columnLabel: string) => `Sort by ${columnLabel}`),
-      filtersCollapsed: labels?.filtersCollapsed ?? ((count: number) => `${count} filters`),
-      pagination: labels?.pagination,
+      empty: t.empty,
+      selectAllRows: t.selectAllRows,
+      selectAllOnPage: t.selectAllOnPage,
+      clearPageSelection: t.clearPageSelection,
+      selectRow:
+        labels?.selectRow ?? ((index: number) => fillMessage(t.selectRow, { row: index + 1 })),
+      rowActions: t.rowActions,
+      clearFilters: t.clearFilters,
+      sortLabel:
+        labels?.sortLabel ??
+        ((columnLabel: string) => fillMessage(t.sortLabel, { column: columnLabel })),
     }),
-    [labels],
+    [
+      labels?.selectRow,
+      labels?.sortLabel,
+      t.empty,
+      t.selectAllRows,
+      t.selectAllOnPage,
+      t.clearPageSelection,
+      t.selectRow,
+      t.rowActions,
+      t.clearFilters,
+      t.sortLabel,
+    ],
   );
 
   warnOnChange(sorting, 'sorting');
@@ -1320,15 +1341,15 @@ function DataTable<TData>({
                         <DataTableAddFilter
                           table={table}
                           columns={filters.columns}
-                          label={l.addFilter}
+                          label={labels?.addFilter}
                           valueLabel={labels?.filterValue}
                         />
                       )}
                       {showViewOptions && (
                         <DataTableViewOptions
                           table={table}
-                          triggerLabel={l.columnsTrigger}
-                          heading={l.columnsHeading}
+                          triggerLabel={labels?.columnsTrigger}
+                          heading={labels?.columnsHeading}
                         />
                       )}
                     </ListHeaderControls>
@@ -1361,8 +1382,8 @@ function DataTable<TData>({
                   table={table}
                   columns={filters?.columns}
                   inlineChipLimit={filters?.inlineChipLimit}
-                  removeLabel={l.removeFilter}
-                  collapsedLabel={l.filtersCollapsed}
+                  removeLabel={labels?.removeFilter}
+                  collapsedLabel={labels?.filtersCollapsed}
                 />
                 {clearFilters && !clearFilters.hidden && (
                   <Button
@@ -1574,10 +1595,10 @@ function DataTable<TData>({
             pageSizeOptions={pagination.pageSizeOptions}
             getPageHref={pagination.getPageHref}
             formatRange={pagination.formatRange}
-            navLabel={l.pagination?.navLabel}
-            previousLabel={l.pagination?.previousLabel}
-            nextLabel={l.pagination?.nextLabel}
-            pageSizeLabel={l.pagination?.pageSizeLabel}
+            navLabel={labels?.pagination?.navLabel}
+            previousLabel={labels?.pagination?.previousLabel}
+            nextLabel={labels?.pagination?.nextLabel}
+            pageSizeLabel={labels?.pagination?.pageSizeLabel}
           />
         </CardFooter>
       )}
