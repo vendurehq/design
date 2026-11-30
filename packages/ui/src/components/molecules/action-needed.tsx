@@ -382,9 +382,9 @@ function ActionNeeded<T extends ActionNeededItem>({
             <span
               aria-hidden={open || undefined}
               data-slot="action-needed-counts"
-              // The badges overlap the line's padding, so the title line keeps the text's
-              // height and the space above the title equals the space under the last row.
-              className="-my-1 flex min-w-0 flex-wrap items-center gap-1.5"
+              // The badges are bare, as high as the title text, so they sit inside the title
+              // line. The column gap is twice the icon-to-label gap, so two tones read apart.
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             >
               {actionNeededCounts(items).map(({ tone, count }, index) => (
                 <span
@@ -394,7 +394,7 @@ function ActionNeeded<T extends ActionNeededItem>({
                   className={badgeClass}
                   style={{ '--i': index } as CSSProperties}
                 >
-                  <StatusBadge className="tabular-nums" size="lg" tone={tone}>
+                  <StatusBadge appearance="bare" className="tabular-nums" size="lg" tone={tone}>
                     {countLabel(count, tone)}
                   </StatusBadge>
                 </span>

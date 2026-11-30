@@ -102,7 +102,8 @@ const statusBadgeVariants = cva(
 
 // The `bare` appearance: the chip without its box. The same icon and tinted
 // label, no fill, outline or padding, for a state inside a tinted or accent
-// surface, where a chip would be a box inside a box.
+// surface, where a chip would be a box inside a box, and for a count beside a
+// title, where a chip is taller than the title.
 const bareVariants = cva(
   [
     'inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap font-medium',
@@ -191,7 +192,9 @@ interface StatusBadgeProps extends useRender.ComponentProps<'span'> {
    * - `chip` (default): a tinted chip with a tone outline.
    * - `bare`: the chip's icon and tinted label without the box. Use it for a
    *   state inside a tinted or accent surface (a card that is already
-   *   coloured), where a chip would be a box inside a box.
+   *   coloured), where a chip would be a box inside a box. Use it too for a
+   *   count beside a title ("2 warnings" in an `ActionNeeded` header): it is as
+   *   high as the text, where a chip is taller than the title.
    * - `icon`: the tone icon with no box, then the label in neutral text, with
    *   an optional second line (`detail`). Use it for a status every row of a
    *   table shows (a deployments table).

@@ -203,7 +203,7 @@ export const Large: Story = {
 };
 
 // `appearance="bare"`: the chip's icon and tinted label without the box, for a
-// state inside a tinted or accent surface.
+// state inside a tinted or accent surface, or a count beside a title.
 export const BareAppearance: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
