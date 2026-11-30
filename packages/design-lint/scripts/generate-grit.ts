@@ -11,6 +11,7 @@ import {
   classStart,
   colorFunctionNames,
   fontStyleKey,
+  keywordStyleValue,
   offScaleRadius,
   offScaleShadow,
   opacitySuffix,
@@ -25,6 +26,7 @@ import {
   toneFill,
   utilityPrefixes,
   widthClass,
+  zeroStyleValue,
 } from '../eslint/pattern-parts.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -95,6 +97,8 @@ const shadowHeader = `// Flags an arbitrary shadow (shadow-[0_1px_2px_…], shad
 // by literalValueExceptions. Mirrors isLiteralStyleValue in eslint/index.js.
 const literalStyleValue = '(?:-\\s*)?(?:[0-9.][0-9a-zA-Z._]*|\'[^\']*\'|\\"[^\\"]*\\"|`[^`]*`)';
 const literalValueExceptions = '(?s).*(?:var\\(|--|\\$\\{).*';
+// A zero or a keyword, which both rules allow. Mirrors allowedStyleText.
+const allowedStyleValue = `(?:(?:-\\s*)?0+(?:\\.0+)?|['\\"\`](?:${zeroStyleValue}|${keywordStyleValue})['\\"\`])`;
 
 function gritFile(
   pattern: string,
@@ -109,7 +113,8 @@ function gritFile(
   const memberValue = literalValuesOnly ? `\\s*:\\s*${literalStyleValue}` : '\\s*:.*';
   const memberException = literalValuesOnly
     ? `,
-      not $member <: r"${literalValueExceptions}"`
+      not $member <: r"${literalValueExceptions}",
+      not $member <: r"(?s)['\\"]?${styleKey}['\\"]?\\s*:\\s*${allowedStyleValue}"`
     : '';
   // An object literal key, quoted or not, plain or shorthand. The span is the key
   // node, not the whole member: a member before a trailing comma matches twice.

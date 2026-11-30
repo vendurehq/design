@@ -113,7 +113,7 @@ export const spacingStyleKey =
 // family or weight (`font-[450]`, `font-['Inter']`, `font-[Inter]`), unless it
 // is a variable, and a raw arbitrary line height or letter spacing
 // (`leading-[1.1]`, `tracking-[0.01em]`). Font sizes belong to no-raw-font-sizes.
-export const arbitraryFont = `(?:font-\\[${notStartingWithAny(['var(', 'family-name:var(', 'number:var(', 'weight:var('])}|(?:leading|tracking)-${rawArbitraryValue})`;
+export const arbitraryFont = `(?:font-\\[${notStartingWithAny(['var(', 'family-name:var(', 'number:var(', 'weight:var(', 'inherit]', 'initial]', 'unset]', 'revert]', 'revert-layer]', 'normal]'])}|(?:leading|tracking)-${rawArbitraryValue})`;
 // Inline style keys for the font family, weight, line height and letter spacing.
 export const fontStyleKey = '(?:fontFamily|fontWeight|lineHeight|letterSpacing)';
 
@@ -132,3 +132,10 @@ export const widthClass = `${wordStart}(?:min-|max-)?w-`;
 export const roundedFull = `${wordStart}rounded-full${wordEnd}`;
 export const smallMarkerSize = `${wordStart}(?:size|h)-[2-7](?:[^a-zA-Z0-9_./-]|$)`;
 export const toneFill = `${wordStart}(?:bg|border)-(?:success|warning|destructive|info)`;
+
+// Inline style values both rules allow: a zero, which is on every scale, and a
+// CSS-wide or `normal` keyword, which is not a raw value. `bold`, `bolder` and
+// `lighter` are not allowed: `bold` is a weight like `700`, and `bolder` and
+// `lighter` are relative weights off the scale.
+export const zeroStyleValue = '-?0+(?:\\.0+)?(?:px|rem|em|%)?';
+export const keywordStyleValue = '(?:auto|inherit|initial|unset|revert|revert-layer|normal)';

@@ -29,7 +29,8 @@ or {
     $key <: r"['\"]?(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)['\"]?",
     $key <: within JsPropertyObjectMember() as $member where {
       $member <: r"(?s)['\"]?(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)['\"]?\s*:\s*(?:-\s*)?(?:[0-9.][0-9a-zA-Z._]*|'[^']*'|\"[^\"]*\"|`[^`]*`)",
-      not $member <: r"(?s).*(?:var\(|--|\$\{).*"
+      not $member <: r"(?s).*(?:var\(|--|\$\{).*",
+      not $member <: r"(?s)['\"]?(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?|gap|rowGap|columnGap)['\"]?\s*:\s*(?:(?:-\s*)?0+(?:\.0+)?|['\"`](?:-?0+(?:\.0+)?(?:px|rem|em|%)?|(?:auto|inherit|initial|unset|revert|revert-layer|normal))['\"`])"
     },
     register_diagnostic(span=$key, message="Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.", severity="warn")
   }

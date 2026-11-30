@@ -229,7 +229,13 @@
       "const { paddingTop } = getComputedStyle(element);",
       "expect(style.paddingInlineEnd).toBe('12px');",
       "const styles = { padding() { return 4; } };",
-      "const view = <div style={{ width: 13, top: 4 }} />;"
+      "const view = <div style={{ width: 13, top: 4 }} />;",
+      "const variants = { exit: { opacity: 0, paddingTop: 0, paddingBottom: 0 } };",
+      "const view = <div style={{ marginTop: -0, padding: 0.0 }} />;",
+      "const view = <div style={{ padding: '0', margin: '0px', gap: '0rem', rowGap: '0em', columnGap: '0%' }} />;",
+      "const view = <div style={{ margin: 'auto', padding: 'inherit', gap: 'normal' }} />;",
+      "const view = <div style={{ marginInline: 'initial', paddingBlock: 'unset', rowGap: 'revert', columnGap: 'revert-layer' }} />;",
+      "const view = <div className='m-[auto] mx-[auto] gap-[normal] p-[inherit]' />;"
     ],
     "invalid": [
       "const view = <div className='p-[13px]' />;",
@@ -251,8 +257,10 @@
       "const view = <div style={{ 'paddingInlineStart': 12 }} />;",
       "const view = <div style={{ gap: -2 }} />;",
       "const view = <div style={{ columnGap: `8px` }} />;",
-      "const variants = { exit: { opacity: 0, paddingTop: 0 } };",
-      "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};"
+      "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};",
+      "const view = <div style={{ padding: '0.5px' }} />;",
+      "const view = <div style={{ margin: '0 auto' }} />;",
+      "const view = <div className='p-[0px]' />;"
     ]
   },
   "no-raw-font": {
@@ -268,7 +276,11 @@
       "const view = <div style={{ letterSpacing: `${tracking}em`, fontFamily: 'var(--font-mono)' }} />;",
       "const { fontWeight } = getComputedStyle(element);",
       "expect(style.lineHeight).toBe('20px');",
-      "const view = <div style={{ fontStyle: 'italic', fontVariant: 'small-caps' }} />;"
+      "const view = <div style={{ fontStyle: 'italic', fontVariant: 'small-caps' }} />;",
+      "const view = <div style={{ lineHeight: 'normal', letterSpacing: 'normal', fontWeight: 'normal' }} />;",
+      "const view = <div style={{ fontFamily: 'inherit', letterSpacing: 0, lineHeight: 'initial' }} />;",
+      "const view = <div style={{ fontWeight: 'unset', fontFamily: 'revert', lineHeight: 'revert-layer', letterSpacing: '0em' }} />;",
+      "const view = <div className='font-[inherit] leading-[normal] tracking-[normal] font-[initial]' />;"
     ],
     "invalid": [
       "const view = <div className='font-[450]' />;",
@@ -284,7 +296,10 @@
       "const view = <div style={{ fontWeight: 450 }} />;",
       "const view = <div style={{ fontFamily: 'Inter, sans-serif' }} />;",
       "const view = <div style={{ lineHeight: 1.1 }} />;",
-      "const view = <div style={{ 'letterSpacing': '0.01em' }} />;"
+      "const view = <div style={{ 'letterSpacing': '0.01em' }} />;",
+      "const view = <div style={{ fontWeight: 'bold' }} />;",
+      "const view = <div style={{ fontWeight: 'bolder' }} />;",
+      "const view = <div style={{ lineHeight: 0.5 }} />;"
     ]
   },
   "no-hand-built-description-list": {

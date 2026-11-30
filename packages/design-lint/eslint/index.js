@@ -9,6 +9,7 @@ import {
   classStart,
   colorFunctionNames,
   fontStyleKey,
+  keywordStyleValue,
   offScaleRadius,
   offScaleShadow,
   opacitySuffix,
@@ -23,6 +24,7 @@ import {
   toneFill,
   utilityPrefixes,
   widthClass,
+  zeroStyleValue,
 } from './pattern-parts.js';
 
 const rampUtilityPattern = new RegExp(
@@ -158,23 +160,30 @@ const noRawFontSizes = {
   },
 };
 
+const allowedStyleText = new RegExp(`^(?:${zeroStyleValue}|${keywordStyleValue})$`);
+
 /**
- * Whether an inline style value is a literal: a number, a negative number, a
- * string or a template without an expression. A string that holds a CSS
- * variable or a token (`var(--x)`, `--spacing(2)`) is not.
+ * Whether an inline style value is a raw literal: a number, a negative number,
+ * a string or a template without an expression. A zero, a keyword (`auto`,
+ * `normal`, `inherit`…) and a string that holds a CSS variable or a token
+ * (`var(--x)`, `--spacing(2)`) are not.
  * @param {import('estree').Node} value
  */
 function isLiteralStyleValue(value) {
   /** @param {string} text */
-  const raw = (text) => !/var\(|--/.test(text);
+  const raw = (text) => !/var\(|--/.test(text) && !allowedStyleText.test(text);
   if (value.type === 'Literal') {
-    return typeof value.value === 'number' || (typeof value.value === 'string' && raw(value.value));
+    return (
+      (typeof value.value === 'number' && value.value !== 0) ||
+      (typeof value.value === 'string' && raw(value.value))
+    );
   }
   if (value.type === 'UnaryExpression') {
     return (
       value.operator === '-' &&
       value.argument.type === 'Literal' &&
-      typeof value.argument.value === 'number'
+      typeof value.argument.value === 'number' &&
+      value.argument.value !== 0
     );
   }
   if (value.type === 'TemplateLiteral') {
