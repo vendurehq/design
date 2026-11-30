@@ -108,6 +108,15 @@ test('AppShellHeader frames the sidebar toggle with an even 12px', () => {
 // Forced-colors mode removes box shadows. The hairline comes back there as a
 // CanvasText border on an ::after line, which overlays the header instead of
 // taking a pixel from it. In normal mode nothing changes.
+test('AppShellHeader ends its content on the page gutter', () => {
+  const html = renderToStaticMarkup(<AppShellHeader>Header</AppShellHeader>);
+  const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+  const gutter = pageFrameClassName.match(/--app-shell-page-gutter:--spacing\((\d+)\)/)?.[1];
+
+  expect(gutter).toBe('4');
+  expect(tokens.filter((name) => /(^|:)(p|px|pe|pr)-/.test(name))).toEqual([`pe-${gutter}`]);
+});
+
 test('AppShellHeader keeps a hairline in forced-colors mode without a border on the box', () => {
   const html = renderToStaticMarkup(<AppShellHeader>Header</AppShellHeader>);
   const tag = html.match(/<header[^>]*>/)?.[0] ?? '';
