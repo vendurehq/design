@@ -1146,6 +1146,8 @@ This section lists every breaking change in `@vendure-io/ui` 3.0 and `@vendure-i
 
 An item marked _next only_ changes an API that did not ship in 2.x. It affects only code written against a `3.0.0-next` prerelease.
 
+The list has each change that needs a code change, or that changes a default you can set back. It does not have look changes with no API change, such as new sizes, corners and timings.
+
 ### Breaks in 3.0: `@vendure-io/ui`
 
 The old API no longer works, or it gives a different result. Change each call site.
@@ -1188,7 +1190,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### Command
 
-- In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. ([design#138])
+- In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. _next only_ ([design#138])
 - `CommandList` no longer renders the `command-results-ghost` layer or sets `data-results-ready` and `data-result-seen`. `CommandItemDetail` shows on every row, with no motion. _next only_ ([design#397])
 
 #### ComboboxFreeText
@@ -1280,20 +1282,16 @@ The old API no longer works, or it gives a different result. Change each call si
 #### StatusBadge
 
 - A chip shows the tone icon by default. An `<svg>` in `children` shows next to it. Pass your icon as `icon`, or remove it and use the tone icon. ([design#101], [design#376], [design#450])
-- `icon={null}` and `icon={false}` show no icon, also for `tone="progress"`. Use `<StatusBadge tone="progress">` for a spinner. ([design#102], [design#421])
+- `icon={null}` and `icon={false}` show no icon, also for `tone="progress"`. Use `<StatusBadge tone="progress">` for a spinner. _next only_ ([design#102], [design#421])
 
 #### Tooltip
 
-- A `Tooltip` without a `TooltipProvider` opens after the tooltip delay (350ms). Before, it opened at once. Pass `delay={0}` or mount one `TooltipProvider`. ([design#240], [design#387])
+- A tooltip opens after the tooltip delay (350ms), with or without a `TooltipProvider`. In 2.x, the `TooltipProvider` delay was `0`, so a tooltip opened at once. Pass `delay={0}` to the `TooltipProvider` or the `TooltipTrigger` for the old behaviour. ([design#226], [design#240], [design#387])
 - The bubble is at most 320px wide. A `max-w-*` class on `TooltipContent` has no effect. Put longer content in a `Popover`. ([design#205], [design#225])
 
 #### Triggers
 
 - A component rendered through a trigger (`render={<Button />}`) keeps its own `data-slot`. Select the trigger with `[data-<name>-trigger]`, not `[data-slot="<name>-trigger"]`. The DatePicker trigger is `data-slot="button"`. ([design#312])
-
-#### Stored keys and events
-
-- A user sees the default package manager, and no remembered list total or row selection, once after an upgrade from 2.x or an early `3.0.0-next`. See the moved keys in [Deprecated in 3.0](#deprecated-in-30-removed-in-40).
 
 ### Breaks in 3.0: `@vendure-io/design-tokens`
 
@@ -1339,13 +1337,17 @@ These call sites are on the adoption branches: the Console `vendurehq/console` `
 - `apps/console/src/cloud-environment-logs-stream.tsx:95` (`LOG_SHEET_CLASS`): breaks. `data-[side=right]:` no longer matches, so the log sheets lose their width. Use `data-[side=end]:`. ([design#441])
 - `apps/console/src/biome-plugins.spec.ts:95`: a lint fixture with `data-[side=right]:`. It passes. Change it to `data-[side=end]:` to keep it realistic. ([design#441])
 - `apps/console/src/cloud-environment-header.tsx:263`: breaks. `TooltipContent className="max-w-sm"` has no effect; the bubble stops at 320px. ([design#225])
+- `apps/console/src/project-layout.tsx:209`: warns. `<Alert variant="destructive">` becomes `tone="critical"`. ([design#438])
 - `apps/console/src/cloud-ui-table.tsx:189`: warns. `<ElapsedTime since={since}>` becomes `from={since}`. ([design#444])
 - `apps/console/src/cloud-ui-table.browser.spec.tsx:450`: warns. `columnVisibility.onChange` becomes `onValueChange`. ([design#460])
 - `size="compact"` on EmptyState: warns. Use `size="sm"` in `cloud-environment-database-side.tsx:188` and `cloud-environment-email.tsx:405,668`. ([design#435])
 - `size="compact"` on ErrorState: warns. Use `size="sm"` in `cloud-ui-table.tsx:641`. ([design#435])
 
+- Untoned Alerts with an icon in `children`: no change in the look. Move the icon to `icon`: `project-layout.tsx:134`, `cloud-presentation.tsx:46`, `project-installations.tsx:1425`, `project-registry-access.tsx:1199,1360`. ([design#450])
+
 #### Dashboard
 
+- `TooltipContent className="max-w-[250px]"`: breaks. The class has no effect; the bubble is up to 320px wide. `app/routes/_authenticated/_administrators/components/role-permissions-display.tsx:97` and `app/routes/_authenticated/_roles/components/permissions-table-grid.tsx:81,126,164,202`. ([design#225])
 - `packages/dashboard/src/lib/components/ui/relative-time.tsx:1`: warns. It does `export *` from `components/molecules/relative-time`, so `@vendure/dashboard` re-exports the deprecated `formatRelative`, `formatRelativeDuration` and `FormatRelativeOptions`. Before 4.0, re-export them from `@vendure-io/ui/lib/format-relative`. ([design#444], [design#467])
 
 [design#101]: https://github.com/vendurehq/design/pull/101
@@ -1367,6 +1369,7 @@ These call sites are on the adoption branches: the Console `vendurehq/console` `
 [design#212]: https://github.com/vendurehq/design/pull/212
 [design#224]: https://github.com/vendurehq/design/pull/224
 [design#225]: https://github.com/vendurehq/design/pull/225
+[design#226]: https://github.com/vendurehq/design/pull/226
 [design#240]: https://github.com/vendurehq/design/pull/240
 [design#261]: https://github.com/vendurehq/design/pull/261
 [design#271]: https://github.com/vendurehq/design/pull/271
