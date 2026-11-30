@@ -123,6 +123,7 @@ function MatchFlashDemo() {
           <div
             key={line}
             data-current={i === current ? '' : undefined}
+            // biome-ignore lint/plugin/no-raw-shadow: the current-line indicator is an inset edge
             className="data-flash:animate-match-flash data-current:bg-brand-indicator/14 data-current:shadow-[inset_2px_0_0_var(--brand-indicator)] px-4 py-0.5"
           >
             {line}

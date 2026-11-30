@@ -76,6 +76,7 @@ function AppShellHeader({ className, ...props }: React.ComponentProps<'header'>)
     <header
       data-slot="app-shell-header"
       className={cn(
+        // biome-ignore lint/plugin/no-raw-shadow: the header hairline is an inset shadow so it never adds height
         'bg-background md:in-[[data-variant=inset]~[data-slot=sidebar-inset]]:bg-surface sticky top-0 z-10 flex h-13 shrink-0 items-center gap-1.5 pe-5 ps-3 shadow-[inset_0_-1px_0_var(--border)] forced-colors:after:pointer-events-none forced-colors:after:absolute forced-colors:after:inset-x-0 forced-colors:after:bottom-0 forced-colors:after:border-b forced-colors:after:border-[CanvasText]',
         headerToggleClassName,
         className,

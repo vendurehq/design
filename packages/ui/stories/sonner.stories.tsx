@@ -223,6 +223,7 @@ export const WithAction: Story = {
     document.body.append(probe);
     const { borderRadius, height, paddingLeft, fontSize, fontWeight, backgroundColor, color } =
       getComputedStyle(probe);
+    // biome-ignore lint/plugin/no-raw-radius: reads computed styles, sets none
     const reference = { borderRadius, height, paddingLeft, fontSize, fontWeight, backgroundColor, color };
     probe.remove();
     for (const name of ['Undo', 'Dismiss']) {

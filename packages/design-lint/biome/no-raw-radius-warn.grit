@@ -1,0 +1,37 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`;
+// the pattern is composed from eslint/pattern-parts.js so both engines stay
+// behaviorally equivalent.
+//
+// Flags an arbitrary radius (rounded-[3px], rounded-(--x), rounded-[var(--x)]),
+// Tailwind's rounded-xs and rounded-4xl on every side and corner, and an inline
+// borderRadius key. rounded-[inherit] and a nested corner derived from a radius
+// token (rounded-[calc(var(--radius-xl)-5px)]) are allowed. Mirrors eslint/index.js.
+or {
+  JsxAttribute() as $attribute where {
+    $attribute <: r"(?i)(?:className|style|fill|stroke|stopColor)=(?:\"[^\"]*\"|'[^']*')",
+    $attribute <: r".*(?:^|[^a-z0-9_-])(?:rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:\[(?:[0-9.]|length:|var\(|(?:min|max|clamp)\(|calc\((?:[^v]|v[^a]|va[^r]|var[^\(]|var\([^-]|var\(-[^-]|var\(--[^r]|var\(--r[^a]|var\(--ra[^d]|var\(--rad[^i]|var\(--radi[^u]|var\(--radiu[^s]|var\(--radius[^-]))|\((?:--|length:))|rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:2?xs|[4-9]xl)(?:[^a-z0-9-]|$)).*",
+    register_diagnostic(span=$attribute, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="warn")
+  },
+  string() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])(?:rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:\[(?:[0-9.]|length:|var\(|(?:min|max|clamp)\(|calc\((?:[^v]|v[^a]|va[^r]|var[^\(]|var\([^-]|var\(-[^-]|var\(--[^r]|var\(--r[^a]|var\(--ra[^d]|var\(--rad[^i]|var\(--radi[^u]|var\(--radiu[^s]|var\(--radius[^-]))|\((?:--|length:))|rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:2?xs|[4-9]xl)(?:[^a-z0-9-]|$)).*",
+    register_diagnostic(span=$literal, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="warn")
+  },
+  JsTemplateChunkElement() as $literal where {
+    $literal <: r".*(?:^|[^a-z0-9_-])(?:rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:\[(?:[0-9.]|length:|var\(|(?:min|max|clamp)\(|calc\((?:[^v]|v[^a]|va[^r]|var[^\(]|var\([^-]|var\(-[^-]|var\(--[^r]|var\(--r[^a]|var\(--ra[^d]|var\(--rad[^i]|var\(--radi[^u]|var\(--radiu[^s]|var\(--radius[^-]))|\((?:--|length:))|rounded(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?-(?:2?xs|[4-9]xl)(?:[^a-z0-9-]|$)).*",
+    register_diagnostic(span=$literal, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="warn")
+  },
+  JsLiteralMemberName() as $key where {
+    $key <: r"['\"]?border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius['\"]?",
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\"]?border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius['\"]?\s*:.*"
+    },
+    register_diagnostic(span=$key, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="warn")
+  },
+  JsShorthandPropertyObjectMember() as $key where {
+    $key <: r"border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius",
+    register_diagnostic(span=$key, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="warn")
+  }
+}

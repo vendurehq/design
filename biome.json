@@ -65,6 +65,27 @@
     {
       "includes": ["packages/ui/src/**", "packages/ui/stories/**"],
       "plugins": ["./packages/design-lint/biome/no-raw-font-sizes.grit"]
+    },
+    {
+      "includes": [
+        "packages/ui/src/**",
+        "packages/ui/stories/**",
+        "!packages/ui/src/**/*.test.ts",
+        "!packages/ui/src/**/*.test.tsx",
+        "!packages/ui/stories/freeze-review.stories.tsx"
+      ],
+      "plugins": ["./packages/design-lint/biome/no-raw-shadow.grit"]
+    },
+    {
+      "includes": [
+        "packages/ui/src/**",
+        "packages/ui/stories/**",
+        "!packages/ui/src/**/*.test.ts",
+        "!packages/ui/src/**/*.test.tsx",
+        "!packages/ui/stories/freeze-review.stories.tsx",
+        "!packages/ui/src/components/atoms/calendar.tsx"
+      ],
+      "plugins": ["./packages/design-lint/biome/no-raw-radius.grit"]
     }
   ],
   "javascript": {

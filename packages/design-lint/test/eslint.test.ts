@@ -42,10 +42,12 @@ for (const rule of rules) {
       });
     }
 
-    // Each rule leaves the other rule's violations alone.
+    // Each rule leaves the other rule's violations alone, except a case that
+    // breaks both and is listed under both (an arbitrary shadow with a raw colour).
     for (const other of rules.filter((name) => name !== rule)) {
       test(`does not report the ${other} cases`, () => {
-        for (const code of cases[other].invalid) {
+        const shared = new Set<string>(cases[rule].invalid);
+        for (const code of cases[other].invalid.filter((code) => !shared.has(code))) {
           expect({ code, messages: lint(code, rule) }).toEqual({ code, messages: [] });
         }
       });

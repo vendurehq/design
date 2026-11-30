@@ -126,6 +126,7 @@ export const InTopBar: Story = {
     const [open, setOpen] = useState(false);
     usePaletteShortcut(() => setOpen(true));
     return (
+      // biome-ignore lint/plugin/no-raw-shadow: copies the AppShell header hairline
       <header className="flex h-13 items-center gap-1.5 bg-background pr-5 pl-3 shadow-[inset_0_-1px_0_var(--border)]">
         <Button variant="ghost" size="icon-sm" aria-label="Toggle sidebar">
           <PanelLeftIcon />

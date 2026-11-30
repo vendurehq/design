@@ -1,9 +1,11 @@
 # @vendure-io/design-lint
 
-Mechanical lint rules for consumers of the Vendure design system. The package ships equivalent ESLint and Biome rules that reject raw colors and font sizes outside the type scale in component code:
+Mechanical lint rules for consumers of the Vendure design system. The package ships equivalent ESLint and Biome rules that reject raw colors, and font sizes, radii and shadows outside the design-system scales, in component code:
 
 - `no-raw-colors`: semantic color slots only.
 - `no-raw-font-sizes`: font sizes from the type scale only.
+- `no-raw-radius`: corner radii from the radius scale only.
+- `no-raw-shadow`: the named shadows only.
 
 ## ESLint
 
@@ -26,7 +28,9 @@ Add the GritQL plugins to `biome.json`:
 {
   "plugins": [
     "./node_modules/@vendure-io/design-lint/biome/no-raw-colors.grit",
-    "./node_modules/@vendure-io/design-lint/biome/no-raw-font-sizes.grit"
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-font-sizes.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-radius.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-shadow.grit"
   ]
 }
 ```
@@ -37,7 +41,9 @@ The default plugin reports violations as errors. For gradual adoption, use the w
 {
   "plugins": [
     "./node_modules/@vendure-io/design-lint/biome/no-raw-colors-warn.grit",
-    "./node_modules/@vendure-io/design-lint/biome/no-raw-font-sizes-warn.grit"
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-font-sizes-warn.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-radius-warn.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-shadow-warn.grit"
   ]
 }
 ```
@@ -68,3 +74,11 @@ A `#` followed by a purely decimal 3- or 4-digit run (for example a GitHub issue
 ### no-raw-font-sizes
 
 The rule enforces the type-scale guidance in `@vendure-io/design-tokens`: a font size comes from a type role or a scale step, `text-2xs` to `text-5xl`. It rejects an arbitrary size (`text-[13px]`, `text-[0.8rem]`, `text-[13vw]`, `text-[clamp(…)]`, `text-[length:…]`, `text-(length:…)`), with or without a line-height modifier, and Tailwind's `text-6xl` to `text-9xl`, which are not design-system sizes. The display sizes are reached through their roles (`text-style-display-xl` and the others), which the rule allows. A bare `text-[var(--x)]` or `text-(--x)` is a colour to Tailwind and is allowed. It checks the same strings and JSX attributes as `no-raw-colors`. It does not check an inline `fontSize` in a `style` object or a `font-size` rule in CSS; the guidance still forbids both.
+
+### no-raw-radius
+
+The rule enforces the radius scale in `@vendure-io/design-tokens`: `rounded-none`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl`, `rounded-3xl` and `rounded-full`, on every side and corner (`rounded-t-`, `rounded-tl-`, `rounded-s-`, `rounded-ee-` and the others). The theme resets Tailwind's own radius steps, so `rounded-xs` and `rounded-4xl` compile to nothing; the rule rejects them. It also rejects an arbitrary radius: a length (`rounded-[3px]`, `rounded-[50%]`), a variable (`rounded-[var(--x)]`, `rounded-(--x)`), a length hint or a size function. Two arbitrary values are allowed: `rounded-[inherit]`, and a nested corner derived from a radius token, `rounded-[calc(var(--radius-xl)-5px)]` (the outer radius minus the gap to the parent's edge). It rejects an inline `borderRadius` key, and the per-corner keys such as `borderTopLeftRadius`, in an object literal. Reading `style.borderRadius` or destructuring it is allowed. It checks the same strings and JSX attributes as `no-raw-colors`. A bare `rounded` or `rounded-t` also compiles to nothing, but the rule does not check it: the bare word is common in prose.
+
+### no-raw-shadow
+
+The rule enforces the shadow tokens in `@vendure-io/design-tokens`: `shadow-overlay`, `shadow-control`, `shadow-scrolled` and `shadow-none`. The theme resets Tailwind's own shadow steps, so `shadow-2xs` to `shadow-2xl` and `shadow-inner` compile to nothing; the rule rejects them. It also rejects an arbitrary shadow (`shadow-[0_1px_2px_…]`, `shadow-[inset_…]`, `shadow-[var(--x)]`, `shadow-(--x)`) and an inline `boxShadow` key in an object literal. Shadow colours are left to `no-raw-colors`: `shadow-foreground/10`, `shadow-[#fff]` and `shadow-(color:--x)` are not checked here. An arbitrary shadow with a raw colour, such as `shadow-[0_1px_rgba(0,0,0,0.1)]`, breaks both rules. `inset-shadow-*`, `drop-shadow-*`, `text-shadow-*` and `ring-*` keep Tailwind's theme and are allowed. A bare `shadow` compiles to nothing, but the rule does not check it: the bare word is common in prose.
