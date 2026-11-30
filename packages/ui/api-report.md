@@ -1410,7 +1410,7 @@ interface AppShellMainProps extends React.ComponentProps<'main'> {
 }
 declare function AppShellMain({ className, id, scrollOwner, ...props }: AppShellMainProps): import("react/jsx-runtime").JSX.Element;
 declare const pageEnterClassName = "animate-page-enter motion-reduce:animate-page-fade";
-declare const pageFrameClassName = "[--app-shell-page-width:1180px] [--app-shell-page-gutter:--spacing(4)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)";
+declare const pageFrameClassName = "[--app-shell-page-width:1480px] [--app-shell-page-gutter:--spacing(4)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)";
 declare function AppShellPage({ className, ...props }: React.ComponentProps<'div'>): import("react/jsx-runtime").JSX.Element;
 export { AppShell, AppShellSidebar, AppShellContent, AppShellHeader, AppShellMain, AppShellPage, pageEnterClassName, pageFrameClassName, type AppShellMainProps, };
 ```

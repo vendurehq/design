@@ -3,6 +3,8 @@ import { BarChart3, Package, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useState } from 'react';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../src/components/atoms/card.tsx';
+import { Field, FieldDescription, FieldLabel } from '../src/components/atoms/field.tsx';
+import { Input } from '../src/components/atoms/input.tsx';
 import { Separator } from '../src/components/atoms/separator.tsx';
 import {
   Sidebar,
@@ -38,11 +40,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const nav = [
-  { icon: ShoppingCart, label: 'Orders', active: true },
-  { icon: Package, label: 'Products', active: false },
-  { icon: Users, label: 'Customers', active: false },
-  { icon: BarChart3, label: 'Analytics', active: false },
-  { icon: Settings, label: 'Settings', active: false },
+  { icon: ShoppingCart, label: 'Orders' },
+  { icon: Package, label: 'Products' },
+  { icon: Users, label: 'Customers' },
+  { icon: BarChart3, label: 'Analytics' },
+  { icon: Settings, label: 'Settings' },
 ];
 
 const orders = [
@@ -71,17 +73,17 @@ const toneDot: Record<string, string> = {
   muted: 'bg-muted-foreground',
 };
 
-function Nav() {
+function Nav({ current = 'Orders' }: { current?: string }) {
   return (
     <AppShellSidebar>
       <div className="mb-3 flex items-center gap-2 px-2 py-1">
         <div className="bg-brand size-5 rounded-md" />
         <span className="text-sm font-semibold">Vendure</span>
       </div>
-      {nav.map(({ icon: Icon, label, active }) => (
+      {nav.map(({ icon: Icon, label }) => (
         <div
           key={label}
-          data-active={active}
+          data-active={label === current}
           className="text-sidebar-foreground data-[active=true]:bg-surface-raised data-[active=true]:border-sidebar-border data-[active=true]:shadow-control data-[active=true]:text-sidebar-accent-foreground flex h-8 items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-sm data-[active=true]:font-medium"
         >
           <Icon className="size-4 in-data-[active=true]:text-brand-indicator" strokeWidth={1.75} />
@@ -212,6 +214,51 @@ export const Anatomy: Story = {
         </AppShellContent>
       </AppShell>
     </div>
+  ),
+};
+
+// A page with one narrow column, such as a settings form at max-w-4xl. The
+// column goes inside the page frame and stays left-aligned there, so the room
+// to its end stays empty on a wide window.
+export const NarrowColumn: Story = {
+  name: 'Narrow column in the page frame',
+  render: () => (
+    <AppShell>
+      <Nav current="Settings" />
+      <AppShellContent>
+        <AppShellHeader>
+          <span className="text-muted-foreground text-sm">Settings / Store</span>
+          <TopBarActions />
+        </AppShellHeader>
+        <AppShellMain>
+          <AppShellPage>
+            <form className="flex max-w-4xl flex-col gap-5">
+              <h1 className="text-lg font-semibold">Store settings</h1>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Details</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="store-name">Store name</FieldLabel>
+                    <Input id="store-name" defaultValue="Nordic Supply Co" />
+                    <FieldDescription>Shown on invoices and order emails.</FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="store-email">Contact email</FieldLabel>
+                    <Input id="store-email" type="email" defaultValue="orders@example.com" />
+                    <FieldDescription>Customers reply to this address.</FieldDescription>
+                  </Field>
+                </CardContent>
+              </Card>
+              <div className="flex justify-end">
+                <Button type="button">Save changes</Button>
+              </div>
+            </form>
+          </AppShellPage>
+        </AppShellMain>
+      </AppShellContent>
+    </AppShell>
   ),
 };
 
