@@ -5,6 +5,7 @@ import { Command as CommandPrimitive, useCommandState } from "cmdk"
 
 import { cn } from "@vendure-io/ui/lib/utils"
 import { MenuCheck, menuCheckItem } from "../../lib/menu-item.tsx"
+import { useMessages } from "../../lib/format-messages.ts"
 import {
   Dialog,
   DialogContent,
@@ -35,24 +36,33 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title,
+  description,
   children,
   className,
   showCloseButton = false,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
+  /**
+   * Screen-reader title of the dialog.
+   * @default `messages.command.title`, "Command Palette"
+   */
   title?: string
+  /**
+   * Screen-reader description of the dialog.
+   * @default `messages.command.description`, "Search for a command to run..."
+   */
   description?: string
   className?: string
   showCloseButton?: boolean
   children: React.ReactNode
 }) {
+  const t = useMessages("command", { title, description })
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle>{t.title}</DialogTitle>
+        <DialogDescription>{t.description}</DialogDescription>
       </DialogHeader>
       {/* The palette: 600px wide, 12% of the viewport from the top so the
           list can grow down without moving the input. It opens often, so its

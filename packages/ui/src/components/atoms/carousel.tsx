@@ -9,6 +9,7 @@ import { cn } from "@vendure-io/ui/lib/utils"
 import { Button } from "@vendure-io/ui/components/atoms/button"
 import { useDirection } from "@vendure-io/ui/components/atoms/direction"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { useMessages } from "../../lib/format-messages.ts"
 
 type CarouselApi = UseEmblaCarouselType[1]
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
@@ -182,9 +183,17 @@ function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon-sm",
+  label,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & {
+  /**
+   * Screen-reader text of the button.
+   * @default `messages.carousel.previous`, "Previous slide"
+   */
+  label?: string
+}) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const t = useMessages("carousel", { previous: label })
 
   return (
     <Button
@@ -203,7 +212,7 @@ function CarouselPrevious({
       {...props}
     >
       <ChevronLeftIcon className={cn(orientation === "horizontal" && "rtl:rotate-180")} />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">{t.previous}</span>
     </Button>
   )
 }
@@ -212,9 +221,17 @@ function CarouselNext({
   className,
   variant = "outline",
   size = "icon-sm",
+  label,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & {
+  /**
+   * Screen-reader text of the button.
+   * @default `messages.carousel.next`, "Next slide"
+   */
+  label?: string
+}) {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const t = useMessages("carousel", { next: label })
 
   return (
     <Button
@@ -233,7 +250,7 @@ function CarouselNext({
       {...props}
     >
       <ChevronRightIcon className={cn(orientation === "horizontal" && "rtl:rotate-180")} />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">{t.next}</span>
     </Button>
   )
 }
