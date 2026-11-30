@@ -86,7 +86,7 @@ export const Messages: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('button', { name: 'Wert kopieren' })).toBeInTheDocument();
-    await userEvent.click(canvas.getAllByRole('button', { name: 'Show value' })[0]);
+    await userEvent.click(canvas.getByRole('button', { name: 'Show value' }));
     await expect(await canvas.findByRole('button', { name: 'Wert verbergen' })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Anzeigen' }));
     await waitFor(() => expect(canvas.getByText('Wert nicht ladbar.')).toBeVisible());
