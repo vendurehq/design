@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import type { FormatMessages } from '../../lib/format-messages.ts';
+import { defaultMessages, type FormatMessages } from '../../lib/format-messages.ts';
 import { Button } from '../atoms/button.tsx';
 import {
   Pagination,
@@ -353,5 +353,34 @@ describe.each(cases)('$name', ({ english, messages, translated, render }) => {
     );
     expect(html).toContain('Eigen');
     expect(html).not.toContain(translated);
+  });
+});
+
+// Texts that show only after an interaction or in a portal: their English
+// stays as it was. The Storybook `Messages` stories of ConfirmDialog,
+// SecretValue and DataTable check the `messages` and prop order for most of them.
+describe('English defaults of the interaction-only texts', () => {
+  test('keep their English texts', () => {
+    expect(defaultMessages.anonymizedToken.preview).toBe('Partially visible token');
+    expect(defaultMessages.anonymizedToken.copied).toBe('Token copied');
+    expect(defaultMessages.idChip.copied).toBe('Copied');
+    expect(defaultMessages.issuedSecret.copied).toBe('Copied');
+    expect(defaultMessages.issuedSecret.fallbackDescription).toBe(
+      'The clipboard is not available. Select the {secret} and copy it by hand.',
+    );
+    expect(defaultMessages.secretValue.copied).toBe('Value copied');
+    expect(defaultMessages.secretValue.hide).toBe('Hide value');
+    expect(defaultMessages.secretValue.loadError).toBe("Couldn't load the value.");
+    expect(defaultMessages.fileDropzone.drag).toBe('Drop files to add them');
+    expect(defaultMessages.checklist.announcement).toBe('{done} of {total} steps done');
+    expect(defaultMessages.confirmDialog.confirm).toBe('Confirm');
+    expect(defaultMessages.confirmDialog.cancel).toBe('Cancel');
+    expect(defaultMessages.dataTable.selectAllOnPage).toBe('Select all on this page');
+    expect(defaultMessages.dataTable.clearPageSelection).toBe('Clear selection on this page');
+    expect(defaultMessages.dataTable.columnsHeading).toBe('Toggle columns');
+    expect(defaultMessages.breadcrumb.search).toBe('Find {label}…');
+    expect(defaultMessages.breadcrumb.empty).toBe('No results.');
+    expect(defaultMessages.command.title).toBe('Command Palette');
+    expect(defaultMessages.command.description).toBe('Search for a command to run...');
   });
 });

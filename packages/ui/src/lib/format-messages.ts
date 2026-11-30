@@ -15,6 +15,8 @@ const defaultMessages = {
     search: 'Find {label}…',
     /** Screen-reader text of BreadcrumbEllipsis. */
     more: 'More',
+    /** Accessible name of the Breadcrumb landmark. */
+    nav: 'breadcrumb',
   },
   codeBlock: {
     copyCode: 'Copy code',
@@ -293,6 +295,10 @@ const defaultMessages = {
     previous: 'Previous slide',
     /** Screen-reader text of CarouselNext. */
     next: 'Next slide',
+    /** The Carousel region's `aria-roledescription`. */
+    region: 'carousel',
+    /** A CarouselItem's `aria-roledescription`. */
+    slide: 'slide',
   },
   command: {
     /** Screen-reader title of CommandDialog. */
