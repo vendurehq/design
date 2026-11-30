@@ -19,6 +19,7 @@ import {
 import { useIsApplePlatform } from '../src/hooks/use-apple-platform.ts';
 import { Kbd, KbdGroup } from '../src/components/atoms/kbd.tsx';
 import { checkCheckMark } from './menu-checked-row.ts';
+import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 import {
   BarChart3,
   Calculator,
@@ -342,6 +343,29 @@ export const Palette: Story = {
       await expect(animated()).toEqual([]);
     }
     await userEvent.clear(input);
+  },
+};
+
+/**
+ * CommandDialog's screen-reader title and description: English by default,
+ * from `FormatProvider`'s `messages`, and the `title` prop wins over both.
+ */
+export const PaletteMessages: Story = {
+  tags: ['!autodocs'],
+  parameters: { docs: { story: { inline: false, height: '560px' } } },
+  render: () => (
+    <FormatProvider
+      messages={{ command: { title: 'Befehlspalette', description: 'Nach einem Befehl suchen.' } }}
+    >
+      <CommandDialog open title="Schnellsuche">
+        <PaletteBody />
+      </CommandDialog>
+    </FormatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole('dialog', { name: 'Schnellsuche' });
+    await expect(dialog).toHaveAccessibleDescription('Nach einem Befehl suchen.');
   },
 };
 

@@ -257,7 +257,9 @@ declare function BreadcrumbItem({ className, ...props }: React.ComponentProps<"l
 declare function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 declare function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
-declare function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">): import("react/jsx-runtime").JSX.Element;
+declare function BreadcrumbEllipsis({ className, label, ...props }: React.ComponentProps<"span"> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 type BreadcrumbMenuOption = {
     value: string;
     label: string;
@@ -406,8 +408,12 @@ declare function useCarousel(): CarouselContextProps;
 declare function Carousel({ orientation, opts, setApi, plugins, className, children, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
 declare function CarouselContent({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function CarouselItem({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
-declare function CarouselPrevious({ className, variant, size, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
-declare function CarouselNext({ className, variant, size, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
+declare function CarouselPrevious({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
+declare function CarouselNext({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 export { type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, useCarousel, };
 ```
 
@@ -1096,8 +1102,12 @@ declare function Sidebar({ side: sideProp, variant, collapsible, className, chil
         description?: string;
     };
 }): import("react/jsx-runtime").JSX.Element;
-declare function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>): import("react/jsx-runtime").JSX.Element;
-declare function SidebarRail({ className, ...props }: React.ComponentProps<"button">): import("react/jsx-runtime").JSX.Element;
+declare function SidebarTrigger({ className, onClick, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
+declare function SidebarRail({ className, label, ...props }: React.ComponentProps<"button"> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 declare function SidebarInset({ className, render, ...props }: useRender.ComponentProps<"main">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 declare function SidebarInput({ className, ...props }: React.ComponentProps<typeof Input>): import("react/jsx-runtime").JSX.Element;
 declare function SidebarHeader({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
@@ -3149,6 +3159,9 @@ declare const defaultMessages: {
     breadcrumb: {
         loading: string;
         retry: string;
+        empty: string;
+        search: string;
+        more: string;
     };
     codeBlock: {
         copyCode: string;
@@ -3160,6 +3173,9 @@ declare const defaultMessages: {
     };
     combobox: {
         loading: string;
+        open: string;
+        clear: string;
+        remove: string;
     };
     comboboxFreeText: {
         loading: string;
@@ -3243,6 +3259,15 @@ declare const defaultMessages: {
     sidebar: {
         mobileTitle: string;
         mobileDescription: string;
+        toggle: string;
+    };
+    carousel: {
+        previous: string;
+        next: string;
+    };
+    command: {
+        title: string;
+        description: string;
     };
 };
 type DefaultMessages = typeof defaultMessages;

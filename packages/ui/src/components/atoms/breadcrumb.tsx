@@ -132,8 +132,16 @@ function BreadcrumbSeparator({
 
 function BreadcrumbEllipsis({
   className,
+  label,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<"span"> & {
+  /**
+   * Screen-reader text of the ellipsis.
+   * @default `messages.breadcrumb.more`, "More"
+   */
+  label?: string
+}) {
+  const t = useMessages("breadcrumb", { more: label })
   return (
     <span
       data-slot="breadcrumb-ellipsis"
@@ -147,7 +155,7 @@ function BreadcrumbEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More</span>
+      <span className="sr-only">{t.more}</span>
     </span>
   )
 }
@@ -586,8 +594,8 @@ function BreadcrumbSearchMenu({
   open: openProp,
   onOpenChange,
   defaultOpen = false,
-  searchPlaceholder = `Find ${label.toLowerCase()}…`,
-  emptyText = "No results.",
+  searchPlaceholder,
+  emptyText,
   error,
   onRetry,
   loadingLabel,
@@ -596,9 +604,15 @@ function BreadcrumbSearchMenu({
   className,
   contentClassName,
 }: BreadcrumbMenuBaseProps & {
-  /** The search field's placeholder. Default: "Find <label>…". */
+  /**
+   * The search field's placeholder.
+   * @default `messages.breadcrumb.search`, "Find {label}…", with `{label}` the menu's `label` in lower case
+   */
   searchPlaceholder?: string
-  /** Shows when the search matches no option. */
+  /**
+   * Shows when the search matches no option.
+   * @default `messages.breadcrumb.empty`, "No results."
+   */
   emptyText?: React.ReactNode
   /** The options could not be read: this text shows as a row. */
   error?: React.ReactNode
@@ -625,7 +639,11 @@ function BreadcrumbSearchMenu({
   const options = loadingProp ? undefined : optionsProp
   const [open, setOpen] = useMenuOpen(openProp, defaultOpen, onOpenChange)
   const crumb = useCrumbTrigger({ options: optionsProp ?? [], value, label, placeholder, open })
-  const t = useMessages("breadcrumb", { loading: loadingLabel, retry: retryLabel })
+  const t = useMessages("breadcrumb", {
+    loading: loadingLabel,
+    retry: retryLabel,
+    search: searchPlaceholder,
+  })
   const failed = error != null && error !== false
   // The error wins: a failed first read has no options either.
   const loading = options === undefined && !failed
@@ -665,7 +683,7 @@ function BreadcrumbSearchMenu({
             selected after it unmounts, and the field then points at a row
             that is gone (aria-activedescendant). */}
         <Command key={failed ? "failed" : "read"} label={label} filter={searchFilter}>
-          <CommandInput autoFocus placeholder={searchPlaceholder} />
+          <CommandInput autoFocus placeholder={t.search.replaceAll("{label}", label.toLowerCase())} />
           {/* Outside the list: a listbox takes only options and groups. As
               tall as one option row with its group's padding, so one
               option takes its place without a jump. */}
@@ -685,7 +703,7 @@ function BreadcrumbSearchMenu({
             </div>
           )}
           <CommandList aria-busy={loading || undefined}>
-            {!loading && !failed && <CommandEmpty>{emptyText}</CommandEmpty>}
+            {!loading && !failed && <CommandEmpty>{emptyText !== undefined ? emptyText : t.empty}</CommandEmpty>}
             {failed && (
               <CommandGroup forceMount heading={error}>
                 {onRetry && (
