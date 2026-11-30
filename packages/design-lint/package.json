@@ -16,7 +16,11 @@
     "./biome/no-raw-colors": "./biome/no-raw-colors.grit",
     "./biome/no-raw-colors-warn": "./biome/no-raw-colors-warn.grit",
     "./biome/no-raw-font-sizes": "./biome/no-raw-font-sizes.grit",
-    "./biome/no-raw-font-sizes-warn": "./biome/no-raw-font-sizes-warn.grit"
+    "./biome/no-raw-font-sizes-warn": "./biome/no-raw-font-sizes-warn.grit",
+    "./biome/no-raw-radius": "./biome/no-raw-radius.grit",
+    "./biome/no-raw-radius-warn": "./biome/no-raw-radius-warn.grit",
+    "./biome/no-raw-shadow": "./biome/no-raw-shadow.grit",
+    "./biome/no-raw-shadow-warn": "./biome/no-raw-shadow-warn.grit"
   },
   "files": [
     "eslint",

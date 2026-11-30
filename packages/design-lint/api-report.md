@@ -9,6 +9,10 @@
 - `@vendure-io/design-lint/biome/no-raw-colors-warn` → `./biome/no-raw-colors-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-font-sizes` → `./biome/no-raw-font-sizes.grit`
 - `@vendure-io/design-lint/biome/no-raw-font-sizes-warn` → `./biome/no-raw-font-sizes-warn.grit`
+- `@vendure-io/design-lint/biome/no-raw-radius` → `./biome/no-raw-radius.grit`
+- `@vendure-io/design-lint/biome/no-raw-radius-warn` → `./biome/no-raw-radius-warn.grit`
+- `@vendure-io/design-lint/biome/no-raw-shadow` → `./biome/no-raw-shadow.grit`
+- `@vendure-io/design-lint/biome/no-raw-shadow-warn` → `./biome/no-raw-shadow-warn.grit`
 - `@vendure-io/design-lint/eslint` → `./eslint/index.js`
 
 ## `@vendure-io/design-lint`
@@ -70,6 +74,8 @@ declare namespace plugin {
                                 TemplateElement: (node: import("estree").TemplateElement) => void;
                             };
                         };
+                        'no-raw-radius': import("eslint").Rule.RuleModule;
+                        'no-raw-shadow': import("eslint").Rule.RuleModule;
                     };
                     configs: {};
                 };
@@ -77,6 +83,8 @@ declare namespace plugin {
             rules: {
                 '@vendure-io/design/no-raw-colors': string;
                 '@vendure-io/design/no-raw-font-sizes': string;
+                '@vendure-io/design/no-raw-radius': string;
+                '@vendure-io/design/no-raw-shadow': string;
             };
         }[];
     }
@@ -123,6 +131,8 @@ export namespace noRawFontSizes {
         TemplateElement: (node: import("estree").TemplateElement) => void;
     };
 }
+export const noRawRadius: import("eslint").Rule.RuleModule;
+export const noRawShadow: import("eslint").Rule.RuleModule;
 ```
 
 ## `@vendure-io/design-lint/eslint`
@@ -184,6 +194,8 @@ declare namespace plugin {
                                 TemplateElement: (node: import("estree").TemplateElement) => void;
                             };
                         };
+                        'no-raw-radius': import("eslint").Rule.RuleModule;
+                        'no-raw-shadow': import("eslint").Rule.RuleModule;
                     };
                     configs: {};
                 };
@@ -191,6 +203,8 @@ declare namespace plugin {
             rules: {
                 '@vendure-io/design/no-raw-colors': string;
                 '@vendure-io/design/no-raw-font-sizes': string;
+                '@vendure-io/design/no-raw-radius': string;
+                '@vendure-io/design/no-raw-shadow': string;
             };
         }[];
     }
@@ -237,4 +251,6 @@ export namespace noRawFontSizes {
         TemplateElement: (node: import("estree").TemplateElement) => void;
     };
 }
+export const noRawRadius: import("eslint").Rule.RuleModule;
+export const noRawShadow: import("eslint").Rule.RuleModule;
 ```
