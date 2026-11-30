@@ -38,6 +38,10 @@ const defaultMessages = {
     clear: 'Clear',
     /** Accessible name of a ComboboxChip's remove button. */
     remove: 'Remove',
+    /** Accessible name of ComboboxChipsActions' clear-all button. */
+    clearAll: 'Clear all',
+    /** Accessible name of ComboboxChipCount, the "+N" chip. `{count}` is the number of hidden values. */
+    more: '{count} more',
   },
   comboboxFreeText: {
     /** Announced by the field's spinner while suggestions load. */
@@ -60,8 +64,17 @@ const defaultMessages = {
   multiSelect: {
     /** Stands in for the selected values while the options load. */
     loading: 'Loading…',
-    /** The trigger's text when nothing is selected. */
+    /** The search input's placeholder when nothing is selected. */
     placeholder: 'Select…',
+    /** The list's text when the search matches no option. */
+    empty: 'No results.',
+    /** Accessible name of a chip's remove button. `{label}` is the value's label. */
+    remove: 'Remove {label}',
+    /**
+     * Announced on the first Backspace in an empty search, which marks the last
+     * value; the second Backspace removes it. `{label}` is the value's label.
+     */
+    armed: '{label} marked. Press Backspace again to remove it.',
   },
   passwordInput: {
     showPassword: 'Show password',

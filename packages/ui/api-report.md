@@ -517,8 +517,19 @@ declare function ComboboxChip({ className, children, showRemove, removeLabel, ..
     removeLabel?: string;
 }): import("react/jsx-runtime").JSX.Element;
 declare function ComboboxChipsInput({ className, ref, ...props }: ComboboxPrimitive.Input.Props): import("react/jsx-runtime").JSX.Element;
+declare function ComboboxChipCount({ count, className, "aria-label": ariaLabel, ...props }: Omit<React.ComponentProps<"button">, "children"> & {
+    count: number;
+}): import("react/jsx-runtime").JSX.Element;
+declare function ComboboxChipsActions({ showClear, isLoading, clearLabel, triggerLabel, disabled, className, }: {
+    showClear: boolean;
+    isLoading?: boolean;
+    clearLabel?: string;
+    triggerLabel?: string;
+    disabled?: boolean;
+    className?: string;
+}): import("react/jsx-runtime").JSX.Element;
 declare function useComboboxAnchor(): React.RefObject<HTMLDivElement | null>;
-export { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxEmpty, ComboboxSeparator, ComboboxChips, ComboboxChip, ComboboxChipsInput, ComboboxTrigger, ComboboxValue, useComboboxAnchor, };
+export { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxEmpty, ComboboxSeparator, ComboboxChips, ComboboxChip, ComboboxChipsInput, ComboboxChipCount, ComboboxChipsActions, ComboboxTrigger, ComboboxValue, useComboboxAnchor, };
 ```
 
 ## `@vendure-io/ui/components/atoms/command`
@@ -2645,22 +2656,27 @@ export interface MultiSelectProps<T> {
     items: readonly T[] | undefined;
     loadingLabel?: string;
     itemToLabel?: Accessor<T, React.ReactNode>;
+    itemToString?: Accessor<T, string>;
     itemToValue?: Accessor<T, ItemValue>;
+    itemToGroup?: Accessor<T, string>;
     value?: readonly ItemValue[];
     defaultValue?: readonly ItemValue[];
     onValueChange?: (value: ItemValue[]) => void;
-    placeholder?: React.ReactNode;
-    renderValue?: (selectedItems: T[]) => React.ReactNode;
+    selectedItems?: readonly T[];
+    onSearchChange?: (search: string) => void;
+    isLoading?: boolean;
+    placeholder?: string;
+    emptyLabel?: string;
     disabled?: boolean;
     invalid?: boolean;
-    size?: 'sm' | 'default';
     className?: string;
     contentClassName?: string;
     name?: string;
     required?: boolean;
     id?: string;
+    'aria-label'?: string;
 }
-declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToValue, value, defaultValue, onValueChange, placeholder: placeholderProp, renderValue, disabled, invalid, size, className, contentClassName, name, required, id, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
+declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToString, itemToValue, itemToGroup, value: valueProp, defaultValue, onValueChange, selectedItems, onSearchChange, isLoading, placeholder: placeholderProp, emptyLabel, disabled, invalid, className, contentClassName, name, required, id, 'aria-label': ariaLabel, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
 export { MultiSelect };
 ```
 
@@ -3180,6 +3196,8 @@ declare const defaultMessages: {
         open: string;
         clear: string;
         remove: string;
+        clearAll: string;
+        more: string;
     };
     comboboxFreeText: {
         loading: string;
@@ -3199,6 +3217,9 @@ declare const defaultMessages: {
     multiSelect: {
         loading: string;
         placeholder: string;
+        empty: string;
+        remove: string;
+        armed: string;
     };
     passwordInput: {
         showPassword: string;

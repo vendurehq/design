@@ -37,6 +37,8 @@ Before you build one of these by hand, use the component. Then read its section 
 | A list row with a bare "Open" link, or a chevron that is the only link | `ListRowLink`, `ListRowChevron` | ListRow |
 | A flex row of `<div>`s with a title, meta text and actions | `ListRow` | ListRow |
 | An amount formatted with `toFixed` and a currency symbol | `Money` | Money |
+| A Combobox with chips that wrap onto new lines as values are picked | `MultiSelect` | MultiSelect |
+| A select trigger that lists the picked labels joined with commas | `MultiSelect` | MultiSelect |
 | An `<h1>` with a flex row of buttons beside it | `PageHeader` | PageHeader |
 | A masked value with an eye button that fetches and shows the secret | `SecretValue` | SecretValue |
 | A Popover or HoverCard opened from a rail icon with a list of links | `SidebarMenuFlyout` | SidebarMenuFlyout |
@@ -673,14 +675,20 @@ Components: `Money`.
 Related decisions: `date-time`.
 ## MultiSelect
 
-Choose multi-value controls by option count, search need, and how selected values must read.
+Pick several values from a managed set in one searchable field: the picks are chips on one line, and the rest go behind a "+N" chip.
 
 Components: `MultiSelect`.
 
-- **Use a compact multi-value trigger for bounded sets:** Use MultiSelect when several values may be chosen from a managed option set without exposing every checkbox.
+- **Use MultiSelect for several values from a managed set:** Use MultiSelect when several values may be picked from a set that already exists, such as facet values, channels or roles. It is searchable, so it also fits long sets.
 - **Small visible sets may use checkboxes:** Prefer a checkbox group when the option set is short and seeing every choice improves the task.
-- **Long sets need search:** Use a searchable multi-select or relation selector when scanning the full list is unreasonable.
-- **Summarize large selections:** Use a count or domain summary when joined labels would truncate into an unreadable trigger.
+- **Search large sets on the server:** Pass `onSearchChange` and give the results as `items`, with `isLoading` while they load. Pass the items of saved values as `selectedItems`, so their chips have labels before any search.
+- **Group the options of a mixed set:** When the values come from several sets, such as the facets of facet values, pass `itemToGroup`. The list shows each group under its name, and the "+N" tooltip names a hidden value as "group · label".
+- **Do not rebuild the field from Combobox parts:** MultiSelect keeps the field one line and 34px high, keeps the list open and in place while the user picks, and handles Enter, Backspace and Escape. Compose ComboboxChips yourself only when the values are free text.
+
+**Instead of:**
+
+- A Combobox with chips that wrap onto new lines as values are picked: use `MultiSelect`.
+- A select trigger that lists the picked labels joined with commas: use `MultiSelect`.
 
 Related decisions: `combobox-free-text`.
 ## PageHeader
