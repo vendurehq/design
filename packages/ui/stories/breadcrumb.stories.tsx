@@ -719,7 +719,12 @@ export const SearchMenuMessages: Story = {
               options={allProjects.map((project) => ({ value: project.id, label: project.name }))}
               value="p1"
               onValueChange={() => {}}
-            />
+            >
+              <CommandItem forceMount value="create-project">
+                <PlusIcon />
+                <span className="min-w-0 truncate">Projekt anlegen</span>
+              </CommandItem>
+            </BreadcrumbSearchMenu>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
