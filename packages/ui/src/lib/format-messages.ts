@@ -124,6 +124,46 @@ const defaultMessages = {
   dataTable: {
     /** Placeholder and accessible name of the filter editor's default value input. */
     filterValue: 'Value',
+    /** The row of a loaded table with no rows. */
+    empty: 'No results',
+    /** Accessible name of the header checkbox. */
+    selectAllRows: 'Select all rows',
+    /** Tooltip on the header checkbox while not every row on the page is selected. */
+    selectAllOnPage: 'Select all on this page',
+    /** Tooltip on the header checkbox while every row on the page is selected. */
+    clearPageSelection: 'Clear selection on this page',
+    /** Accessible name of a row's checkbox. `{row}` is the 1-based row number. */
+    selectRow: 'Select row {row}',
+    /** Screen-reader header of the row actions column. */
+    rowActions: 'Open row actions',
+    /** DataTableViewOptions' trigger. */
+    columnsTrigger: 'Columns',
+    /** DataTableViewOptions' menu heading. */
+    columnsHeading: 'Toggle columns',
+    /** DataTableAddFilter's trigger. */
+    addFilter: 'Add filter',
+    /** The button that clears every filter. */
+    clearFilters: 'Clear filters',
+    /** Accessible name of an applied filter's remove button. `{column}` is the column's label. */
+    removeFilter: 'Remove {column} filter',
+    /** Accessible name of a sortable header. `{column}` is the column's label. */
+    sortLabel: 'Sort by {column}',
+    /** The chip that holds the filters past `inlineChipLimit`. `{count}` is their number. */
+    filtersCollapsed: '{count} filters',
+  },
+  tablePagination: {
+    /** Accessible name of the prev/next navigation landmark. */
+    nav: 'Pagination',
+    /** Accessible name of the previous-page control. */
+    previous: 'Go to previous page',
+    /** Accessible name of the next-page control. */
+    next: 'Go to next page',
+    /** Visible and accessible name of the page-size selector. */
+    pageSize: 'Items per page',
+    /** The range text. `{start}`, `{end}` and `{total}` are formatted numbers. */
+    range: '{start}–{end} of {total}',
+    /** The range text of an empty list. */
+    rangeEmpty: '0 of 0',
   },
   dialog: {
     /** Accessible name of the ✕, and the text of DialogFooter's Close button. */
@@ -190,3 +230,12 @@ function useMessages<Group extends MessageGroup>(
 
 export { defaultMessages, useMessages };
 export type { FormatMessages };
+
+/** Replaces each `{key}` in a message with its value. An unknown key stays as written. */
+function fillMessage(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match,
+  );
+}
+
+export { fillMessage };

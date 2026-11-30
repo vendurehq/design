@@ -14,6 +14,7 @@ import { cn } from '@vendure-io/ui/lib/utils';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import type * as React from 'react';
 // Relative: `data-table-helpers` is closed in the package exports.
+import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 import { PENDING_CLASS } from './data-table-helpers.tsx';
 
 // The list-page pagination footer: range text on one side, optional page-size
@@ -66,19 +67,17 @@ function getRange(
 // of its English words, so a server render and the browser agree.
 const rangeNumber = new Intl.NumberFormat('en');
 
-/** Default range string: "0 of 0" when empty, else "start–end of total" (en dash). */
-function defaultFormatRange({
-  start,
-  end,
-  total,
-}: {
-  start: number;
-  end: number;
-  total: number;
-}): string {
-  if (total <= 0) return '0 of 0';
+/**
+ * Default range string from `messages.tablePagination`: `rangeEmpty` ("0 of 0")
+ * when empty, else `range` ("start–end of total", en dash).
+ */
+function defaultFormatRange(
+  { start, end, total }: { start: number; end: number; total: number },
+  messages: { range: string; rangeEmpty: string },
+): string {
+  if (total <= 0) return messages.rangeEmpty;
   const n = (value: number) => rangeNumber.format(value);
-  return `${n(start)}–${n(end)} of ${n(total)}`;
+  return fillMessage(messages.range, { start: n(start), end: n(end), total: n(total) });
 }
 
 interface TablePaginationProps extends React.ComponentProps<'div'> {
@@ -127,17 +126,30 @@ interface TablePaginationProps extends React.ComponentProps<'div'> {
   getPageHref?: (page: number) => string;
   /**
    * Override the range text. Receives the clamped 1-based range and total, and
-   * defaults to "start–end of total" ("0 of 0" when empty). A function, not a
-   * word-swap prop, so it survives non-English word order.
+   * defaults to `messages.tablePagination.range`, "{start}–{end} of {total}"
+   * (`rangeEmpty`, "0 of 0", when empty). A function, not a word-swap prop, so
+   * it survives non-English word order.
    */
   formatRange?: (range: { start: number; end: number; total: number }) => string;
-  /** Accessible name for the prev/next navigation landmark. */
+  /**
+   * Accessible name for the prev/next navigation landmark.
+   * @default `messages.tablePagination.nav`, "Pagination"
+   */
   navLabel?: string;
-  /** Accessible name for the previous-page control. */
+  /**
+   * Accessible name for the previous-page control.
+   * @default `messages.tablePagination.previous`, "Go to previous page"
+   */
   previousLabel?: string;
-  /** Accessible name for the next-page control. */
+  /**
+   * Accessible name for the next-page control.
+   * @default `messages.tablePagination.next`, "Go to next page"
+   */
   nextLabel?: string;
-  /** Visible + accessible name for the page-size selector. */
+  /**
+   * Visible + accessible name for the page-size selector.
+   * @default `messages.tablePagination.pageSize`, "Items per page"
+   */
   pageSizeLabel?: string;
 }
 
@@ -150,14 +162,20 @@ function TablePagination({
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50, 100],
   getPageHref,
-  formatRange = defaultFormatRange,
-  navLabel = 'Pagination',
-  previousLabel = 'Go to previous page',
-  nextLabel = 'Go to next page',
-  pageSizeLabel = 'Items per page',
+  formatRange,
+  navLabel,
+  previousLabel,
+  nextLabel,
+  pageSizeLabel,
   className,
   ...props
 }: TablePaginationProps) {
+  const t = useMessages('tablePagination', {
+    nav: navLabel,
+    previous: previousLabel,
+    next: nextLabel,
+    pageSize: pageSizeLabel,
+  });
   const totalKnown = totalItems != null;
   const pageCount = getPageCount(totalItems ?? 0, pageSize);
   const current = clampPage(page, pageCount);
@@ -188,7 +206,7 @@ function TablePagination({
         )}
       >
         {totalKnown ? (
-          formatRange({ start, end, total: totalItems })
+          (formatRange ?? ((range) => defaultFormatRange(range, t)))({ start, end, total: totalItems })
         ) : (
           // One line box tall, so the footer keeps the height it has with the
           // range text. The text is not known, so there is nothing to announce.
@@ -201,10 +219,10 @@ function TablePagination({
           {onPageSizeChange && (
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground text-sm whitespace-nowrap @max-md/table-pagination:sr-only">
-                {pageSizeLabel}
+                {t.pageSize}
               </span>
               <Select value={pageSize} onValueChange={(value) => onPageSizeChange(Number(value))}>
-                <SelectTrigger aria-label={pageSizeLabel} className="w-fit">
+                <SelectTrigger aria-label={t.pageSize} className="w-fit">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -225,7 +243,7 @@ function TablePagination({
             // text or size selector. Mirrors the shadcn pagination atom's
             // role="navigation" + aria-label.
             <nav
-              aria-label={navLabel}
+              aria-label={t.nav}
               data-pending={pending ? '' : undefined}
               className={cn('flex items-center gap-1', PENDING_CLASS)}
             >
@@ -234,7 +252,7 @@ function TablePagination({
                 anchor={anchorMode}
                 disabled={isFirst}
                 pending={pending}
-                label={previousLabel}
+                label={t.previous}
                 href={anchorMode && !isFirst ? getPageHref?.(current - 1) : undefined}
                 onClick={onPageChange ? () => onPageChange(current - 1) : undefined}
               >
@@ -245,7 +263,7 @@ function TablePagination({
                 anchor={anchorMode}
                 disabled={isLast}
                 pending={pending}
-                label={nextLabel}
+                label={t.next}
                 href={anchorMode && !isLast ? getPageHref?.(current + 1) : undefined}
                 onClick={onPageChange ? () => onPageChange(current + 1) : undefined}
               >

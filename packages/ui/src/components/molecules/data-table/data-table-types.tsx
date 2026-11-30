@@ -315,28 +315,45 @@ export interface DataTableRowSelectProps {
 }
 
 export interface DataTableLabels {
-  empty?: string; // 'No results'
-  selectAllRows?: string; // 'Select all rows'
-  /** Tooltip on the header checkbox while not every row on the page is selected. */
-  selectAllOnPage?: string; // 'Select all on this page'
-  /** Tooltip on the header checkbox while every row on the page is selected. */
-  clearPageSelection?: string; // 'Clear selection on this page'
-  selectRow?: (index: number) => string; // (i) => `Select row ${i + 1}`
-  rowActions?: string; // 'Open row actions'
-  columnsTrigger?: string; // 'Columns'
-  columnsHeading?: string; // 'Toggle columns'
-  addFilter?: string; // 'Add filter'
+  /** @default `messages.dataTable.empty`, "No results" */
+  empty?: string;
+  /** @default `messages.dataTable.selectAllRows`, "Select all rows" */
+  selectAllRows?: string;
+  /**
+   * Tooltip on the header checkbox while not every row on the page is selected.
+   * @default `messages.dataTable.selectAllOnPage`, "Select all on this page"
+   */
+  selectAllOnPage?: string;
+  /**
+   * Tooltip on the header checkbox while every row on the page is selected.
+   * @default `messages.dataTable.clearPageSelection`, "Clear selection on this page"
+   */
+  clearPageSelection?: string;
+  /** @default `messages.dataTable.selectRow`, "Select row {row}", with `{row}` the 1-based row number */
+  selectRow?: (index: number) => string;
+  /** @default `messages.dataTable.rowActions`, "Open row actions" */
+  rowActions?: string;
+  /** @default `messages.dataTable.columnsTrigger`, "Columns" */
+  columnsTrigger?: string;
+  /** @default `messages.dataTable.columnsHeading`, "Toggle columns" */
+  columnsHeading?: string;
+  /** @default `messages.dataTable.addFilter`, "Add filter" */
+  addFilter?: string;
   /**
    * Placeholder and accessible name of the filter editor's default value input.
    * @default `messages.dataTable.filterValue`, "Value"
    */
   filterValue?: string;
-  clearFilters?: string; // 'Clear filters'
-  removeFilter?: (columnLabel: string) => string; // (l) => `Remove ${l} filter`
-  sortLabel?: (columnLabel: string) => string; // (c) => `Sort by ${c}`
-  filtersCollapsed?: (count: number) => string; // (n) => `${n} filters`
+  /** @default `messages.dataTable.clearFilters`, "Clear filters" */
+  clearFilters?: string;
+  /** @default `messages.dataTable.removeFilter`, "Remove {column} filter" */
+  removeFilter?: (columnLabel: string) => string;
+  /** @default `messages.dataTable.sortLabel`, "Sort by {column}" */
+  sortLabel?: (columnLabel: string) => string;
+  /** @default `messages.dataTable.filtersCollapsed`, "{count} filters" */
+  filtersCollapsed?: (count: number) => string;
   pagination?: {
-    // forwarded to TablePagination
+    // Forwarded to TablePagination, which resolves them against `messages.tablePagination`.
     navLabel?: string;
     previousLabel?: string;
     nextLabel?: string;
