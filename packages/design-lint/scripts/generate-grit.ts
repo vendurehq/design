@@ -2,12 +2,18 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   arbitraryFontSize,
+  arbitraryRadius,
+  arbitraryShadow,
   classStart,
   colorFunctionNames,
+  offScaleRadius,
+  offScaleShadow,
   opacitySuffix,
   oversizedFontSize,
+  radiusStyleKey,
   rampNames,
   rampSteps,
+  shadowStyleKey,
   utilityPrefixes,
 } from '../eslint/pattern-parts.js';
 
@@ -54,14 +60,49 @@ const fontSizeHeader = `// Flags an arbitrary font size (text-[13px], text-[leng
 // and Tailwind's text-6xl to text-9xl. A bare text-[var(--x)] is a colour to
 // Tailwind and is not flagged. Mirrors eslint/index.js.`;
 
+const forbiddenRadius = `.*${classStart}(?:${arbitraryRadius}|${offScaleRadius}).*`;
+
+const radiusMessage =
+  'Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.';
+
+const radiusHeader = `// Flags an arbitrary radius (rounded-[3px], rounded-(--x), rounded-[var(--x)]),
+// Tailwind's rounded-xs and rounded-4xl on every side and corner, and an inline
+// borderRadius key. rounded-[inherit] and a nested corner derived from a radius
+// token (rounded-[calc(var(--radius-xl)-5px)]) are allowed. Mirrors eslint/index.js.`;
+
+const forbiddenShadow = `.*${classStart}(?:${arbitraryShadow}|${offScaleShadow}).*`;
+
+const shadowMessage =
+  'Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.';
+
+const shadowHeader = `// Flags an arbitrary shadow (shadow-[0_1px_2px_…], shadow-(--x)), Tailwind's
+// shadow-2xs to shadow-2xl and shadow-inner, and an inline boxShadow key. Shadow
+// colours belong to no-raw-colors; inset-shadow-*, drop-shadow-* and
+// text-shadow-* are not matched. Mirrors eslint/index.js.`;
+
 function gritFile(
   pattern: string,
   message: string,
   header: string,
   severity: 'error' | 'warn',
+  styleKey?: string,
 ): string {
   const diagnostic = (span: string) =>
     `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
+  // An object literal key, quoted or not, plain or shorthand. The key node, not
+  // the whole member: a member before a trailing comma matches twice.
+  const styleKeyBranches = styleKey
+    ? `,
+  JsLiteralMemberName() as $key where {
+    $key <: r"['\\"]?${styleKey}['\\"]?",
+    $key <: within JsPropertyObjectMember(),
+    ${diagnostic('$key')}
+  },
+  JsShorthandPropertyObjectMember() as $key where {
+    $key <: r"${styleKey}",
+    ${diagnostic('$key')}
+  }`
+    : '';
   return `engine biome(1.0)
 language js(typescript, jsx)
 
@@ -83,7 +124,7 @@ or {
   JsTemplateChunkElement() as $literal where {
     $literal <: r"${pattern}",
     ${diagnostic('$literal')}
-  }
+  }${styleKeyBranches}
 }
 `;
 }
@@ -97,5 +138,13 @@ for (const severity of ['error', 'warn'] as const) {
   await Bun.write(
     resolve(biomeDir, `no-raw-font-sizes${suffix}.grit`),
     gritFile(forbiddenFontSize, fontSizeMessage, fontSizeHeader, severity),
+  );
+  await Bun.write(
+    resolve(biomeDir, `no-raw-radius${suffix}.grit`),
+    gritFile(forbiddenRadius, radiusMessage, radiusHeader, severity, radiusStyleKey),
+  );
+  await Bun.write(
+    resolve(biomeDir, `no-raw-shadow${suffix}.grit`),
+    gritFile(forbiddenShadow, shadowMessage, shadowHeader, severity, shadowStyleKey),
   );
 }

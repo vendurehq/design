@@ -32,3 +32,39 @@ export const arbitraryFontSize =
   'text-(?:\\[(?:length:|[0-9.]|(?:clamp|calc|min|max)\\()|\\(length:)';
 // Tailwind's default steps above the Vendure scale. The scale ends at text-5xl.
 export const oversizedFontSize = 'text-[6-9]xl(?:[^a-z0-9-]|$)';
+
+// A regex that matches any text which does not start with `prefix`, without
+// lookaround: the first character that differs from the prefix, after the
+// part that matches it.
+const escapeRegex = (/** @type {string} */ text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** @param {string} prefix */
+function notStartingWith(prefix) {
+  return `(?:${Array.from(prefix, (char, index) => `${escapeRegex(prefix.slice(0, index))}[^${escapeRegex(char)}]`).join('|')})`;
+}
+
+// Shared regex building blocks for the no-raw-radius rule. The scale is
+// rounded-none, -sm, -md, -lg, -xl, -2xl, -3xl and -full; the theme resets
+// Tailwind's own steps (`--radius-*: initial`), so rounded-xs and rounded-4xl
+// compile to nothing. Longer sides precede their one-letter stem.
+export const radiusSides = '(?:-(?:ss|se|es|ee|tl|tr|br|bl|s|e|t|r|b|l))?';
+// An arbitrary radius: a length (`rounded-[3px]`, `rounded-[50%]`), a variable
+// (`rounded-[var(--x)]`, `rounded-(--x)`), a length hint or a size function.
+// `rounded-[inherit]` and a nested corner derived from a radius token
+// (`rounded-[calc(var(--radius-xl)-5px)]`, outer minus gap) are allowed.
+export const arbitraryRadius = `rounded${radiusSides}-(?:\\[(?:[0-9.]|length:|var\\(|(?:min|max|clamp)\\(|calc\\(${notStartingWith('var(--radius-')})|\\((?:--|length:))`;
+// Tailwind's default steps outside the Vendure scale.
+export const offScaleRadius = `rounded${radiusSides}-(?:2?xs|[4-9]xl)(?:[^a-z0-9-]|$)`;
+// Inline style keys for a corner radius.
+export const radiusStyleKey =
+  'border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius';
+
+// Shared regex building blocks for the no-raw-shadow rule. The only shadows
+// are shadow-overlay, shadow-control, shadow-scrolled and shadow-none; the
+// theme resets Tailwind's own steps (`--shadow-*: initial`). Shadow colours
+// (`shadow-foreground/10`, `shadow-[#fff]`, `shadow-(color:--x)`) belong to
+// no-raw-colors, and inset-shadow-*, drop-shadow-* and text-shadow-* keep
+// Tailwind's theme, so neither is matched here.
+export const arbitraryShadow =
+  'shadow-(?:\\[(?:[0-9.-]|inset_|var\\(|calc\\(|none\\]|shadow:)|\\((?:--|shadow:))';
+export const offScaleShadow = 'shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)';
+export const shadowStyleKey = 'boxShadow';

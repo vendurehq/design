@@ -1,11 +1,17 @@
 import {
   arbitraryFontSize,
+  arbitraryRadius,
+  arbitraryShadow,
   classStart,
   colorFunctionNames,
+  offScaleRadius,
+  offScaleShadow,
   opacitySuffix,
   oversizedFontSize,
+  radiusStyleKey,
   rampNames,
   rampSteps,
+  shadowStyleKey,
   utilityPrefixes,
 } from './pattern-parts.js';
 
@@ -142,6 +148,81 @@ const noRawFontSizes = {
   },
 };
 
+/**
+ * A rule that flags off-scale utilities in class strings and the inline style
+ * keys that bypass the scale, such as `style={{ borderRadius: 3 }}`.
+ * @param {{ description: string; message: string; classPattern: RegExp; styleKey: RegExp }} options
+ * @returns {import('eslint').Rule.RuleModule}
+ */
+function scaleRule({ description, message, classPattern, styleKey }) {
+  return {
+    meta: {
+      type: 'problem',
+      docs: { description },
+      schema: [],
+      messages: { offScale: message },
+    },
+    create(context) {
+      return {
+        /** @param {import('estree').Literal & { parent?: ParentNode }} node */
+        Literal(node) {
+          if (typeof node.value !== 'string' || isNonStyleJsxAttribute(node)) {
+            return;
+          }
+          if (classPattern.test(node.value)) {
+            context.report({ node, messageId: 'offScale' });
+          }
+        },
+        /** @param {import('estree').TemplateElement} node */
+        TemplateElement(node) {
+          if (classPattern.test(node.value.raw)) {
+            context.report({ node, messageId: 'offScale' });
+          }
+        },
+        // Object literal keys only: a destructuring pattern or a member read
+        // such as `style.boxShadow` sets no style.
+        /** @param {import('estree').Property & { parent?: import('estree').Node }} node */
+        Property(node) {
+          if (
+            node.computed ||
+            node.kind !== 'init' ||
+            node.method ||
+            node.parent?.type !== 'ObjectExpression'
+          ) {
+            return;
+          }
+          const key = node.key;
+          const name =
+            key.type === 'Identifier'
+              ? key.name
+              : key.type === 'Literal' && typeof key.value === 'string'
+                ? key.value
+                : null;
+          if (name !== null && styleKey.test(name)) {
+            context.report({ node: key, messageId: 'offScale' });
+          }
+        },
+      };
+    },
+  };
+}
+
+const noRawRadius = scaleRule({
+  description: 'Require corner radii from the Vendure radius scale in component code.',
+  message:
+    'Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.',
+  classPattern: new RegExp(`${classStart}(?:${arbitraryRadius}|${offScaleRadius})`),
+  styleKey: new RegExp(`^${radiusStyleKey}$`),
+});
+
+const noRawShadow = scaleRule({
+  description: 'Require the named Vendure shadows in component code.',
+  message:
+    'Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.',
+  classPattern: new RegExp(`${classStart}(?:${arbitraryShadow}|${offScaleShadow})`),
+  styleKey: new RegExp(`^${shadowStyleKey}$`),
+});
+
 const plugin = {
   meta: {
     name: '@vendure-io/design-lint',
@@ -149,6 +230,8 @@ const plugin = {
   rules: {
     'no-raw-colors': noRawColors,
     'no-raw-font-sizes': noRawFontSizes,
+    'no-raw-radius': noRawRadius,
+    'no-raw-shadow': noRawShadow,
   },
   configs: {},
 };
@@ -162,9 +245,11 @@ plugin.configs.recommended = [
     rules: {
       '@vendure-io/design/no-raw-colors': 'error',
       '@vendure-io/design/no-raw-font-sizes': 'error',
+      '@vendure-io/design/no-raw-radius': 'error',
+      '@vendure-io/design/no-raw-shadow': 'error',
     },
   },
 ];
 
 export default plugin;
-export { noRawColors, noRawFontSizes };
+export { noRawColors, noRawFontSizes, noRawRadius, noRawShadow };

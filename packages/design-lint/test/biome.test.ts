@@ -11,6 +11,8 @@ const pluginPath = (rule: string, severity: 'error' | 'warn' = 'error') =>
 const messages = {
   'no-raw-colors': /Use a semantic Vendure color slot/g,
   'no-raw-font-sizes': /Use a type role or a scale step/g,
+  'no-raw-radius': /Use a radius step/g,
+  'no-raw-shadow': /Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none/g,
 } as const;
 
 beforeAll(async () => {
