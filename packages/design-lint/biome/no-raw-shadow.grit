@@ -25,7 +25,9 @@ or {
   },
   JsLiteralMemberName() as $key where {
     $key <: r"['\"]?boxShadow['\"]?",
-    $key <: within JsPropertyObjectMember(),
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\"]?boxShadow['\"]?\s*:.*"
+    },
     register_diagnostic(span=$key, message="Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.", severity="error")
   },
   JsShorthandPropertyObjectMember() as $key where {

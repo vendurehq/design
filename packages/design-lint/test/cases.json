@@ -127,7 +127,9 @@
       "expect(style.borderRadius).toBe('12px');",
       "const label = 'A rounded corner';",
       "const styles = { borderRadius() { return 4; } };",
-      "const view = <div style={{ padding: 4, }} />;"
+      "const view = <div style={{ padding: 4, }} />;",
+      "const story = { play: () => { const { borderRadius: r } = getComputedStyle(el); } };",
+      "const a = { x: { borderRadius() { return 4; } } };"
     ],
     "invalid": [
       "const view = <div className='rounded-[3px]' />;",
@@ -155,7 +157,8 @@
       "const view = <div style={{ borderRadius }} />;",
       "const styles = { borderRadius: 'var(--radius-lg)' };",
       "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};",
-      "const styles = { card: { borderRadius: 4 } };"
+      "const styles = { card: { borderRadius: 4 } };",
+      "const a = { play: () => { const o = { borderRadius: 1, }; } };"
     ]
   },
   "no-raw-shadow": {
@@ -172,7 +175,8 @@
       "const view = <div className='shadow-20xl' />;",
       "const { boxShadow } = getComputedStyle(element);",
       "expect(style.boxShadow).toBe('none');",
-      "const label = 'A soft shadow';"
+      "const label = 'A soft shadow';",
+      "const story = { play: () => { const { boxShadow: s } = getComputedStyle(el); } };"
     ],
     "invalid": [
       "const view = <div className='shadow-[0_1px_2px_var(--x)]' />;",

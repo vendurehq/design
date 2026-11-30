@@ -25,7 +25,9 @@ or {
   },
   JsLiteralMemberName() as $key where {
     $key <: r"['\"]?border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius['\"]?",
-    $key <: within JsPropertyObjectMember(),
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\"]?border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius['\"]?\s*:.*"
+    },
     register_diagnostic(span=$key, message="Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.", severity="error")
   },
   JsShorthandPropertyObjectMember() as $key where {

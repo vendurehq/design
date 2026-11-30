@@ -89,13 +89,17 @@ function gritFile(
 ): string {
   const diagnostic = (span: string) =>
     `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
-  // An object literal key, quoted or not, plain or shorthand. The key node, not
-  // the whole member: a member before a trailing comma matches twice.
+  // An object literal key, quoted or not, plain or shorthand. The span is the key
+  // node, not the whole member: a member before a trailing comma matches twice.
+  // The member must start with the key, so a destructured or method key nested
+  // in another member does not count.
   const styleKeyBranches = styleKey
     ? `,
   JsLiteralMemberName() as $key where {
     $key <: r"['\\"]?${styleKey}['\\"]?",
-    $key <: within JsPropertyObjectMember(),
+    $key <: within JsPropertyObjectMember() as $member where {
+      $member <: r"(?s)['\\"]?${styleKey}['\\"]?\\s*:.*"
+    },
     ${diagnostic('$key')}
   },
   JsShorthandPropertyObjectMember() as $key where {
