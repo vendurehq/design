@@ -24,6 +24,7 @@ import {
   BreadcrumbEllipsis,
 } from '../src/components/atoms/breadcrumb.tsx';
 import { expectPx } from './pixel.ts';
+import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 
 const meta = {
   title: 'Atoms/Data Display/Breadcrumb',
@@ -698,6 +699,39 @@ export const SearchMenuEmpty: Story = {
     // The empty row is in the DOM before the popup has finished fading in.
     await waitFor(() => expect(within(popup).getByText('No project found.')).toBeVisible());
     await waitFor(() => expect(within(popup).getByRole('option', { name: /Create project/ })).toBeVisible());
+  },
+};
+
+/**
+ * The search placeholder and the empty row come from `FormatProvider`'s
+ * `messages` when the menu has no `searchPlaceholder` or `emptyText`.
+ * `{label}` is the menu's label in lower case.
+ */
+export const SearchMenuMessages: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <FormatProvider messages={{ breadcrumb: { search: '{label} durchsuchen…', empty: 'Keine Treffer.' } }}>
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbSearchMenu
+              label="Projekte"
+              options={allProjects.map((project) => ({ value: project.id, label: project.name }))}
+              value="p1"
+              onValueChange={() => {}}
+            />
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </FormatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Projekte:/ }));
+    const popup = await within(document.body).findByRole('dialog', { name: 'Projekte' });
+    const search = within(popup).getByRole('combobox');
+    await expect(search).toHaveAttribute('placeholder', 'projekte durchsuchen…');
+    await userEvent.type(search, 'zzz');
+    await waitFor(() => expect(within(popup).getByText('Keine Treffer.')).toBeVisible());
   },
 };
 
