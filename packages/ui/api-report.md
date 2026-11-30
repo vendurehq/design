@@ -3085,7 +3085,7 @@ export interface StateMap<S extends string> {
 }
 export declare function stateNameToWords(state: string): string;
 export declare function defineStateEntries<S extends string>(entries: Record<S, StateEntry>): StateMap<S>;
-export declare const commonStates: StateMap<"disabled" | "pending" | "completed" | "error" | "active" | "failed" | "inactive" | "enabled" | "cancelled" | "expired" | "revoked" | "draft" | "suspended" | "approved" | "rejected" | "degraded" | "unknown">;
+export declare const commonStates: StateMap<"disabled" | "completed" | "pending" | "error" | "active" | "failed" | "inactive" | "enabled" | "cancelled" | "expired" | "revoked" | "draft" | "suspended" | "approved" | "rejected" | "degraded" | "unknown">;
 export declare const TONE_SEVERITY: {
     neutral: number;
     success: number;
