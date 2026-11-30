@@ -40,10 +40,12 @@ import { menuItem, menuRadioItem, MenuCheck } from "../../lib/menu-item.tsx"
 import { useMessages } from "../../lib/format-messages.ts"
 import { warnDeprecated } from "../../lib/deprecated.ts"
 
-function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+// `aria-label` defaults to `messages.breadcrumb.nav`, "breadcrumb".
+function Breadcrumb({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"nav">) {
+  const t = useMessages("breadcrumb", { nav: ariaLabel })
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={t.nav}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}

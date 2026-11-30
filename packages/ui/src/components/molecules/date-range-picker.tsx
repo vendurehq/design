@@ -42,6 +42,7 @@ interface DateRangePickerProps
   /** Initial range when `value` is not passed. */
   defaultValue?: DateRangeValue;
   onValueChange?: (value: DateRangeValue | undefined) => void;
+  /** @default `messages.dateRangePicker.placeholder`, "Pick a date range" */
   placeholder?: React.ReactNode;
   clearable?: boolean;
   disabled?: boolean;
@@ -63,7 +64,7 @@ function DateRangePicker(allProps: DateRangePickerProps) {
     value: valueProp,
     defaultValue,
     onValueChange,
-    placeholder = 'Pick a date range',
+    placeholder,
     clearable = true,
     disabled,
     invalid,
@@ -88,6 +89,7 @@ function DateRangePicker(allProps: DateRangePickerProps) {
   const triggerId = generatedId;
   const { locale } = useFormatSettings();
   const t = useMessages('dateRangePicker', { clear: clearLabel });
+  const placeholderText = placeholder !== undefined ? placeholder : t.placeholder;
   const selected: DateRange = {
     from: parseCalendarDate(value?.from),
     to: parseCalendarDate(value?.to),
@@ -132,7 +134,9 @@ function DateRangePicker(allProps: DateRangePickerProps) {
             data-placeholder={hasValue ? undefined : ''}
             className={cn('truncate', !hasValue && 'text-faint-foreground')}
           >
-            {selected.from ? formatDateRangeLabel(selected.from, selected.to, locale) : placeholder}
+            {selected.from
+              ? formatDateRangeLabel(selected.from, selected.to, locale)
+              : placeholderText}
           </span>
         </PopoverTrigger>
         <PopoverContent

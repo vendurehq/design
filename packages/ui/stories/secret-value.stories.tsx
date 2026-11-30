@@ -8,6 +8,8 @@ import {
   TableHeader,
   TableRow,
 } from '../src/components/atoms/table.tsx';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 import { SecretValue } from '../src/components/molecules/secret-value.tsx';
 
 const DATABASE_URL = 'postgres://shop:p4ssw0rd@db.internal:5432/shop';
@@ -62,6 +64,32 @@ export const LoadError: Story = {
   args: {
     loadValue: failAfter(400),
     loadErrorMessage: "Couldn't load the value. Try again.",
+  },
+};
+
+/**
+ * The texts read `FormatProvider`'s `messages.secretValue`: the hide button's
+ * name after a reveal, and the load error. The own props win.
+ */
+export const Messages: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <FormatProvider
+      messages={{ secretValue: { hide: 'Wert verbergen', loadError: 'Wert nicht ladbar.', copy: 'Wert kopieren' } }}
+    >
+      <div className="flex flex-col gap-3">
+        <SecretValue loadValue={loadAfter(50)} />
+        <SecretValue loadValue={failAfter(50)} showLabel="Anzeigen" copyable={false} />
+      </div>
+    </FormatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Wert kopieren' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Show value' }));
+    await expect(await canvas.findByRole('button', { name: 'Wert verbergen' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Anzeigen' }));
+    await waitFor(() => expect(canvas.getByText('Wert nicht ladbar.')).toBeVisible());
   },
 };
 

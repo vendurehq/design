@@ -28,6 +28,7 @@ interface DateTimePickerProps
   /** Initial instant when `value` is not passed. */
   defaultValue?: string;
   onValueChange?: (value: string | undefined) => void;
+  /** @default `messages.dateTimePicker.placeholder`, "Pick a date and time" */
   placeholder?: React.ReactNode;
   clearable?: boolean;
   disabled?: boolean;
@@ -48,7 +49,7 @@ function DateTimePicker(allProps: DateTimePickerProps) {
     value: valueProp,
     defaultValue,
     onValueChange,
-    placeholder = 'Pick a date and time',
+    placeholder,
     clearable = true,
     disabled,
     invalid,
@@ -75,6 +76,7 @@ function DateTimePicker(allProps: DateTimePickerProps) {
   const triggerId = id ?? generatedId;
   const { locale } = useFormatSettings();
   const t = useMessages('dateTimePicker', { clear: clearLabel, time: timeLabel });
+  const placeholderText = placeholder !== undefined ? placeholder : t.placeholder;
   const selected = parseInstant(value);
   const timeValue = selected
     ? `${String(selected.getHours()).padStart(2, '0')}:${String(selected.getMinutes()).padStart(2, '0')}`
@@ -127,7 +129,7 @@ function DateTimePicker(allProps: DateTimePickerProps) {
             data-placeholder={selected ? undefined : ''}
             className={cn('truncate', !selected && 'text-faint-foreground')}
           >
-            {selected ? formatDateLabel(selected, locale) : placeholder}
+            {selected ? formatDateLabel(selected, locale) : placeholderText}
           </span>
         </PopoverTrigger>
         <PopoverContent

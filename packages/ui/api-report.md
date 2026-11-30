@@ -251,7 +251,7 @@ export { Badge, badgeVariants };
 ```ts
 import * as React from "react";
 import { useRender } from "@base-ui/react/use-render";
-declare function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
+declare function Breadcrumb({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
@@ -405,9 +405,9 @@ type CarouselContextProps = {
     canScrollNext: boolean;
 } & CarouselProps;
 declare function useCarousel(): CarouselContextProps;
-declare function Carousel({ orientation, opts, setApi, plugins, className, children, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
+declare function Carousel({ orientation, opts, setApi, plugins, className, children, "aria-roledescription": roleDescription, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
 declare function CarouselContent({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
-declare function CarouselItem({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
+declare function CarouselItem({ className, "aria-roledescription": roleDescription, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function CarouselPrevious({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
     label?: string;
 }): import("react/jsx-runtime").JSX.Element;
@@ -928,7 +928,7 @@ export { NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, Navigat
 ```ts
 import * as React from "react";
 import { Button } from "@vendure-io/ui/components/atoms/button";
-declare function Pagination({ className, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
+declare function Pagination({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
 declare function PaginationContent({ className, ...props }: React.ComponentProps<"ul">): import("react/jsx-runtime").JSX.Element;
 declare function PaginationItem({ ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
 type PaginationLinkProps = {
@@ -936,13 +936,15 @@ type PaginationLinkProps = {
     isActive?: boolean;
 } & Pick<React.ComponentProps<typeof Button>, "size"> & React.ComponentProps<"a">;
 declare function PaginationLink({ className, active: activeProp, isActive, size, ...props }: PaginationLinkProps): import("react/jsx-runtime").JSX.Element;
-declare function PaginationPrevious({ className, text, ...props }: React.ComponentProps<typeof PaginationLink> & {
+declare function PaginationPrevious({ className, text, "aria-label": ariaLabel, ...props }: React.ComponentProps<typeof PaginationLink> & {
     text?: string;
 }): import("react/jsx-runtime").JSX.Element;
-declare function PaginationNext({ className, text, ...props }: React.ComponentProps<typeof PaginationLink> & {
+declare function PaginationNext({ className, text, "aria-label": ariaLabel, ...props }: React.ComponentProps<typeof PaginationLink> & {
     text?: string;
 }): import("react/jsx-runtime").JSX.Element;
-declare function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">): import("react/jsx-runtime").JSX.Element;
+declare function PaginationEllipsis({ className, label, ...props }: React.ComponentProps<"span"> & {
+    label?: string;
+}): import("react/jsx-runtime").JSX.Element;
 export { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, };
 ```
 
@@ -1195,7 +1197,7 @@ export { Toaster };
 ## `@vendure-io/ui/components/atoms/spinner`
 
 ```ts
-declare function Spinner({ className, ...props }: React.ComponentProps<"svg">): import("react/jsx-runtime").JSX.Element;
+declare function Spinner({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"svg">): import("react/jsx-runtime").JSX.Element;
 export { Spinner };
 ```
 
@@ -1458,7 +1460,7 @@ type ChecklistProps = Omit<React.ComponentProps<'div'>, 'title' | 'children'> & 
     formatAnnouncement?: (done: number, total: number) => string;
     children?: React.ReactNode;
 };
-declare function Checklist({ title, headingLevel, mode, onStepCheckedChange, onDismiss, dismissLabel, completedLabel, stepDoneLabel, stepOpenLabel, completedOpen: completedOpenProp, defaultCompletedOpen, onCompletedOpenChange, formatCount, formatAnnouncement, className, children, ...props }: ChecklistProps): import("react/jsx-runtime").JSX.Element;
+declare function Checklist({ title, headingLevel, mode, onStepCheckedChange, onDismiss, dismissLabel, completedLabel, stepDoneLabel, stepOpenLabel, completedOpen: completedOpenProp, defaultCompletedOpen, onCompletedOpenChange, formatCount: formatCountProp, formatAnnouncement: formatAnnouncementProp, className, children, ...props }: ChecklistProps): import("react/jsx-runtime").JSX.Element;
 type ChecklistStepProps = Omit<React.ComponentProps<'li'>, 'id' | 'children'> & {
     id: string;
     done?: boolean;
@@ -2658,7 +2660,7 @@ export interface MultiSelectProps<T> {
     required?: boolean;
     id?: string;
 }
-declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToValue, value, defaultValue, onValueChange, placeholder, renderValue, disabled, invalid, size, className, contentClassName, name, required, id, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
+declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToValue, value, defaultValue, onValueChange, placeholder: placeholderProp, renderValue, disabled, invalid, size, className, contentClassName, name, required, id, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
 export { MultiSelect };
 ```
 
@@ -2764,6 +2766,7 @@ export type { SecretValueProps };
 import type * as React from 'react';
 interface SkipLinkProps extends React.ComponentProps<'a'> {
     href?: `#${string}`;
+    children?: React.ReactNode;
 }
 declare function SkipLink({ className, href, children, ...props }: SkipLinkProps): import("react/jsx-runtime").JSX.Element;
 export { SkipLink, type SkipLinkProps };
@@ -3082,7 +3085,7 @@ export interface StateMap<S extends string> {
 }
 export declare function stateNameToWords(state: string): string;
 export declare function defineStateEntries<S extends string>(entries: Record<S, StateEntry>): StateMap<S>;
-export declare const commonStates: StateMap<"disabled" | "pending" | "error" | "active" | "failed" | "inactive" | "enabled" | "completed" | "cancelled" | "expired" | "revoked" | "draft" | "suspended" | "approved" | "rejected" | "degraded" | "unknown">;
+export declare const commonStates: StateMap<"disabled" | "completed" | "pending" | "error" | "active" | "failed" | "inactive" | "enabled" | "cancelled" | "expired" | "revoked" | "draft" | "suspended" | "approved" | "rejected" | "degraded" | "unknown">;
 export declare const TONE_SEVERITY: {
     neutral: number;
     success: number;
@@ -3162,6 +3165,7 @@ declare const defaultMessages: {
         empty: string;
         search: string;
         more: string;
+        nav: string;
     };
     codeBlock: {
         copyCode: string;
@@ -3182,6 +3186,8 @@ declare const defaultMessages: {
     };
     confirmDialog: {
         loading: string;
+        confirm: string;
+        cancel: string;
     };
     copyButton: {
         copy: string;
@@ -3192,6 +3198,7 @@ declare const defaultMessages: {
     };
     multiSelect: {
         loading: string;
+        placeholder: string;
     };
     passwordInput: {
         showPassword: string;
@@ -3199,6 +3206,12 @@ declare const defaultMessages: {
     };
     secretValue: {
         loading: string;
+        hidden: string;
+        show: string;
+        hide: string;
+        copy: string;
+        copied: string;
+        loadError: string;
     };
     searchTrigger: {
         label: string;
@@ -3214,6 +3227,10 @@ declare const defaultMessages: {
     };
     anonymizedToken: {
         loading: string;
+        obscured: string;
+        preview: string;
+        copy: string;
+        copied: string;
     };
     dateTime: {
         loading: string;
@@ -3226,13 +3243,16 @@ declare const defaultMessages: {
     };
     datePicker: {
         clear: string;
+        placeholder: string;
     };
     dateTimePicker: {
         clear: string;
         time: string;
+        placeholder: string;
     };
     dateRangePicker: {
         clear: string;
+        placeholder: string;
     };
     fileDropzone: {
         typeNotAccepted: string;
@@ -3246,6 +3266,9 @@ declare const defaultMessages: {
         byte: string;
         kilobyte: string;
         megabyte: string;
+        label: string;
+        empty: string;
+        drag: string;
     };
     dataTable: {
         filterValue: string;
@@ -3271,6 +3294,46 @@ declare const defaultMessages: {
         range: string;
         rangeEmpty: string;
     };
+    checklist: {
+        dismiss: string;
+        completed: string;
+        stepDone: string;
+        stepOpen: string;
+        count: string;
+        announcement: string;
+    };
+    errorState: {
+        title: string;
+        retry: string;
+    };
+    idChip: {
+        copy: string;
+        copied: string;
+    };
+    issuedSecret: {
+        copy: string;
+        copied: string;
+        notice: string;
+        fallbackDescription: string;
+        warningTitle: string;
+        warningDescription: string;
+        done: string;
+        closeAnyway: string;
+    };
+    pagination: {
+        nav: string;
+        previous: string;
+        previousText: string;
+        next: string;
+        nextText: string;
+        more: string;
+    };
+    skipLink: {
+        label: string;
+    };
+    spinner: {
+        loading: string;
+    };
     dialog: {
         close: string;
     };
@@ -3285,6 +3348,8 @@ declare const defaultMessages: {
     carousel: {
         previous: string;
         next: string;
+        region: string;
+        slide: string;
     };
     command: {
         title: string;

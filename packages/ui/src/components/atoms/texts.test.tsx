@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { FormatMessages } from '../../lib/format-messages.ts';
 import { FormatProvider } from '../molecules/format-provider.tsx';
-import { BreadcrumbEllipsis } from './breadcrumb.tsx';
-import { Carousel, CarouselContent, CarouselNext, CarouselPrevious } from './carousel.tsx';
+import { Breadcrumb, BreadcrumbEllipsis } from './breadcrumb.tsx';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './carousel.tsx';
 import { Combobox, ComboboxChip, ComboboxChips, ComboboxInput } from './combobox.tsx';
 import { SidebarProvider, SidebarRail, SidebarTrigger } from './sidebar.tsx';
 
@@ -28,6 +28,40 @@ const srOnly = (text: string) => `<span class="sr-only">${text}</span>`;
 const ariaLabel = (text: string) => `aria-label="${text}"`;
 
 const cases: TextCase[] = [
+  {
+    name: 'Breadcrumb aria-label',
+    english: 'breadcrumb',
+    messages: { breadcrumb: { nav: 'Brotkrumen' } },
+    translated: 'Brotkrumen',
+    render: (label) => <Breadcrumb aria-label={label} />,
+    markup: ariaLabel,
+  },
+  {
+    name: 'Carousel aria-roledescription',
+    english: 'carousel',
+    messages: { carousel: { region: 'Karussell' } },
+    translated: 'Karussell',
+    render: (label) => (
+      <Carousel aria-roledescription={label}>
+        <CarouselContent />
+      </Carousel>
+    ),
+    markup: (text) => `aria-roledescription="${text}"`,
+  },
+  {
+    name: 'CarouselItem aria-roledescription',
+    english: 'slide',
+    messages: { carousel: { slide: 'Folie' } },
+    translated: 'Folie',
+    render: (label) => (
+      <Carousel>
+        <CarouselContent>
+          <CarouselItem aria-roledescription={label}>1</CarouselItem>
+        </CarouselContent>
+      </Carousel>
+    ),
+    markup: (text) => `role="group" aria-roledescription="${text}"`,
+  },
   {
     name: 'BreadcrumbEllipsis label',
     english: 'More',

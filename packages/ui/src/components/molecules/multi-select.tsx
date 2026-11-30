@@ -60,7 +60,10 @@ export interface MultiSelectProps<T> {
   defaultValue?: readonly ItemValue[];
   /** Called with the next array of selected values whenever the selection changes. */
   onValueChange?: (value: ItemValue[]) => void;
-  /** Text shown in the trigger when nothing is selected. */
+  /**
+   * Text shown in the trigger when nothing is selected.
+   * @default `messages.multiSelect.placeholder`, "Select…"
+   */
   placeholder?: React.ReactNode;
   /**
    * Override how the selected options are summarised in the trigger. Defaults
@@ -94,7 +97,7 @@ function MultiSelect<T>({
   value,
   defaultValue,
   onValueChange,
-  placeholder = 'Select…',
+  placeholder: placeholderProp,
   renderValue,
   disabled,
   invalid,
@@ -116,6 +119,7 @@ function MultiSelect<T>({
   );
 
   const t = useMessages('multiSelect', { loading: loadingLabel });
+  const placeholder = placeholderProp !== undefined ? placeholderProp : t.placeholder;
   const isLoading = items === undefined;
 
   const itemByValue = React.useMemo(() => {

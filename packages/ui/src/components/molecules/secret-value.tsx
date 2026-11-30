@@ -28,17 +28,17 @@ interface SecretValueProps extends Omit<React.ComponentProps<'span'>, 'children'
   onCopied?: CopyButtonProps['onCopied'];
   /** Called when the load or the clipboard write fails. Falls back to `CopyFeedbackProvider`. */
   onCopyError?: CopyButtonProps['onCopyError'];
-  /** Accessible name while the value is masked. @default "Hidden value" */
+  /** Accessible name while the value is masked. @default `messages.secretValue.hidden`, "Hidden value" */
   hiddenLabel?: string;
-  /** Accessible label of the reveal button. @default "Show value" */
+  /** Accessible label of the reveal button. @default `messages.secretValue.show`, "Show value" */
   showLabel?: string;
-  /** Accessible label of the button that masks the value again. @default "Hide value" */
+  /** Accessible label of the button that masks the value again. @default `messages.secretValue.hide`, "Hide value" */
   hideLabel?: string;
-  /** Accessible label before copying. @default "Copy value" */
+  /** Accessible label before copying. @default `messages.secretValue.copy`, "Copy value" */
   copyLabel?: CopyButtonProps['copyLabel'];
-  /** Accessible label while the copied state is active. @default "Value copied" */
+  /** Accessible label while the copied state is active. @default `messages.secretValue.copied`, "Value copied" */
   copiedLabel?: CopyButtonProps['copiedLabel'];
-  /** Shown inline when `loadValue` rejects. @default "Couldn't load the value." */
+  /** Shown inline when `loadValue` rejects. @default `messages.secretValue.loadError`, "Couldn't load the value." */
   loadErrorMessage?: string;
   /**
    * Screen-reader text of the spinner while the value loads.
@@ -99,17 +99,25 @@ function SecretValue({
   timeout,
   onCopied,
   onCopyError,
-  hiddenLabel = 'Hidden value',
-  showLabel = 'Show value',
-  hideLabel = 'Hide value',
-  copyLabel = 'Copy value',
-  copiedLabel = 'Value copied',
-  loadErrorMessage = "Couldn't load the value.",
+  hiddenLabel,
+  showLabel,
+  hideLabel,
+  copyLabel,
+  copiedLabel,
+  loadErrorMessage,
   loadingLabel,
   className,
   ...props
 }: SecretValueProps) {
-  const t = useMessages('secretValue', { loading: loadingLabel });
+  const t = useMessages('secretValue', {
+    loading: loadingLabel,
+    hidden: hiddenLabel,
+    show: showLabel,
+    hide: hideLabel,
+    copy: copyLabel,
+    copied: copiedLabel,
+    loadError: loadErrorMessage,
+  });
   const [state, dispatch] = useReducer(revealReducer, { status: 'hidden' });
   // Drops a load that settles after the user hid the value or asked again.
   const request = useRef(0);
@@ -161,7 +169,7 @@ function SecretValue({
           <code data-slot="secret-value-value" dir="ltr" aria-hidden="true">
             {MASK}
           </code>
-          <span className="sr-only">{hiddenLabel}</span>
+          <span className="sr-only">{t.hidden}</span>
         </>
       )}
       <Button
@@ -169,7 +177,7 @@ function SecretValue({
         data-slot="secret-value-reveal"
         variant="ghost"
         size="icon-xs"
-        aria-label={revealed ? hideLabel : showLabel}
+        aria-label={revealed ? t.hide : t.show}
         aria-busy={loading || undefined}
         aria-disabled={loading || undefined}
         className={CHIP_BUTTON_CLASS}
@@ -187,8 +195,8 @@ function SecretValue({
           timeout={timeout}
           onCopied={onCopied}
           onCopyError={onCopyError}
-          copyLabel={copyLabel}
-          copiedLabel={copiedLabel}
+          copyLabel={t.copy}
+          copiedLabel={t.copied}
           // 6px more than the chip gap puts the icon centres 25px apart, so
           // the two 24px targets do not overlap.
           className={cn(CHIP_BUTTON_CLASS, 'ms-1.5')}
@@ -200,7 +208,7 @@ function SecretValue({
           role="alert"
           className="text-destructive-subtle-foreground pe-1 font-sans"
         >
-          {loadErrorMessage}
+          {t.loadError}
         </span>
       ) : null}
     </span>

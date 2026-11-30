@@ -51,9 +51,9 @@ interface AnonymizedTokenProps extends Omit<React.ComponentProps<'span'>, 'child
   previewSuffixLength?: number;
   /** Text placed between visible preview segments. @default "..." */
   previewSeparator?: string;
-  /** Accessible name while the preview is blurred. @default "Partially obscured token" */
+  /** Accessible name while the preview is blurred. @default `messages.anonymizedToken.obscured`, "Partially obscured token" */
   obscuredLabel?: string;
-  /** Accessible name while the preview is sharp. @default "Partially visible token" */
+  /** Accessible name while the preview is sharp. @default `messages.anonymizedToken.preview`, "Partially visible token" */
   previewLabel?: string;
   /** Rendered when `value` is `null` or `''`. @default "—" */
   fallback?: React.ReactNode;
@@ -67,9 +67,9 @@ interface AnonymizedTokenProps extends Omit<React.ComponentProps<'span'>, 'child
   onCopied?: CopyButtonProps['onCopied'];
   /** Called when the clipboard write fails. Falls back to `CopyFeedbackProvider`. */
   onCopyError?: CopyButtonProps['onCopyError'];
-  /** Accessible label before copying. @default "Copy token" */
+  /** Accessible label before copying. @default `messages.anonymizedToken.copy`, "Copy token" */
   copyLabel?: CopyButtonProps['copyLabel'];
-  /** Accessible label while the copied state is active. @default "Token copied" */
+  /** Accessible label while the copied state is active. @default `messages.anonymizedToken.copied`, "Token copied" */
   copiedLabel?: CopyButtonProps['copiedLabel'];
 }
 
@@ -86,16 +86,16 @@ function AnonymizedToken({
   previewPrefixLength = 8,
   previewSuffixLength = 4,
   previewSeparator = '...',
-  obscuredLabel = 'Partially obscured token',
-  previewLabel = 'Partially visible token',
+  obscuredLabel,
+  previewLabel,
   fallback = '—',
   loadingLabel,
   copyable = true,
   timeout,
   onCopied,
   onCopyError,
-  copyLabel = 'Copy token',
-  copiedLabel = 'Token copied',
+  copyLabel,
+  copiedLabel,
   className,
   onMouseEnter,
   onMouseLeave,
@@ -105,7 +105,13 @@ function AnonymizedToken({
 }: AnonymizedTokenProps) {
   const [previewRevealed, setPreviewRevealed] = useState(false);
   const action = useCopyAction({ timeout, onCopied, onCopyError });
-  const t = useMessages('anonymizedToken', { loading: loadingLabel });
+  const t = useMessages('anonymizedToken', {
+    loading: loadingLabel,
+    obscured: obscuredLabel,
+    preview: previewLabel,
+    copy: copyLabel,
+    copied: copiedLabel,
+  });
 
   // The skeleton is the chip's own box: 24px tall, rounded like the chip and
   // as wide as the preview this token will show (prefix, separator and
@@ -200,13 +206,13 @@ function AnonymizedToken({
       >
         {preview}
       </code>
-      <span className="sr-only">{showRevealed ? previewLabel : obscuredLabel}</span>
+      <span className="sr-only">{showRevealed ? t.preview : t.obscured}</span>
       {copyable ? (
         <CopyButton
           value={value}
           copyAction={action}
-          copyLabel={copyLabel}
-          copiedLabel={copiedLabel}
+          copyLabel={t.copy}
+          copiedLabel={t.copied}
           {...chipCopyButtonProps}
         />
       ) : null}
@@ -217,12 +223,7 @@ function AnonymizedToken({
 
   // The whole chip copies, like `IdChip`. The tooltip never shows the value.
   return (
-    <ChipCopyTooltip
-      chip={chip}
-      copied={action.copied}
-      copyLabel={copyLabel}
-      copiedLabel={copiedLabel}
-    />
+    <ChipCopyTooltip chip={chip} copied={action.copied} copyLabel={t.copy} copiedLabel={t.copied} />
   );
 }
 
