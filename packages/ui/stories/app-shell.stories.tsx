@@ -3,6 +3,8 @@ import { BarChart3, Package, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useState } from 'react';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../src/components/atoms/card.tsx';
+import { Field, FieldDescription, FieldLabel } from '../src/components/atoms/field.tsx';
+import { Input } from '../src/components/atoms/input.tsx';
 import { Separator } from '../src/components/atoms/separator.tsx';
 import {
   Sidebar,
@@ -212,6 +214,51 @@ export const Anatomy: Story = {
         </AppShellContent>
       </AppShell>
     </div>
+  ),
+};
+
+// A page with one narrow column, such as a settings form at max-w-4xl. The
+// column goes inside the page frame and stays left-aligned there, so the room
+// to its end stays empty on a wide window.
+export const NarrowColumn: Story = {
+  name: 'Narrow column in the page frame',
+  render: () => (
+    <AppShell>
+      <Nav />
+      <AppShellContent>
+        <AppShellHeader>
+          <span className="text-muted-foreground text-sm">Settings / Store</span>
+          <TopBarActions />
+        </AppShellHeader>
+        <AppShellMain>
+          <AppShellPage>
+            <form className="flex max-w-4xl flex-col gap-5">
+              <h1 className="text-lg font-semibold">Store settings</h1>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Details</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="store-name">Store name</FieldLabel>
+                    <Input id="store-name" defaultValue="Nordic Supply Co" />
+                    <FieldDescription>Shown on invoices and order emails.</FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="store-email">Contact email</FieldLabel>
+                    <Input id="store-email" type="email" defaultValue="orders@example.com" />
+                    <FieldDescription>Customers reply to this address.</FieldDescription>
+                  </Field>
+                </CardContent>
+              </Card>
+              <div className="flex justify-end">
+                <Button type="button">Save changes</Button>
+              </div>
+            </form>
+          </AppShellPage>
+        </AppShellMain>
+      </AppShellContent>
+    </AppShell>
   ),
 };
 

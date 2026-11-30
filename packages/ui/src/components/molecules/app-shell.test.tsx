@@ -183,18 +183,18 @@ test('Only the page moves: main, the header and the content region carry no ente
   expect(html).toMatch(/<main[^>]*><div data-slot="app-shell-page"/);
 });
 
-test('AppShellPage is the page frame: centred, 1180px of content, the gutter on every side', () => {
+test('AppShellPage is the page frame: centred, 1480px of content, the gutter on every side', () => {
   const html = renderToStaticMarkup(<AppShellPage>Page</AppShellPage>);
   const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/);
 
   expect(tokens).toEqual(expect.arrayContaining(pageFrameClassName.split(' ')));
   expect(pageFrameClassName.split(' ')).toEqual(
     expect.arrayContaining([
-      '[--app-shell-page-width:1180px]',
+      '[--app-shell-page-width:1480px]',
       '[--app-shell-page-gutter:--spacing(4)]',
       'mx-auto',
       'w-full',
-      // The gutter sits outside the 1180px: the frame adds two gutters to the cap.
+      // The gutter sits outside the 1480px: the frame adds two gutters to the cap.
       'max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))]',
       // The same gutter on every side, the top included.
       'p-(--app-shell-page-gutter)',
