@@ -1142,25 +1142,271 @@ These packages are optional — install them only if you use the features that n
 
 ## Migrating from 2.x to 3.0
 
-### Breaking changes in `@vendure-io/ui`
+This section lists every breaking change in `@vendure-io/ui` 3.0 and `@vendure-io/design-tokens` 3.0. Each item gives the old API, the new API and the change at a call site, and links the pull request. Components are in alphabetical order.
 
-1. Default, brand, destructive, destructive-outline and outline buttons, button groups and cards sit on the themed `shadow-control`, a 1px lift. Ghost and link buttons stay flat. Remove any shadow you added to these components yourself.
-2. `isActive` is `active` on SidebarMenuButton, SidebarMenuSubButton and PaginationLink, as on TabsLink. SidebarMenuSubButton `size` is `'sm' | 'default'` (`md` is `default`), and its `data-size` attribute follows. EmptyState and ErrorState `size` is `'default' | 'sm'` (`compact` is `sm`), and `data-size` on EmptyState follows. There are no aliases.
-3. `Skeleton` and `SkeletonLine` render a `<span>` (with `block` and `flex`), not a `<div>`, so a skeleton is valid inside a `<p>` or a `<span>`. Their props are `<span>` props and the ref element is an `HTMLSpanElement`; a ref typed `HTMLDivElement` still compiles. Change a CSS selector such as `div[data-slot=skeleton]` to `[data-slot=skeleton]`. The look does not change.
-4. The loading flag is `isLoading` everywhere. Combobox `loading` is `isLoading`. LoadingState `srLabel` is `loadingLabel`. Both texts also read `FormatProvider`'s `messages` (`combobox.loading`, `loadingState.loading`).
-5. Alert takes `tone` from the state dictionary, like StatusBadge, instead of `variant`. Rename `variant="info"` and `variant="warning"` to `tone="info"` and `tone="warning"`, `variant="destructive"` to `tone="critical"`, and drop `variant="default"`. Alert also has the `neutral`, `success` and `progress` tones; `progress` spins its icon.
-6. `side` on Sidebar is `'start' | 'end'` (default `start`), and on SheetContent it is `'top' | 'bottom' | 'start' | 'end'` (default `end`). `left` and `right` are removed. Nothing moves in left-to-right: the old defaults were `left` for Sidebar and `right` for Sheet. In right-to-left `start` is the right edge, so remove the `dir === 'rtl' ? 'right' : 'left'` branch. The `data-side` attribute on both follows the new values.
-7. `PageHeaderBackLink` is gone. Use `PageHeaderBackRow`, with a `PageHeaderBack` in it for the link.
-8. An `<svg>` in the `children` of `StatusBadge` or `Alert` no longer replaces the tone icon, and a StatusBadge no longer colours it. Pass the icon as `icon`.
-9. A `p-*` or `px-*` class on `DialogContent` or `AlertDialogContent` no longer sets `--dialog-padding`. Set the variable instead: `p-0` becomes `[--dialog-padding:0px]`, `p-8` becomes `[--dialog-padding:--spacing(8)]`.
-10. DataTable marks "not loaded yet" in the data, not with `isLoading`:
-    - `rows` is `TData[] | undefined`. `undefined` draws the skeleton. `[]` is an empty list and shows the empty state, also while `isLoading` is set. Pass `data?.items`, not `data?.items ?? []`.
-    - Server pagination requires `totalItems: number | null | undefined`, the same type as `TablePagination`. `null` and `undefined` both mean "not known" and draw a skeleton range. Pass `data?.totalItems`, not `data?.totalItems ?? 0`. Client pagination (`mode: 'client'`) takes no `totalItems`.
-    - With pagination, the skeleton has one row per row of the page (`pageSize`). `skeletonRowCount` only applies without pagination.
+An item marked _next only_ changes an API that did not ship in 2.x. It affects only code written against a `3.0.0-next` prerelease.
 
-### Breaking changes in `@vendure-io/design-tokens`
+### Breaks in 3.0: `@vendure-io/ui`
 
-1. `--overlay` is `var(--surface-raised)` in both themes, not its own colour. An override of `--surface-raised` now also changes `--overlay`, `--popover` and every floating surface.
+The old API no longer works, or it gives a different result. Change each call site.
+
+#### Alert
+
+- An `<svg>` in `children` no longer replaces the tone icon. A toned Alert always shows its tone icon. Pass your icon as `icon`. ([design#347], [design#450])
+
+#### AnonymizedToken
+
+- `value={undefined}` draws a skeleton. Before, it drew `fallback`. Pass `null` for "no token". ([design#443])
+- `fallback` defaults to `—`. Before, it was `-`. ([design#443])
+
+#### AppShell
+
+- `AppShellContent` is a flat column on the page background. Before, it was an inset card. To keep the card, pass `m-3 rounded-xl border border-border/60 bg-surface` in `className`. ([design#182])
+- `AppShellSidebar` has an end border. `AppShellHeader` no longer turns `surface` inside `AppShellContent`. ([design#182])
+- `AppShellPage` adds the page frame: at most 1180px wide, centred, with a 32px gutter (16px on small screens). Remove your own page padding and max width. _next only_ ([design#427])
+
+#### BreadcrumbMenu and BreadcrumbSearchMenu
+
+- `options` is required. Pass `undefined` while the options load. Before, `options` was optional and `[]` meant "loading". _next only_ ([design#448])
+
+#### Button, ButtonGroup and Card
+
+- Default, brand, destructive, destructive-outline and outline buttons, button groups and cards sit on `shadow-control`, a 1px lift. Ghost and link buttons stay flat. Remove a shadow that you added to these components. ([design#112], [design#152], [design#157])
+- A `Button` rendered as a link (`render={<a />}`) has no `role="button"`, no `tabindex="0"` and no Space-key click. A test that finds it by the `button` role must find it by the `link` role. ([design#424])
+
+#### CardCount and CollapsibleSection
+
+- `tone="attention"` is `tone="warning"`. _next only_ ([design#210])
+
+#### CardContent
+
+- `ListRow` and `CardRow` start 18px in. Content that bleeds out of `CardContent` with `-mx-(--card-px)` is 2px short on the start side. Use `-ms-(--card-ps) -me-(--card-px)`. ([design#128])
+
+#### Chip
+
+- `onRemove` and `removeLabel` are one union: set both or neither. A conditional `onRemove` with a separate `removeLabel` does not compile. Build the pair as `ChipRemoveProps` and spread it: `const removeProps: ChipRemoveProps = canRemove ? { onRemove, removeLabel } : {}`. ([design#437], [design#467])
+
+#### Command
+
+- In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. ([design#138])
+- `CommandList` no longer renders the `command-results-ghost` layer or sets `data-results-ready` and `data-result-seen`. `CommandItemDetail` shows on every row, with no motion. _next only_ ([design#397])
+
+#### ComboboxFreeText
+
+- The list is as wide as the field. Before, it was as wide as the input plus 28px. ([design#445])
+
+#### DataTable
+
+- `rows` is `TData[] | undefined`. `undefined` draws the skeleton. `[]` is an empty list and shows the empty state, also while `isLoading` is set. Pass `data?.items`, not `data?.items ?? []`. ([design#423])
+- Server pagination requires `totalItems: number | null | undefined`, the same type as `TablePagination`. `null` and `undefined` both mean "not known" and draw a skeleton range. Pass `data?.totalItems`, not `data?.totalItems ?? 0`. Client pagination (`mode: 'client'`) takes no `totalItems`. ([design#423])
+- With pagination, the skeleton has one row for each row of the page (`pageSize`). `skeletonRowCount` applies only without pagination. ([design#423])
+- `DataTableViewOptions` (`data-table/data-table-view-options`) is no longer exported. `DataTable` renders the column menu itself. ([design#455])
+- `data-table/data-table-bulk-actions` is no longer exported. `DataTable` still renders the bulk-actions bar. ([design#453])
+
+#### DatePicker, DateTimePicker and DateRangePicker
+
+- The pickers no longer stretch to the width of their parent. They stop at their maximum width. Pass `className="max-w-none"` for the old width. ([design#439])
+
+#### DateTime, RelativeTime and ElapsedTime
+
+- `undefined` draws a skeleton. Before, it drew `fallback`. Pass `null` for "no date". ([design#444])
+
+#### Dialog and AlertDialog
+
+- `DialogContent` shows the ✕ only when it holds no `DialogFooter` and no `DialogClose`. Before, `showCloseButton` defaulted to `true`. Pass `showCloseButton` to keep the ✕ next to a footer. ([design#170], [design#375])
+- A `p-*` or `px-*` class on `DialogContent` or `AlertDialogContent` no longer sets the padding. Set the `--dialog-padding` variable: `p-0` becomes `[--dialog-padding:0px]`, `p-8` becomes `[--dialog-padding:--spacing(8)]`. ([design#301], [design#377], [design#450])
+
+#### EmptyState and ErrorState
+
+- `bordered` defaults to `false`. Pass `bordered` for the dashed box. Remove `bordered={false}`. ([design#175], [design#187])
+- The default icon is a bare 28px icon. Before, it sat on a 40px tile. ([design#175], [design#187])
+- `data-size` on EmptyState is `sm` for the small size. Before, it was `compact`. ([design#435])
+
+#### Field
+
+- In a vertical `Field`, a `className` on `FieldLabel` that sets text size or colour no longer applies. To keep it, add `!`: `text-sm! text-foreground!`. ([design#185])
+- Fields fill with `bg-field` and draw their edge with `inset-ring inset-ring-border`. A field that removes the edge with `shadow-none` also needs `inset-ring-0`. Take the `@vendure-io/design-tokens` release that has the `field` and `faint-foreground` tokens. ([design#185], [design#454], [design#472])
+
+#### HoverCard and Popover
+
+- Without `align`, the popup opens toward the centre of the screen. Before, the default was `center`. Pass `align="center"` for the old behaviour. ([design#261], [design#271])
+
+#### IdChip
+
+- `copyLabel` is the tooltip text only. The button name is `copyLabel` and the shown text. Pass a short label such as `Copy`, not a label that holds the value. ([design#224])
+- `ChipCopyTooltip`, `chipChromeClass`, `chipCopyButtonProps` and `chipIconButtonClass` are no longer exported. _next only_ ([design#453])
+
+#### Input and InputGroup
+
+- `Input` `size` is `'sm' | 'default'`. The native numeric `size` attribute is not supported. Set a width. ([design#454])
+- `InputGroupInput` takes no `size`. Set `size` on `InputGroup`. ([design#454])
+
+#### `lib/*` and `hooks/*`
+
+- Only these `lib` modules are exported: `base-ui`, `date-value`, `format-relative`, `state-dictionary`, `tone-icons` and `utils`. The others are internal. ([design#453], [design#467])
+- `hooks/use-active-label-width` is removed, and `hooks/use-active-label-size` and `lib/popup-motion` are internal. _next only_ ([design#205], [design#212])
+
+#### ListRow
+
+- `data-new=""` is `enter="new"`. `laterIndex={n}` is `enter={{ stagger: n }}`. The `data-later` attribute is `data-enter="stagger"`, and `--list-row-later-delay` is `--list-row-stagger-delay`. _next only_ ([design#207])
+
+#### Money
+
+- `value={undefined}` draws a skeleton. Before, it drew `NaN`. `null` draws `fallback` (`—`). ([design#442])
+
+#### PageHeader
+
+- The back row's `data-slot` is `page-header-back-row`. Before, it was `page-header-back-link`. Change a selector that uses it. ([design#201])
+
+#### Sidebar and SheetContent
+
+- `data-side` is `start` or `end`. Before, it was `left` or `right`. Change a selector such as `data-[side=right]:` to `data-[side=end]:`. ([design#441])
+
+#### SidebarMenu and SidebarMenuSubButton
+
+- `SidebarMenu` marks the active item with a sliding pill (`slidingIndicator` defaults to `true`). Pass `slidingIndicator={false}` for a fill and a bar. ([design#327])
+- `data-size` on `SidebarMenuSubButton` is `default` for the default size. Before, it was `md`. ([design#435])
+
+#### Skeleton and SkeletonLine
+
+- They render a `<span>` (with `block` or `flex`), not a `<div>`, so a skeleton is valid inside a `<p>`. Their props are `<span>` props and the ref is an `HTMLSpanElement`. A ref typed `HTMLDivElement` still compiles. Change a selector such as `div[data-slot=skeleton]` to `[data-slot=skeleton]`. ([design#436])
+
+#### StatCard
+
+- `value={null}` draws `fallback` (`—`). Before, it drew nothing. ([design#451])
+- Without `delta.unit`, the delta is a percent in the reader's locale. Before, it was `toFixed(1)` and a `%`. ([design#451])
+- The card has `aria-busy` while `value` or `delta.value` is `undefined`. ([design#451])
+
+#### StatusBadge
+
+- A chip shows the tone icon by default. An `<svg>` in `children` shows next to it. Pass your icon as `icon`, or remove it and use the tone icon. ([design#101], [design#376], [design#450])
+- `icon={null}` and `icon={false}` show no icon, also for `tone="progress"`. Use `<StatusBadge tone="progress">` for a spinner. ([design#102], [design#421])
+
+#### Tooltip
+
+- A `Tooltip` without a `TooltipProvider` opens after the tooltip delay (350ms). Before, it opened at once. Pass `delay={0}` or mount one `TooltipProvider`. ([design#240], [design#387])
+- The bubble is at most 320px wide. A `max-w-*` class on `TooltipContent` has no effect. Put longer content in a `Popover`. ([design#205], [design#225])
+
+#### Triggers
+
+- A component rendered through a trigger (`render={<Button />}`) keeps its own `data-slot`. Select the trigger with `[data-<name>-trigger]`, not `[data-slot="<name>-trigger"]`. The DatePicker trigger is `data-slot="button"`. ([design#312])
+
+#### Stored keys and events
+
+- A user sees the default package manager, and no remembered list total or row selection, once after an upgrade from 2.x or an early `3.0.0-next`. See the moved keys in [Deprecated in 3.0](#deprecated-in-30-removed-in-40).
+
+### Breaks in 3.0: `@vendure-io/design-tokens`
+
+- `--overlay` is `var(--surface-raised)` in both themes. An override of `--surface-raised` also changes `--overlay`, `--popover` and every floating surface. ([design#157])
+- The `shadows` export is removed. Use `lightShadows` or `darkShadows` (`overlay`, `control`, `scrolled`). ([design#454])
+- `radii['4xl']` and `--radius-4xl` are removed. ([design#454])
+- The theme CSS does not compile `shadow-2xs` to `shadow-2xl`, `rounded-xs` or `rounded-4xl`. Use `shadow-overlay` or `shadow-control`, and `rounded-sm` or `rounded-2xl`. ([design#454])
+- `data-open:`, `data-closed:`, `data-checked:`, `data-unchecked:` and `data-active:` match only the Base UI attribute (`[data-open]`). They no longer match `[data-state="open"]`. A Radix element must set the attribute or use `data-[state=open]:`. ([design#318])
+- The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
+
+### Deprecated in 3.0, removed in 4.0
+
+The old name still works in 3.x. Its type is marked `@deprecated`. In development, it warns once for each component: "`<Component>`: `<old>` is deprecated, use `<new>`. It will be removed in 4.0." When you set the old and the new name, the new name wins. Change each call site before 4.0. ([design#474])
+
+| Component | Old API | New API | Call site change |
+| --- | --- | --- | --- |
+| Alert | `variant="info"`, `"warning"`, `"destructive"`, `"default"` | `tone="info"`, `"warning"`, `"critical"`, no `tone` | Rename the prop. Alert also has the `neutral`, `success` and `progress` tones. ([design#438]) |
+| BreadcrumbSearchMenu | `loading` | `options={undefined}` | Pass `options={isLoading ? undefined : options}` and remove `loading`. _next only_ ([design#448]) |
+| Combobox, ComboboxFreeText | `loading` | `isLoading` | Rename the prop. ([design#440], [design#445]) |
+| DataTable `sorting`, `filters`, `columnVisibility`, `rowSelection` | `onChange` (TanStack value or updater) | `onValueChange` (the next value) | Rename the prop and remove the updater branch. `onChange` still gets the updater. ([design#460]) |
+| ElapsedTime | `since`, `until` | `from`, `to` | Rename the props. _next only_ ([design#444]) |
+| EmptyState, ErrorState | `size="compact"` | `size="sm"` | Rename the value. ([design#435]) |
+| LoadingState | `srLabel` | `loadingLabel` | Rename the prop, or set `loadingState.loading` in the `FormatProvider` `messages`. ([design#440]) |
+| PageHeader | `PageHeaderBackLink` | `PageHeaderBackRow` | Rename the component, and put a `PageHeaderBack` in it for the link. ([design#201], [design#474]) |
+| PaginationLink, SidebarMenuButton, SidebarMenuSubButton | `isActive` | `active` | Rename the prop. ([design#435]) |
+| RelativeTime | `start` | `from` | Rename the prop. _next only_ ([design#444]) |
+| `components/molecules/relative-time` | `formatRelative`, `formatRelativeDuration`, `FormatRelativeOptions` | the same names from `lib/format-relative` | Change the import path. ([design#444], [design#467]) |
+| Sidebar, SheetContent | `side="left"`, `side="right"` | `side="start"`, `side="end"` | Rename the value, and remove a `dir === 'rtl'` branch. The old value keeps the panel on the same physical edge in both directions. The defaults (`start` for Sidebar, `end` for SheetContent) do not move a panel in left-to-right. ([design#441]) |
+| SidebarMenuSubButton | `size="md"` | `size="default"` | Remove the prop: `default` is the default. ([design#435]) |
+| StatCard | `isLoading` | `value={undefined}` | Leave `value` undefined while it loads. ([design#451]) |
+| StatCard | `delta.label` | `delta.unit` | Remove `label: '%'`: no unit is a locale percent. Rename another label to `unit`. ([design#451]) |
+| DataTable list total | `vendure-ui:list-total:<key>` | `vendure-ui:data-table:list-total:<key>` | None. The value moves to the new key when it is read. _next only_ ([design#461]) |
+| DataTable selection | `vendure-ui:data-table-selection:<key>` | `vendure-ui:data-table:selection:<key>` | None. The value moves to the new key when it is read. _next only_ ([design#461]) |
+| CodeBlock package manager | `vendure-ui-package-manager` | `vendure-ui:code-block:package-manager` | None. The value moves to the new key when it is read. ([design#461]) |
+| CodeBlock change event | `vendure-ui-package-manager-change` | `vendure-ui:code-block:package-manager-change` | Listen to the new name. The event is sent under both names. ([design#462]) |
+
+### Known call sites
+
+These call sites are on the adoption branches: the Console `vendurehq/console` `ds-v3-adoption`, and the Dashboard `vendurehq/vendure` `feat/ds-v3-adoption`. "Breaks" means the result changes now. "Warns" means a deprecated name that works until 4.0.
+
+#### Console
+
+- `apps/console/src/cloud-environment-logs-stream.tsx:95` (`LOG_SHEET_CLASS`): breaks. `data-[side=right]:` no longer matches, so the log sheets lose their width. Use `data-[side=end]:`. ([design#441])
+- `apps/console/src/biome-plugins.spec.ts:95`: a lint fixture with `data-[side=right]:`. It passes. Change it to `data-[side=end]:` to keep it realistic. ([design#441])
+- `apps/console/src/cloud-environment-header.tsx:263`: breaks. `TooltipContent className="max-w-sm"` has no effect; the bubble stops at 320px. ([design#225])
+- `apps/console/src/cloud-ui-table.tsx:189`: warns. `<ElapsedTime since={since}>` becomes `from={since}`. ([design#444])
+- `apps/console/src/cloud-ui-table.browser.spec.tsx:450`: warns. `columnVisibility.onChange` becomes `onValueChange`. ([design#460])
+- `size="compact"` on EmptyState: warns. Use `size="sm"` in `cloud-environment-database-side.tsx:188` and `cloud-environment-email.tsx:405,668`. ([design#435])
+- `size="compact"` on ErrorState: warns. Use `size="sm"` in `cloud-ui-table.tsx:641`. ([design#435])
+
+#### Dashboard
+
+- `packages/dashboard/src/lib/components/ui/relative-time.tsx:1`: warns. It does `export *` from `components/molecules/relative-time`, so `@vendure/dashboard` re-exports the deprecated `formatRelative`, `formatRelativeDuration` and `FormatRelativeOptions`. Before 4.0, re-export them from `@vendure-io/ui/lib/format-relative`. ([design#444], [design#467])
+
+[design#101]: https://github.com/vendurehq/design/pull/101
+[design#102]: https://github.com/vendurehq/design/pull/102
+[design#112]: https://github.com/vendurehq/design/pull/112
+[design#128]: https://github.com/vendurehq/design/pull/128
+[design#138]: https://github.com/vendurehq/design/pull/138
+[design#152]: https://github.com/vendurehq/design/pull/152
+[design#157]: https://github.com/vendurehq/design/pull/157
+[design#170]: https://github.com/vendurehq/design/pull/170
+[design#175]: https://github.com/vendurehq/design/pull/175
+[design#182]: https://github.com/vendurehq/design/pull/182
+[design#185]: https://github.com/vendurehq/design/pull/185
+[design#187]: https://github.com/vendurehq/design/pull/187
+[design#201]: https://github.com/vendurehq/design/pull/201
+[design#205]: https://github.com/vendurehq/design/pull/205
+[design#207]: https://github.com/vendurehq/design/pull/207
+[design#210]: https://github.com/vendurehq/design/pull/210
+[design#212]: https://github.com/vendurehq/design/pull/212
+[design#224]: https://github.com/vendurehq/design/pull/224
+[design#225]: https://github.com/vendurehq/design/pull/225
+[design#240]: https://github.com/vendurehq/design/pull/240
+[design#261]: https://github.com/vendurehq/design/pull/261
+[design#271]: https://github.com/vendurehq/design/pull/271
+[design#301]: https://github.com/vendurehq/design/pull/301
+[design#312]: https://github.com/vendurehq/design/pull/312
+[design#318]: https://github.com/vendurehq/design/pull/318
+[design#327]: https://github.com/vendurehq/design/pull/327
+[design#347]: https://github.com/vendurehq/design/pull/347
+[design#375]: https://github.com/vendurehq/design/pull/375
+[design#376]: https://github.com/vendurehq/design/pull/376
+[design#377]: https://github.com/vendurehq/design/pull/377
+[design#387]: https://github.com/vendurehq/design/pull/387
+[design#397]: https://github.com/vendurehq/design/pull/397
+[design#421]: https://github.com/vendurehq/design/pull/421
+[design#423]: https://github.com/vendurehq/design/pull/423
+[design#424]: https://github.com/vendurehq/design/pull/424
+[design#427]: https://github.com/vendurehq/design/pull/427
+[design#435]: https://github.com/vendurehq/design/pull/435
+[design#436]: https://github.com/vendurehq/design/pull/436
+[design#437]: https://github.com/vendurehq/design/pull/437
+[design#438]: https://github.com/vendurehq/design/pull/438
+[design#439]: https://github.com/vendurehq/design/pull/439
+[design#440]: https://github.com/vendurehq/design/pull/440
+[design#441]: https://github.com/vendurehq/design/pull/441
+[design#442]: https://github.com/vendurehq/design/pull/442
+[design#443]: https://github.com/vendurehq/design/pull/443
+[design#444]: https://github.com/vendurehq/design/pull/444
+[design#445]: https://github.com/vendurehq/design/pull/445
+[design#448]: https://github.com/vendurehq/design/pull/448
+[design#450]: https://github.com/vendurehq/design/pull/450
+[design#451]: https://github.com/vendurehq/design/pull/451
+[design#453]: https://github.com/vendurehq/design/pull/453
+[design#454]: https://github.com/vendurehq/design/pull/454
+[design#455]: https://github.com/vendurehq/design/pull/455
+[design#460]: https://github.com/vendurehq/design/pull/460
+[design#461]: https://github.com/vendurehq/design/pull/461
+[design#462]: https://github.com/vendurehq/design/pull/462
+[design#467]: https://github.com/vendurehq/design/pull/467
+[design#472]: https://github.com/vendurehq/design/pull/472
+[design#474]: https://github.com/vendurehq/design/pull/474
 
 ## Migrating from 1.x to 2.0
 
