@@ -170,20 +170,30 @@ function useChipFit(keys: readonly ItemValue[]) {
     compute();
   }, [compute, keyList]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyList re-observes the chips of the current picks.
   React.useEffect(() => {
     const row = rowRef.current;
-    if (!row || typeof ResizeObserver === 'undefined') return;
-    // The input in the row is flex-1, so the row's width changes only when
-    // the field's does.
-    let width = row.clientWidth;
+    const measure = measureRef.current;
+    if (!row || !measure || typeof ResizeObserver === 'undefined') return;
+    // Counts again when the row's width changes (the input in it is flex-1,
+    // so only a resize of the field does that) or the chips' widths change
+    // without a pick (a web font that loads after the first count).
+    let rowWidth = row.clientWidth;
+    const chipsWidth = () =>
+      [...measure.children].reduce((sum, chip) => sum + (chip as HTMLElement).offsetWidth, 0);
+    let chips = chipsWidth();
     const observer = new ResizeObserver(() => {
-      if (row.clientWidth === width) return;
-      width = row.clientWidth;
+      if (row.clientWidth === rowWidth && chipsWidth() === chips) return;
+      rowWidth = row.clientWidth;
+      chips = chipsWidth();
       compute();
     });
     observer.observe(row);
+    for (const chip of measure.children) observer.observe(chip);
+    // A change between the count before paint and now.
+    compute();
     return () => observer.disconnect();
-  }, [compute]);
+  }, [compute, keyList]);
 
   return { rowRef, measureRef, fit };
 }
@@ -314,7 +324,25 @@ function MultiSelect<T>({
   const fallbackId = React.useId();
   const anchor = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const { rowRef, measureRef, fit } = useChipFit(ids);
+  // Counted from the chips on screen: a value whose label is still loading
+  // has no chip yet, so its arrival counts again.
+  const pickedKeys = React.useMemo(() => picked.map(getValue), [picked, getValue]);
+  const { rowRef, measureRef, fit } = useChipFit(pickedKeys);
+
+  // While the list is open, Base UI hides everything but the input and the
+  // list from assistive technology, the field's <label> included. A hidden
+  // label no longer names the input, so the input points at it by id too.
+  const [labelledBy, setLabelledBy] = React.useState<string | undefined>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new id points another label at the input.
+  React.useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input || ariaLabel) return;
+    const labelIds = [...(input.labels ?? [])].map((label, index) => {
+      if (!label.id) label.id = `${input.id}-label${index > 0 ? `-${index}` : ''}`;
+      return label.id;
+    });
+    setLabelledBy(labelIds.length > 0 ? labelIds.join(' ') : undefined);
+  }, [ariaLabel, id]);
   const shown = picked.slice(0, fit.count);
   const hidden = picked.slice(fit.count);
   const armedItem = armed === null ? undefined : picked[armed];
@@ -450,6 +478,10 @@ function MultiSelect<T>({
                     count={hidden.length}
                     data-armed={countArmed || undefined}
                     disabled={disabled}
+                    // Base UI hides the field but the input from assistive
+                    // technology while the list is open, so the count
+                    // leaves the tab order too.
+                    tabIndex={open ? -1 : undefined}
                     onClick={() => {
                       inputRef.current?.focus();
                       setOpen(true);
@@ -470,6 +502,7 @@ function MultiSelect<T>({
             ref={inputRef}
             id={id ?? fallbackId}
             aria-label={ariaLabel}
+            aria-labelledby={labelledBy}
             aria-invalid={invalid || undefined}
             aria-busy={labelsPending || undefined}
             placeholder={ids.length === 0 ? t.placeholder : undefined}

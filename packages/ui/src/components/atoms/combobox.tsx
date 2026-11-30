@@ -679,7 +679,7 @@ function ComboboxChipCount({
       className={cn(
         chipShape,
         chipCountBox,
-        "text-muted-foreground data-armed:text-foreground cursor-default disabled:cursor-not-allowed",
+        "text-foreground cursor-default disabled:cursor-not-allowed",
         className
       )}
       {...props}
