@@ -155,6 +155,28 @@ export const Folded: Story = {
   },
 };
 
+// Folded with one tone, the Store setup case. The count is a bare badge: as high as the title
+// text, so it clears the description.
+export const FoldedWarnings: Story = {
+  args: { defaultOpen: false },
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector('[data-slot=status-badge]') as HTMLElement;
+    const heading = canvasElement.querySelector('[data-slot=action-needed-heading]') as HTMLElement;
+    const description = canvasElement.querySelector(
+      '[data-slot=action-needed-description]',
+    ) as HTMLElement;
+    await expect(badge).toHaveAttribute('data-appearance', 'bare');
+    // The badge stays inside the title line, so it never comes closer to the description than
+    // the title does.
+    await expect(badge.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      heading.getBoundingClientRect().bottom,
+    );
+    await expect(description.getBoundingClientRect().top).toBeGreaterThan(
+      badge.getBoundingClientRect().bottom,
+    );
+  },
+};
+
 function ReopenDemo() {
   const [items, setItems] = useState([PASSWORD, SEARCH_INDEX]);
   return (
