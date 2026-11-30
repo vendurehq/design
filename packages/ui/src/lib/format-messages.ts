@@ -9,6 +9,12 @@ const defaultMessages = {
     loading: 'Loading…',
     /** The row of a BreadcrumbSearchMenu that reads the options again. */
     retry: 'Retry',
+    /** BreadcrumbSearchMenu's row when the search matches no option. */
+    empty: 'No results.',
+    /** BreadcrumbSearchMenu's search placeholder. `{label}` is the menu's `label`, in lower case. */
+    search: 'Find {label}…',
+    /** Screen-reader text of BreadcrumbEllipsis. */
+    more: 'More',
   },
   codeBlock: {
     copyCode: 'Copy code',
@@ -24,6 +30,12 @@ const defaultMessages = {
   combobox: {
     /** Announced while a page of options loads. */
     loading: 'Loading…',
+    /** Accessible name of ComboboxInput's icon-only open button. */
+    open: 'Open options',
+    /** Accessible name of the icon-only clear button. */
+    clear: 'Clear',
+    /** Accessible name of a ComboboxChip's remove button. */
+    remove: 'Remove',
   },
   comboboxFreeText: {
     /** Announced by the field's spinner while suggestions load. */
@@ -178,6 +190,20 @@ const defaultMessages = {
     mobileTitle: 'Sidebar',
     /** Screen-reader description of the mobile Sidebar's sheet. */
     mobileDescription: 'Displays the mobile sidebar.',
+    /** Accessible name of SidebarTrigger and SidebarRail, and SidebarRail's tooltip. */
+    toggle: 'Toggle Sidebar',
+  },
+  carousel: {
+    /** Screen-reader text of CarouselPrevious. */
+    previous: 'Previous slide',
+    /** Screen-reader text of CarouselNext. */
+    next: 'Next slide',
+  },
+  command: {
+    /** Screen-reader title of CommandDialog. */
+    title: 'Command Palette',
+    /** Screen-reader description of CommandDialog. */
+    description: 'Search for a command to run...',
   },
 };
 

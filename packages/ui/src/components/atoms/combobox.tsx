@@ -206,11 +206,13 @@ function ComboboxTrigger({
 // Icon-only, so it carries a name. Like the open button, it stays out of the
 // tab order: Backspace clears the input from the keyboard, and while the list
 // is open Base UI hides it from assistive technology.
-function ComboboxClear({ className, "aria-label": ariaLabel = "Clear", ...props }: ComboboxPrimitive.Clear.Props) {
+// `aria-label` defaults to `messages.combobox.clear`, "Clear".
+function ComboboxClear({ className, "aria-label": ariaLabel, ...props }: ComboboxPrimitive.Clear.Props) {
+  const t = useMessages("combobox", { clear: ariaLabel })
   return (
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
-      aria-label={ariaLabel}
+      aria-label={t.clear}
       tabIndex={-1}
       render={<InputGroupButton variant="ghost" size="icon-xs" />}
       className={cn(className)}
@@ -227,18 +229,25 @@ function ComboboxInput({
   disabled = false,
   showTrigger = true,
   showClear = false,
-  triggerLabel = "Open options",
-  clearLabel = "Clear",
+  triggerLabel,
+  clearLabel,
   ref,
   ...props
 }: ComboboxPrimitive.Input.Props & {
   showTrigger?: boolean
   showClear?: boolean
-  /** Accessible name of the icon-only trigger button. */
+  /**
+   * Accessible name of the icon-only trigger button.
+   * @default `messages.combobox.open`, "Open options"
+   */
   triggerLabel?: string
-  /** Accessible name of the icon-only clear button. */
+  /**
+   * Accessible name of the icon-only clear button.
+   * @default `messages.combobox.clear`, "Clear"
+   */
   clearLabel?: string
 }) {
+  const t = useMessages("combobox", { open: triggerLabel })
   const inputRef = useRegisteredRef(ref, React.useContext(ComboboxControlsContext)?.setInput)
   return (
     <InputGroup className={cn("w-auto", className)}>
@@ -264,7 +273,7 @@ function ComboboxInput({
             variant="ghost"
             render={<ComboboxPrimitive.Trigger />}
             data-slot="input-group-button"
-            aria-label={triggerLabel}
+            aria-label={t.open}
             className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
             disabled={disabled}
           >
@@ -585,13 +594,17 @@ function ComboboxChip({
   className,
   children,
   showRemove = true,
-  removeLabel = "Remove",
+  removeLabel,
   ...props
 }: ComboboxPrimitive.Chip.Props & {
   showRemove?: boolean
-  /** Accessible name of the icon-only remove button. */
+  /**
+   * Accessible name of the icon-only remove button.
+   * @default `messages.combobox.remove`, "Remove"
+   */
   removeLabel?: string
 }) {
+  const t = useMessages("combobox", { remove: removeLabel })
   return (
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
@@ -607,7 +620,7 @@ function ComboboxChip({
           render={<Button variant="ghost" size="icon-xs" />}
           className="size-4 rounded-none [--button-box:--spacing(4)] opacity-50 hover:opacity-100"
           data-slot="combobox-chip-remove"
-          aria-label={removeLabel}
+          aria-label={t.remove}
         >
           <XIcon className="pointer-events-none" />
         </ComboboxPrimitive.ChipRemove>
