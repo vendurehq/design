@@ -251,7 +251,7 @@ export { Badge, badgeVariants };
 ```ts
 import * as React from "react";
 import { useRender } from "@base-ui/react/use-render";
-declare function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
+declare function Breadcrumb({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
 declare function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
@@ -405,9 +405,9 @@ type CarouselContextProps = {
     canScrollNext: boolean;
 } & CarouselProps;
 declare function useCarousel(): CarouselContextProps;
-declare function Carousel({ orientation, opts, setApi, plugins, className, children, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
+declare function Carousel({ orientation, opts, setApi, plugins, className, children, "aria-roledescription": roleDescription, ...props }: React.ComponentProps<"div"> & CarouselProps): import("react/jsx-runtime").JSX.Element;
 declare function CarouselContent({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
-declare function CarouselItem({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
+declare function CarouselItem({ className, "aria-roledescription": roleDescription, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function CarouselPrevious({ className, variant, size, label, ...props }: React.ComponentProps<typeof Button> & {
     label?: string;
 }): import("react/jsx-runtime").JSX.Element;
@@ -3165,6 +3165,7 @@ declare const defaultMessages: {
         empty: string;
         search: string;
         more: string;
+        nav: string;
     };
     codeBlock: {
         copyCode: string;
@@ -3347,6 +3348,8 @@ declare const defaultMessages: {
     carousel: {
         previous: string;
         next: string;
+        region: string;
+        slide: string;
     };
     command: {
         title: string;
