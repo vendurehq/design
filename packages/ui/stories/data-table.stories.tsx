@@ -1347,6 +1347,59 @@ export const FilterValueInputLabel: Story = {
   },
 };
 
+function MessagesTable() {
+  const [selection, setSelection] = useState<RowSelectionState>({});
+  const [visibility, setVisibility] = useState<VisibilityState>({});
+  return (
+    <DataTable<Order>
+      rows={orders.slice(0, 3)}
+      columns={columns}
+      getRowId={(order) => order.id}
+      rowSelection={{ value: selection, onValueChange: setSelection }}
+      columnVisibility={{ value: visibility, onValueChange: setVisibility }}
+    />
+  );
+}
+
+// The header checkbox's tooltips and the Columns menu heading come from
+// `FormatProvider`'s `messages.dataTable`, like every other DataTable text.
+export const Messages: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <FormatProvider
+      messages={{
+        dataTable: {
+          selectAllRows: 'Alle Zeilen auswählen',
+          selectAllOnPage: 'Alle auf dieser Seite auswählen',
+          clearPageSelection: 'Auswahl auf dieser Seite aufheben',
+          columnsTrigger: 'Spalten',
+          columnsHeading: 'Spalten ein- und ausblenden',
+        },
+      }}
+    >
+      <MessagesTable />
+    </FormatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const selectAll = canvas.getByRole('checkbox', { name: 'Alle Zeilen auswählen' });
+    await userEvent.hover(selectAll);
+    await expect(await body.findByText('Alle auf dieser Seite auswählen')).toBeInTheDocument();
+    await userEvent.click(selectAll);
+    await userEvent.unhover(selectAll);
+    await userEvent.hover(selectAll);
+    await expect(await body.findByText('Auswahl auf dieser Seite aufheben')).toBeInTheDocument();
+    await userEvent.click(selectAll);
+    await userEvent.unhover(selectAll);
+    await userEvent.click(canvas.getByRole('button', { name: 'Spalten' }));
+    const heading = await body.findByText('Spalten ein- und ausblenden');
+    // The menu fades in.
+    await waitFor(() => expect(heading).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 // Filters with applied chips — a controlled `ColumnFiltersState` seeded with one
 // filter, the core add-filter menu (from `filters.columns`), and the chip row.
 // An applied filter is a `Chip` with `onRemove`, by decision — not a FilterChip.
