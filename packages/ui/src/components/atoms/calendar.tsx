@@ -11,6 +11,7 @@ import {
 import { cn } from "@vendure-io/ui/lib/utils"
 import { Button, buttonVariants } from "@vendure-io/ui/components/atoms/button"
 import { useFormatSettings } from "@vendure-io/ui/components/molecules/format-provider"
+import { ProvidedDirection } from "../../lib/popup-direction.ts"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
 
 function Calendar({
@@ -22,6 +23,7 @@ function Calendar({
   locale,
   formatters,
   components,
+  dir,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
@@ -31,6 +33,11 @@ function Calendar({
   // reaches their popups without each caller passing `locale`.
   const { calendarLocale } = useFormatSettings()
   locale ??= calendarLocale
+  // DayPicker maps ArrowLeft and ArrowRight to days by `dir`. Inside a
+  // right-to-left DirectionProvider, ArrowLeft moves to the next day. Outside
+  // a provider `dir` stays unset and the grid inherits the page's direction.
+  const providedDir = React.useContext(ProvidedDirection)
+  dir ??= providedDir
 
   return (
     <DayPicker
@@ -42,6 +49,7 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
+      dir={dir}
       locale={locale}
       formatters={{
         // Through DayPicker's date library, so the month names follow `locale`
