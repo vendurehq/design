@@ -23,6 +23,12 @@ import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useStat
 // `@vendure-io/ui/...` self-reference to these modules fails in consumers.
 import { useMessages } from '../../lib/format-messages.ts';
 import { highlightCode, normalizeLanguage, type SupportedLanguage } from '../../lib/highlight.ts';
+import {
+  type CodeBlockCopyOption,
+  CodeBlockCopyOptions,
+  hiddenCopyOptions,
+  shownCopyOptionLabel,
+} from './code-block/copy-options.tsx';
 import { FileTypeIcon, matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
   getStoredPackageManager,
@@ -58,6 +64,19 @@ interface CodeBlockLabels {
    * @default `messages.codeBlock.showMore`, "Show {count} more lines"
    */
   showMore?: string;
+  /**
+   * Label of a copy option's button. `{option}` is replaced by the option's
+   * label. @default `messages.codeBlock.copyFor`, "Copy for {option}"
+   */
+  copyFor?: string;
+  /**
+   * Feedback after a copy option, or after the copy button when an option
+   * matches the shown code. `{option}` is replaced by the option's label.
+   * @default `messages.codeBlock.copiedFor`, "Copied for {option}"
+   */
+  copiedFor?: string;
+  /** Name of the group of the copy button and its options. @default `messages.codeBlock.copyOptions`, "Copy options" */
+  copyOptions?: string;
 }
 
 type CodeBlockTexts = Required<CodeBlockLabels>;
@@ -91,6 +110,17 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
   onCopied?: () => void;
   /** Called when the clipboard write fails. Falls back to `CopyFeedbackProvider`. */
   onCopyError?: (error: Error) => void;
+  /**
+   * Other versions of the command to copy, for example the same command for
+   * bun, npm and pnpm. With two or more, a pointer that rests on the copy
+   * button, a keyboard focus or a long press slides out every option whose
+   * `value` differs from the shown code. A click on the copy button still
+   * copies the shown code. With none or one, the copy button is the plain
+   * button. The options do not change the shown code: the
+   * `packageManagerSwitcher` tabs do that, and both can be used together.
+   * They need the header, so `hideHeader` hides them too.
+   */
+  copyOptions?: readonly CodeBlockCopyOption[];
   /** Translate the texts of the header, the copy button and the expander. Each text also reads `FormatProvider`'s `messages.codeBlock`. */
   labels?: CodeBlockLabels;
 };
@@ -479,6 +509,7 @@ export function CodeBlock({
   onCopied,
   onCopyError,
   labels,
+  copyOptions,
   ...props
 }: CodeBlockProps) {
   const texts = useMessages('codeBlock', labels);
@@ -517,15 +548,35 @@ export function CodeBlock({
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
-  const handleCopy = async () => {
-    const ok = await copy(displayCode);
+  const copyText = async (text: string) => {
+    const ok = await copy(text);
     if (ok) (onCopied ?? copyFeedback.onCopied)?.();
     else (onCopyError ?? copyFeedback.onCopyError)?.(new Error('Failed to copy to the clipboard'));
+    return ok;
+  };
+  const handleCopy = async () => {
+    await copyText(displayCode);
   };
 
-  const toolbar = (
-    <CodeBlockToolbar onCopy={handleCopy} isCopied={copied} actions={actions} texts={texts} />
-  );
+  const otherCopyOptions =
+    copyOptions && copyOptions.length >= 2 ? hiddenCopyOptions(copyOptions, displayCode) : [];
+
+  const toolbar =
+    otherCopyOptions.length > 0 && copyOptions ? (
+      <div className="flex items-center gap-0.5">
+        {actions}
+        <CodeBlockCopyOptions
+          shown={displayCode}
+          shownLabel={shownCopyOptionLabel(copyOptions, displayCode)}
+          options={otherCopyOptions}
+          onCopy={copyText}
+          copied={copied}
+          texts={texts}
+        />
+      </div>
+    ) : (
+      <CodeBlockToolbar onCopy={handleCopy} isCopied={copied} actions={actions} texts={texts} />
+    );
 
   const showCollapsed = isCollapsible && !isExpanded;
 
@@ -609,4 +660,10 @@ export function CodeBlock({
 }
 
 export { CodeBlockAction };
-export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
+export type {
+  CodeBlockProps,
+  CodeBlockActionProps,
+  CodeBlockCopyOption,
+  CodeBlockLabels,
+  PackageManager,
+};

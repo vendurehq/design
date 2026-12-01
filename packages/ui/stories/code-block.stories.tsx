@@ -374,3 +374,203 @@ export const TextsDefault: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Copied!' })).toBeVisible());
   },
 };
+
+const NPM_CREATE = { label: 'npm', value: 'npx @vendure/create my-shop' };
+const PNPM_CREATE = { label: 'pnpm', value: 'pnpm dlx @vendure/create my-shop' };
+const YARN_CREATE = { label: 'yarn', value: 'yarn dlx @vendure/create my-shop' };
+const BUN_CREATE = { label: 'bun', value: 'bunx @vendure/create my-shop' };
+const CREATE_COMMANDS = [NPM_CREATE, PNPM_CREATE, YARN_CREATE, BUN_CREATE];
+
+/** The texts the clipboard received in the current story. */
+const clipboardWrites: string[] = [];
+
+/** Records clipboard writes for one story; the cleanup puts the clipboard back. */
+function recordClipboard() {
+  clipboardWrites.length = 0;
+  const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        clipboardWrites.push(text);
+      },
+    },
+  });
+  return () => {
+    if (original) Object.defineProperty(navigator, 'clipboard', original);
+    else Reflect.deleteProperty(navigator, 'clipboard');
+  };
+}
+
+const lastWrite = () => clipboardWrites[clipboardWrites.length - 1];
+
+function copyParts(canvasElement: HTMLElement) {
+  const block = canvasElement.querySelector('[data-slot=code-block]') as HTMLElement;
+  const group = block.querySelector('[data-slot=code-block-copy-options]') as HTMLElement;
+  const main = block.querySelector('[data-slot=code-block-copy]') as HTMLButtonElement;
+  return { block, group, main };
+}
+
+/** The copy button is the element hit at its centre and near each edge. */
+async function expectCopyButtonOnTop(main: HTMLElement) {
+  const box = main.getBoundingClientRect();
+  const points: [number, number][] = [
+    [box.left + box.width / 2, box.top + box.height / 2],
+    [box.left + 2, box.top + box.height / 2],
+    [box.right - 2, box.top + box.height / 2],
+  ];
+  for (const [x, y] of points) {
+    await expect(main.contains(document.elementFromPoint(x, y))).toBe(true);
+  }
+}
+
+/**
+ * One copy option, or none: the copy button is the plain button. Same look,
+ * same tooltip, same API.
+ */
+export const OneCopyOption: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS.slice(0, 1),
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelector('[data-slot=code-block-copy-options]')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Copy code' }));
+    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+  },
+};
+
+/**
+ * Two copy options: a click copies the shown command at once. Rest the pointer
+ * on the copy button and the other version slides out of it toward the start
+ * edge. The copy button never moves.
+ */
+export const TwoCopyOptions: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS.slice(0, 2),
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const { group, main } = copyParts(canvasElement);
+    // A reflex click copies what the block shows and opens nothing.
+    await userEvent.click(main);
+    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    await expect(group).not.toHaveAttribute('data-open');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Copied for npm');
+    await userEvent.unhover(main);
+    await expect(canvas.getByRole('button', { name: 'Copy for pnpm', hidden: true })).toBeDefined();
+  },
+};
+
+/**
+ * Four copy options. The pointer rests on the copy button for the tooltip
+ * delay, then the three other versions slide out. Each one copies its own
+ * version and names it in the feedback. The copy button keeps its place and
+ * stays on top during and after the motion.
+ */
+export const FourCopyOptions: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const { group, main } = copyParts(canvasElement);
+    const rest = main.getBoundingClientRect();
+    await userEvent.hover(main);
+    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    // Mid-way through the slide and once it settles, the button is where it was.
+    await expectCopyButtonOnTop(main);
+    await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expectCopyButtonOnTop(main);
+    await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Copy for pnpm' }));
+    await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
+    await expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm');
+    await expect(canvas.getByRole('button', { name: 'Copied for pnpm' })).toBeVisible();
+
+    // The button still copies the shown command while the options are open.
+    await userEvent.click(main);
+    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+
+    await userEvent.unhover(group);
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
+};
+
+/**
+ * The keyboard path: focus on the copy button shows the options at once,
+ * without motion. Enter copies the shown command; the arrow toward the start
+ * edge walks into the options, Enter copies one, Escape closes them and
+ * returns to the button.
+ */
+export const CopyOptionsKeyboard: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const { group, main } = copyParts(canvasElement);
+    await userEvent.tab();
+    await expect(main).toHaveFocus();
+    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Copy for bun'));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Copy for yarn'));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(lastWrite()).toBe(YARN_CREATE.value));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+    await expect(main).toHaveFocus();
+  },
+};
+
+/**
+ * Copy options next to the package-manager tabs. The tabs pick the shown
+ * command; the copy button copies it, and the slide-out offers the versions
+ * the tabs do not show.
+ */
+export const CopyOptionsWithTabs: Story = {
+  args: {
+    language: 'bash',
+    packageManagerSwitcher: true,
+    children: 'npm install @vendure/core',
+    copyOptions: [
+      { label: 'npm', value: 'npm install @vendure/core' },
+      { label: 'pnpm', value: 'pnpm add @vendure/core' },
+      { label: 'yarn', value: 'yarn add @vendure/core' },
+      { label: 'bun', value: 'bun add @vendure/core' },
+    ],
+  },
+};
+
+/** Right to left: the options slide out toward the start edge, on the right. */
+export const CopyOptionsRightToLeft: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  render: (args) => (
+    <DirectionProvider direction="rtl">
+      <div dir="rtl" className="w-[420px]">
+        <CodeBlock {...args} />
+      </div>
+    </DirectionProvider>
+  ),
+};

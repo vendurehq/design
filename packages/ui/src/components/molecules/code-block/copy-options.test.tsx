@@ -1,0 +1,113 @@
+import { describe, expect, mock, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { duration } from '@vendure-io/design-tokens';
+import * as motionReact from 'motion/react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// `useReducedMotion` reads a media query the server render cannot see. The
+// tests below switch it.
+let reduceMotion = false;
+mock.module('motion/react', () => ({ ...motionReact, useReducedMotion: () => reduceMotion }));
+
+const { CodeBlock } = await import('../code-block.tsx');
+const { hiddenCopyOptions, shownCopyOptionLabel } = await import('./copy-options.tsx');
+
+const source = readFileSync(join(import.meta.dir, 'copy-options.tsx'), 'utf8');
+
+const NPM = { label: 'npm', value: 'npx @vendure/create my-shop' };
+const PNPM = { label: 'pnpm', value: 'pnpm dlx @vendure/create my-shop' };
+const BUN = { label: 'bun', value: 'bunx @vendure/create my-shop' };
+
+const render = (copyOptions?: { label: string; value: string }[]) =>
+  renderToStaticMarkup(
+    <CodeBlock language="bash" copyOptions={copyOptions}>
+      {NPM.value}
+    </CodeBlock>,
+  );
+
+describe('CodeBlock copy options', () => {
+  test('no option and one option render the plain copy button', () => {
+    const plain = render();
+    expect(plain).toContain('aria-label="Copy code"');
+    expect(plain).not.toContain('code-block-copy-options');
+    expect(render([])).toBe(plain);
+    expect(render([NPM])).toBe(plain);
+    expect(render([PNPM])).toBe(plain);
+  });
+
+  test('two or more options render the copy group with the other versions', () => {
+    const html = render([NPM, PNPM, BUN]);
+    expect(html).toContain('role="group" aria-label="Copy options"');
+    expect(html).toContain('aria-label="Copy for pnpm"');
+    expect(html).toContain('aria-label="Copy for bun"');
+    // The shown version is the copy button itself, not an option.
+    expect(html).not.toContain('aria-label="Copy for npm"');
+    // Closed, the options can be neither focused nor clicked.
+    expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
+  });
+
+  test('options that all match the shown code leave the plain button', () => {
+    expect(render([NPM, { label: 'npm again', value: NPM.value }])).toBe(render());
+  });
+
+  test('the options are every option whose text the block does not show', () => {
+    expect(hiddenCopyOptions([NPM, PNPM, BUN], NPM.value)).toEqual([PNPM, BUN]);
+    expect(hiddenCopyOptions([NPM, PNPM], 'something else')).toEqual([NPM, PNPM]);
+    expect(shownCopyOptionLabel([NPM, PNPM], PNPM.value)).toBe('pnpm');
+    expect(shownCopyOptionLabel([NPM, PNPM], 'something else')).toBeUndefined();
+  });
+
+  test('labels translate the option texts', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock
+        language="bash"
+        copyOptions={[NPM, PNPM]}
+        labels={{ copyFor: 'Kopieren für {option}', copyOptions: 'Kopieroptionen' }}
+      >
+        {NPM.value}
+      </CodeBlock>,
+    );
+    expect(html).toContain('aria-label="Kopieren für pnpm"');
+    expect(html).toContain('aria-label="Kopieroptionen"');
+  });
+
+  test('with full motion the closed surface is clipped to the button and the options sit under it', () => {
+    reduceMotion = false;
+    const html = render([NPM, PNPM]);
+    expect(html).toContain('inset(0px 0px 0px calc(100% - var(--copy-button))');
+    expect(html).toContain('translate-x-2');
+  });
+
+  test('with reduced motion nothing slides: the surface is unclipped and the options only fade', () => {
+    reduceMotion = true;
+    try {
+      const html = render([NPM, PNPM]);
+      expect(html).not.toContain('calc(100% - var(--copy-button))');
+      expect(html).toContain('clip-path:inset(0px round var(--radius-md))');
+      expect(html).not.toContain('translate-x-2');
+      expect(html).toContain('opacity-0 data-open:opacity-100');
+    } finally {
+      reduceMotion = false;
+    }
+  });
+});
+
+describe('CodeBlock copy option timing', () => {
+  // copy-options.tsx keeps its delays as numbers so the ui source needs no
+  // runtime import of the tokens package. They must match the tokens.
+  test('the options open after the tooltip-delay token', () => {
+    const delay = source.match(/const REST_DELAY = (\d+)/)?.[1];
+    expect(Number(delay)).toBe(Number.parseFloat(duration.tooltipDelay));
+  });
+
+  test('the options close the fast token after the pointer leaves', () => {
+    const delay = source.match(/const LEAVE_DELAY = (\d+)/)?.[1];
+    expect(Number(delay)).toBe(Number.parseFloat(duration.fast));
+  });
+
+  test('a keyboard open does not animate', () => {
+    expect(source).toContain("const instant = opener === 'keyboard'");
+    expect(source).toContain("instant && 'transition-none");
+  });
+});
