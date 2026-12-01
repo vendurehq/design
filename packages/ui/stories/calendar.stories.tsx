@@ -3,6 +3,7 @@ import * as React from 'react';
 import { fr } from 'react-day-picker/locale/fr';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Calendar } from '../src/components/atoms/calendar.tsx';
+import { DirectionProvider } from '../src/components/atoms/direction.tsx';
 import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 
 const meta = {
@@ -128,4 +129,54 @@ export const KeyboardSelect = keyboardStory(async () => {
     expect(document.querySelector('td[aria-selected=true]')?.getAttribute('data-day')).toBe('2026-04-11'),
   );
   await expect(focusedDay()).toBe('2026-04-11');
+});
+
+/** The horizontal centre of the day that holds the keyboard focus. */
+const focusedX = () => {
+  const box = document.activeElement!.getBoundingClientRect();
+  return box.left + box.width / 2;
+};
+
+const rightToLeftStory = (play: Story['play']): Story => ({
+  render: () => (
+    <DirectionProvider direction="rtl">
+      <div dir="rtl">
+        <KeyboardCalendar />
+      </div>
+    </DirectionProvider>
+  ),
+  tags: ['!autodocs'],
+  play,
+});
+
+/** Right to left: ArrowLeft moves to the next day, which sits on the left. */
+export const KeyboardArrowLeftRightToLeft = rightToLeftStory(async () => {
+  await tabIntoGrid();
+  const before = focusedX();
+  await press('{ArrowLeft}', '2026-03-11');
+  await expect(focusedX()).toBeLessThan(before);
+});
+
+/** Right to left: ArrowRight moves to the previous day, which sits on the right. */
+export const KeyboardArrowRightRightToLeft = rightToLeftStory(async () => {
+  await tabIntoGrid();
+  const before = focusedX();
+  await press('{ArrowRight}', '2026-03-09');
+  await expect(focusedX()).toBeGreaterThan(before);
+});
+
+/**
+ * Right to left: Home goes to the start of the week on the right, End to its
+ * end on the left, and PageDown and PageUp change the month.
+ */
+export const KeyboardHomeEndPagesRightToLeft = rightToLeftStory(async ({ canvasElement }) => {
+  await tabIntoGrid();
+  const tenth = focusedX();
+  await press('{Home}', '2026-03-08');
+  await expect(focusedX()).toBeGreaterThan(tenth);
+  await press('{End}', '2026-03-14');
+  await expect(focusedX()).toBeLessThan(tenth);
+  await press('{PageDown}', '2026-04-14');
+  await expect(within(canvasElement).getByText('April 2026')).toBeVisible();
+  await press('{PageUp}', '2026-03-14');
 });
