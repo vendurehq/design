@@ -338,5 +338,5 @@ function CodeBlockCopyOptions({
   );
 }
 
-export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel, REST_DELAY };
+export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
 export type { CodeBlockCopyOption, CopyOptionsTexts };
