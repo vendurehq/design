@@ -12,6 +12,7 @@ mock.module('motion/react', () => ({ ...motionReact, useReducedMotion: () => red
 
 const { CodeBlock } = await import('../code-block.tsx');
 const { hiddenCopyOptions, shownCopyOptionLabel } = await import('./copy-options.tsx');
+const { FormatProvider } = await import('../format-provider.tsx');
 
 const source = readFileSync(join(import.meta.dir, 'copy-options.tsx'), 'utf8');
 
@@ -58,7 +59,18 @@ describe('CodeBlock copy options', () => {
     expect(shownCopyOptionLabel([NPM, PNPM], 'something else')).toBeUndefined();
   });
 
-  test('labels translate the option texts', () => {
+  test('FormatProvider messages translate the option texts', () => {
+    const html = renderToStaticMarkup(
+      <FormatProvider messages={{ codeBlock: { copyFor: '{option} kopieren' } }}>
+        <CodeBlock language="bash" copyOptions={[NPM, PNPM]}>
+          {NPM.value}
+        </CodeBlock>
+      </FormatProvider>,
+    );
+    expect(html).toContain('aria-label="pnpm kopieren"');
+  });
+
+  test('labels translate the option texts, over FormatProvider messages', () => {
     const html = renderToStaticMarkup(
       <CodeBlock
         language="bash"
@@ -68,6 +80,18 @@ describe('CodeBlock copy options', () => {
         {NPM.value}
       </CodeBlock>,
     );
+    const withProvider = renderToStaticMarkup(
+      <FormatProvider messages={{ codeBlock: { copyFor: '{option} kopieren' } }}>
+        <CodeBlock
+          language="bash"
+          copyOptions={[NPM, PNPM]}
+          labels={{ copyFor: 'Kopieren für {option}' }}
+        >
+          {NPM.value}
+        </CodeBlock>
+      </FormatProvider>,
+    );
+    expect(withProvider).toContain('aria-label="Kopieren für pnpm"');
     expect(html).toContain('aria-label="Kopieren für pnpm"');
     expect(html).toContain('aria-label="Kopieroptionen"');
   });
@@ -107,7 +131,7 @@ describe('CodeBlock copy option timing', () => {
   });
 
   test('a keyboard open does not animate', () => {
-    expect(source).toContain("const instant = opener === 'keyboard'");
+    expect(source).toContain("const instant = openedBy === 'keyboard'");
     expect(source).toContain("instant && 'transition-none");
   });
 });

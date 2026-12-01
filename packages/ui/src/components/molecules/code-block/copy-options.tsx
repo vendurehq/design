@@ -99,10 +99,19 @@ function CodeBlockCopyOptions({
   copied,
   texts,
 }: CodeBlockCopyOptionsProps) {
-  const [opener, setOpener] = useState<Opener | null>(null);
+  const [opener, setOpenerState] = useState<Opener | null>(null);
   const open = opener !== null;
-  // What the last copy copied: `-1` the shown text, else an option index.
-  const [lastCopied, setLastCopied] = useState<number | null>(null);
+  // How the options last opened. It outlives the close, so a keyboard-opened
+  // list also closes without motion.
+  const [openedBy, setOpenedBy] = useState<Opener>('pointer');
+  const setOpener = (next: Opener | null) => {
+    if (next) setOpenedBy(next);
+    setOpenerState(next);
+  };
+  // What the last copy copied: `shown`, or the label of an option. A label,
+  // not an index: the list changes when the package-manager tabs change the
+  // shown code.
+  const [lastCopied, setLastCopied] = useState<{ shown: true } | { label: string } | null>(null);
   const reduceMotion = useReducedMotion();
   const rtl = useDirection() === 'rtl';
   const groupRef = useRef<HTMLDivElement>(null);
@@ -125,32 +134,40 @@ function CodeBlockCopyOptions({
     [],
   );
 
-  // A tap outside closes options that a long press opened.
+  // A tap outside closes the options. Escape closes them wherever the focus
+  // is, since open options may cover the header.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: globalThis.PointerEvent) => {
-      if (!groupRef.current?.contains(event.target as Node)) setOpener(null);
+      if (!groupRef.current?.contains(event.target as Node)) setOpenerState(null);
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || groupRef.current?.contains(event.target as Node)) return;
+      setOpenerState(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   const copyShown = async () => {
     clearTimer(restTimer);
-    if (await onCopy(shown)) setLastCopied(-1);
+    if (await onCopy(shown)) setLastCopied({ shown: true });
   };
-  const copyOption = async (index: number) => {
-    const option = options[index];
-    if (option && (await onCopy(option.value))) setLastCopied(index);
+  const copyOption = async (option: CodeBlockCopyOption) => {
+    if (await onCopy(option.value)) setLastCopied({ label: option.label });
   };
 
-  const copiedLabel = (index: number) =>
-    index === -1
-      ? shownLabel
-        ? fillMessage(texts.copiedFor, { option: shownLabel })
-        : texts.copied
-      : fillMessage(texts.copiedFor, { option: options[index]?.label ?? '' });
-  const announcement = copied && lastCopied !== null ? copiedLabel(lastCopied) : '';
+  const shownCopied = copied && lastCopied !== null && 'shown' in lastCopied;
+  const copiedOption =
+    copied && lastCopied !== null && 'label' in lastCopied ? lastCopied.label : null;
+  let announcement = '';
+  if (shownCopied)
+    announcement = shownLabel ? fillMessage(texts.copiedFor, { option: shownLabel }) : texts.copied;
+  if (copiedOption !== null) announcement = fillMessage(texts.copiedFor, { option: copiedOption });
 
   const onPointerEnter = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
@@ -227,7 +244,7 @@ function CodeBlockCopyOptions({
     ? 'inset(0px calc(100% - var(--copy-button)) 0px 0px round var(--radius-md))'
     : 'inset(0px 0px 0px calc(100% - var(--copy-button)) round var(--radius-md))';
   const clip = open || reduceMotion ? 'inset(0px round var(--radius-md))' : closedClip;
-  const instant = opener === 'keyboard';
+  const instant = openedBy === 'keyboard';
 
   return (
     <div
@@ -246,9 +263,11 @@ function CodeBlockCopyOptions({
         ref={mainRef}
         variant="ghost"
         size="icon-sm"
-        aria-label={copied && lastCopied === -1 ? texts.copied : texts.copyCode}
+        aria-label={shownCopied ? texts.copied : texts.copyCode}
         data-slot="code-block-copy"
-        className="relative z-10"
+        // The small icon button widens its click area to 40px. Sideways it
+        // would cover the nearest option, so it keeps to its own box there.
+        className="relative z-10 before:w-(--button-box)"
         onFocus={onMainFocus}
         onPointerDown={onMainPointerDown}
         onPointerUp={endPress}
@@ -264,7 +283,7 @@ function CodeBlockCopyOptions({
           void copyShown();
         }}
       >
-        {copied && lastCopied === -1 ? (
+        {shownCopied ? (
           <CheckIcon className="size-4 text-success" />
         ) : (
           <CopyIcon className="size-4" />
@@ -291,7 +310,7 @@ function CodeBlockCopyOptions({
         data-open={open || undefined}
       >
         {options.map((option, index) => {
-          const done = copied && lastCopied === index;
+          const done = copiedOption === option.label;
           return (
             // Each option rides out of the button with the surface: it starts
             // a little toward the end edge, under the button. The wrapper
@@ -322,7 +341,7 @@ function CodeBlockCopyOptions({
                 })}
                 // The surface clips at its edge, so the focus ring sits inside.
                 className="text-muted-foreground hover:text-foreground rounded-sm font-medium focus-visible:-outline-offset-2"
-                onClick={() => void copyOption(index)}
+                onClick={() => void copyOption(option)}
               >
                 <CopyStateIcon copied={done} className="size-3" />
                 {option.label}

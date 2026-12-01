@@ -495,6 +495,12 @@ export const FourCopyOptions: Story = {
     await expectCopyButtonOnTop(main);
     await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
 
+    // The option next to the button keeps its own clicks up to its end edge:
+    // the copy button's widened click area does not cover it.
+    const nearest = canvas.getByRole('button', { name: 'Copy for bun' });
+    const edge = nearest.getBoundingClientRect();
+    await expect(nearest.contains(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2))).toBe(true);
+
     await userEvent.click(canvas.getByRole('button', { name: 'Copy for pnpm' }));
     await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm'));
@@ -573,5 +579,90 @@ export const CopyOptionsRightToLeft: Story = {
         <CodeBlock {...args} />
       </div>
     </DirectionProvider>
+  ),
+};
+
+/**
+ * Touch has no hover. A tap copies the shown command. A press held for half
+ * a second opens the options without copying; a tap on an option copies it,
+ * and a tap outside closes them.
+ */
+export const CopyOptionsTouch: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const { group, main } = copyParts(canvasElement);
+    const touch = (type: string, target: Element) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }));
+
+    touch('pointerdown', main);
+    touch('pointerup', main);
+    main.click();
+    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    await expect(group).not.toHaveAttribute('data-open');
+
+    clipboardWrites.length = 0;
+    touch('pointerdown', main);
+    await waitFor(() => expect(group).toHaveAttribute('data-open'), { timeout: 1500 });
+    touch('pointerup', main);
+    main.click();
+    await expect(clipboardWrites).toEqual([]);
+
+    canvas.getByRole('button', { name: 'Copy for yarn' }).click();
+    await waitFor(() => expect(lastWrite()).toBe(YARN_CREATE.value));
+
+    touch('pointerdown', canvasElement.querySelector('pre') as Element);
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
+};
+
+/**
+ * Escape closes options the pointer opened, wherever the focus is: open
+ * options cover part of the header.
+ */
+export const CopyOptionsEscape: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  play: async ({ canvasElement }) => {
+    const { group, main } = copyParts(canvasElement);
+    await userEvent.hover(main);
+    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    await expect(group.contains(document.activeElement)).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+    await userEvent.unhover(main);
+  },
+};
+
+/** Copy options next to extra toolbar actions. The options cover the actions while open. */
+export const CopyOptionsWithActions: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+    actions: <CodeBlockAction icon={<SparklesIcon className="size-4" />} label="Explain" onClick={() => {}} />,
+  },
+  render: (args) => (
+    <div className="w-[420px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+};
+
+/** Four copy options and the package-manager tabs in a narrow block: the open options cover the tabs. */
+export const CopyOptionsWithTabsNarrow: Story = {
+  args: { ...CopyOptionsWithTabs.args },
+  render: (args) => (
+    <div className="w-[420px]">
+      <CodeBlock {...args} />
+    </div>
   ),
 };
