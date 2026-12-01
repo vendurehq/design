@@ -155,7 +155,7 @@ export const uiGuidance = [
       },
       {
         title: 'AppShellPage is the page frame',
-        body: 'AppShellPage centres the page in AppShellMain, caps its content at 1480px and puts a 16px gutter on every side at every width, the top included; the gutter sits outside the 1480px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.',
+        body: 'AppShellPage centres the page in AppShellMain, caps its content at 1600px and puts a 16px gutter on every side at every width, the top included; the gutter sits outside the 1600px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.',
       },
       {
         title: 'The routed page enters with AppShellPage',
