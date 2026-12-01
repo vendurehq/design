@@ -458,11 +458,12 @@ export const TwoCopyOptions: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const { group, main } = copyParts(canvasElement);
-    // A reflex click copies what the block shows and opens nothing.
-    await userEvent.click(main);
+    // A reflex click copies what the block shows and opens nothing. A plain
+    // click: userEvent's focus counts as a keyboard focus, which opens them.
+    main.click();
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for npm'));
     await expect(group).not.toHaveAttribute('data-open');
-    await expect(canvas.getByRole('status')).toHaveTextContent('Copied for npm');
     await userEvent.unhover(main);
     await expect(canvas.getByRole('button', { name: 'Copy for pnpm', hidden: true })).toBeDefined();
   },
@@ -496,7 +497,7 @@ export const FourCopyOptions: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Copy for pnpm' }));
     await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
-    await expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm'));
     await expect(canvas.getByRole('button', { name: 'Copied for pnpm' })).toBeVisible();
 
     // The button still copies the shown command while the options are open.

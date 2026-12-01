@@ -320,7 +320,8 @@ function CodeBlockCopyOptions({
                 aria-label={fillMessage(done ? texts.copiedFor : texts.copyFor, {
                   option: option.label,
                 })}
-                className="text-muted-foreground hover:text-foreground rounded-sm font-medium"
+                // The surface clips at its edge, so the focus ring sits inside.
+                className="text-muted-foreground hover:text-foreground rounded-sm font-medium focus-visible:-outline-offset-2"
                 onClick={() => void copyOption(index)}
               >
                 <CopyStateIcon copied={done} className="size-3" />
