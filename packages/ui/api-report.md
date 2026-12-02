@@ -3154,11 +3154,12 @@ interface CodeBlockCopyOptionsProps {
     shown: string;
     shownLabel?: string;
     options: readonly CodeBlockCopyOption[];
+    onChoose?: (option: CodeBlockCopyOption) => void;
     onCopy: (value: string) => Promise<boolean>;
     copied: boolean;
     texts: CopyOptionsTexts;
 }
-declare function CodeBlockCopyOptions({ shown, shownLabel, options, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
+declare function CodeBlockCopyOptions({ shown, shownLabel, options, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
 export type { CodeBlockCopyOption, CopyOptionsTexts };
 ```

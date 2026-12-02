@@ -63,7 +63,11 @@ A Sidebar's `side` is logical too, as for Sheet: `start` (the default) is the le
 
 A CodeBlock keeps its code left to right in a right-to-left page: the lines start at the left and scroll from there. Its header mirrors with the page.
 
-A CodeBlock can offer other versions of its command to copy, with `copyOptions` (a list of `{ label, value }`). A click on the copy button copies the shown code. With two or more options, a pointer that rests on the copy button, a keyboard focus or a long press slides out the options whose `value` differs from the shown code, toward the start edge. The copy button keeps its place. Each button names its version in a tooltip that changes from "Copy for pnpm" to "Copied for pnpm" in place. With none or one option the copy button is the plain button.
+A CodeBlock can offer other versions of its command, with `copyOptions` (a list of `{ label, value }`). A click on the copy button copies the shown code. With two or more options, a pointer on the copy button, a keyboard focus or a long press slides them out toward the start edge. The copy button keeps its place. Its tooltip changes from "Copy for npm" to "Copied for npm" in place. With none or one option the copy button is the plain button.
+
+When every label is a package manager (`npm`, `pnpm`, `yarn`, `bun`) and the code is one of the values, the block shows the version of the reader's package manager, npm on the first visit. Choosing an option copies it, switches the shown code and makes it the default of every package-manager block on the page. The choice is kept in localStorage. `packageManagerSwitcher` gives the same options from one npm command in a shell block: `<CodeBlock language="bash" packageManagerSwitcher>npm install @vendure/core</CodeBlock>`. Options with other labels only copy, and the strip leaves out the shown one.
+
+The header of a CodeBlock is 44px high plus its border, whatever it holds. A long filename is cut with an ellipsis.
 
 Machine text reads left to right in a right-to-left page too, so an id like `ord_7f3a-01` or a flag like `--watch` keeps the order of its punctuation. InlineCode, the text of Kbd, the value of IdChip and SecretValue, and the field IssuedSecret shows when the clipboard fails all set `dir="ltr"`. Only the value turns: labels and buttons around it follow the page.
 
@@ -1192,6 +1196,12 @@ The old API no longer works, or it gives a different result. Change each call si
 - `onRemove` and `removeLabel` are one union: set both or neither. A conditional `onRemove` with a separate `removeLabel` does not compile. Build the pair as `ChipRemoveProps` and spread it: `const removeProps: ChipRemoveProps = canRemove ? { onRemove, removeLabel } : {}`. ([design#437], [design#467])
 - `ChipProps` is a union type, so `interface X extends ChipProps` does not compile. Use a type alias with `&`. ([design#437])
 
+#### CodeBlock
+
+- `packageManagerSwitcher` no longer puts npm, pnpm, yarn and bun tabs in the header. The versions slide out of the copy button. Choosing one copies it, switches the shown code and stays the default, under the same localStorage key. No prop changes. A test that clicks a tab clicks `[data-slot="code-block-copy-option"]`. ([design#491])
+- A block with `packageManagerSwitcher` shows "Terminal" in its header, or its filename. With a filename it now offers the versions too. ([design#491])
+- The header is always 44px high plus its border. Before, the tabs and a filename on two lines made it higher. A long filename is cut with an ellipsis. ([design#491])
+
 #### Command
 
 - In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. _next only_ ([design#138])
@@ -1357,6 +1367,7 @@ These call sites are on the adoption branches: the Console `vendurehq/console` `
 
 #### Console
 
+- `apps/console/src/project-capabilities.tsx:1035` (`InstallCommands`): no code change. The tabs go, and the choice is behind the copy button. ([design#491])
 - `apps/console/src/cloud-environment-logs-stream.tsx:95` (`LOG_SHEET_CLASS`): breaks. `data-[side=right]:` no longer matches, so the log sheets lose their width. Use `data-[side=end]:`. ([design#441])
 - `apps/console/src/biome-plugins.spec.ts:95`: a lint fixture with `data-[side=right]:`. It passes. Change it to `data-[side=end]:` to keep it realistic. ([design#441])
 - `apps/console/src/cloud-environment-header.tsx:263`: breaks. `TooltipContent className="max-w-sm"` has no effect; the bubble stops at 320px. ([design#225])
@@ -1444,6 +1455,7 @@ These call sites are on the adoption branches: the Console `vendurehq/console` `
 [design#472]: https://github.com/vendurehq/design/pull/472
 [design#474]: https://github.com/vendurehq/design/pull/474
 [design#476]: https://github.com/vendurehq/design/pull/476
+[design#491]: https://github.com/vendurehq/design/pull/491
 
 ## Migrating from 1.x to 2.0
 

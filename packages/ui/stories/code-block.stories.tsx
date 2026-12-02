@@ -1,10 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { SparklesIcon } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DirectionProvider } from '../src/components/atoms/direction.tsx';
 import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 import { expectPx } from './pixel.ts';
-import { CodeBlock, CodeBlockAction } from '../src/components/molecules/code-block.tsx';
+import {
+  CodeBlock,
+  CodeBlockAction,
+  type PackageManager,
+} from '../src/components/molecules/code-block.tsx';
+import {
+  STORAGE_KEY,
+  setStoredPackageManager,
+} from '../src/components/molecules/code-block/package-manager-storage.ts';
 
 const CONFIG_SNIPPET = `import { VendureConfig } from '@vendure/core';
 
@@ -90,9 +99,10 @@ export class LoyaltyPlugin {}`,
   },
 };
 
-// packageManagerSwitcher adds npm → pnpm/yarn/bun tabs for shell blocks that
-// contain npm/npx commands. The header reads "Terminal"; switching a tab
-// rewrites the command in place. Only for install/CLI instructions.
+// packageManagerSwitcher offers the npm, pnpm, yarn and bun versions of a shell
+// block that contains npm/npx commands. They slide out of the copy button.
+// Choosing one copies it, switches the shown command and stays the default for
+// every block, also after a reload. Only for install/CLI instructions.
 export const ShellCommand: Story = {
   args: {
     language: 'bash',
@@ -101,8 +111,8 @@ export const ShellCommand: Story = {
   },
 };
 
-// The identical command without the prop: a plain shell block, no tabs, header
-// shows the language label. This is the correct rendering for terminal *output*
+// The identical command without the prop: a plain shell block, no versions,
+// header shows the language label. This is the correct rendering for terminal *output*
 // or any command you are not asking the reader to run under their own PM.
 export const PackageManagerSwitcherOff: Story = {
   args: {
@@ -402,19 +412,39 @@ function recordClipboard() {
   };
 }
 
+/** Starts one story on the first-visit default, npm, and puts the reader's own choice back. */
+function startOnNpm() {
+  const own = localStorage.getItem(STORAGE_KEY);
+  setStoredPackageManager('npm');
+  return () => setStoredPackageManager((own ?? 'npm') as PackageManager);
+}
+
+/** A first visit, with a clipboard that records. */
+function firstVisit() {
+  const restoreClipboard = recordClipboard();
+  const restoreChoice = startOnNpm();
+  return () => {
+    restoreChoice();
+    restoreClipboard();
+  };
+}
+
 const lastWrite = () => clipboardWrites[clipboardWrites.length - 1];
 
 function copyParts(canvasElement: HTMLElement) {
   const block = canvasElement.querySelector('[data-slot=code-block]') as HTMLElement;
   const group = block.querySelector('[data-slot=code-block-copy-options]') as HTMLElement;
   const main = block.querySelector('[data-slot=code-block-copy]') as HTMLButtonElement;
-  return { block, group, main };
+  const option = (label: string) =>
+    [...group.querySelectorAll<HTMLButtonElement>('[data-slot=code-block-copy-option]')].find(
+      (button) => button.textContent === label,
+    ) as HTMLButtonElement;
+  return { block, group, main, option };
 }
 
 /**
  * Rests the pointer on `target` until `isOpen`. A hover that came before the
- * page was ready is lost, and the delay runs long on a loaded machine, so it
- * hovers again. It returns as soon as `isOpen`, while the motion still runs.
+ * page was ready is lost, so it hovers again. It returns as soon as `isOpen`, while the motion still runs.
  */
 async function hoverUntil(target: HTMLElement, isOpen: () => boolean) {
   await waitFor(
@@ -481,9 +511,9 @@ export const OneCopyOption: Story = {
 };
 
 /**
- * Two copy options: a click copies the shown command at once. Rest the pointer
- * on the copy button and the other version slides out of it toward the start
- * edge. The copy button never moves.
+ * Two versions: a click copies the shown command at once. Put the pointer on
+ * the copy button and the versions slide out of it toward the start edge. The
+ * copy button never moves.
  */
 export const TwoCopyOptions: Story = {
   args: {
@@ -491,26 +521,25 @@ export const TwoCopyOptions: Story = {
     children: NPM_CREATE.value,
     copyOptions: CREATE_COMMANDS.slice(0, 2),
   },
-  beforeEach: recordClipboard,
+  beforeEach: firstVisit,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const { group, main } = copyParts(canvasElement);
-    // A reflex click copies what the block shows and opens nothing. A plain
-    // click: userEvent's focus counts as a keyboard focus, which opens them.
+    const { group, main, option } = copyParts(canvasElement);
+    // A reflex click copies what the block shows. A plain click: userEvent's
+    // focus counts as a keyboard focus, which opens the options.
     main.click();
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for npm'));
     await expect(group).not.toHaveAttribute('data-open');
-    await userEvent.unhover(main);
-    await expect(canvas.getByRole('button', { name: 'Copy for pnpm', hidden: true })).toBeDefined();
+    await expect(option('npm')).toHaveAttribute('aria-current', 'true');
+    await expect(option('pnpm')).not.toHaveAttribute('aria-current');
   },
 };
 
 /**
- * Four copy options. The pointer rests on the copy button for the tooltip
- * delay, then the three other versions slide out. Each one copies its own
- * version and names it in the feedback. The copy button keeps its place and
- * stays on top during and after the motion.
+ * Four versions. They slide out as soon as the pointer is on the copy button,
+ * and the shown one is marked. Choosing one copies it and switches the block
+ * to it. The options and the copy button keep their places.
  */
 export const FourCopyOptions: Story = {
   args: {
@@ -518,36 +547,53 @@ export const FourCopyOptions: Story = {
     children: NPM_CREATE.value,
     copyOptions: CREATE_COMMANDS,
   },
-  beforeEach: recordClipboard,
+  beforeEach: firstVisit,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const { group, main } = copyParts(canvasElement);
+    const { block, group, main, option } = copyParts(canvasElement);
     const rest = main.getBoundingClientRect();
+    const height = block.getBoundingClientRect().height;
     await hoverUntil(main, () => group.hasAttribute('data-open'));
     // Mid-way through the slide and once it settles, the button is where it was.
     await expectCopyButtonOnTop(main);
     await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
+    await expectTooltipLabel('Copy for npm');
     await new Promise((resolve) => setTimeout(resolve, 400));
     await expectCopyButtonOnTop(main);
     await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
 
     // The option next to the button keeps its own clicks up to its end edge:
     // the copy button's widened click area does not cover it.
-    const nearest = canvas.getByRole('button', { name: 'Copy for bun' });
+    const nearest = option('bun');
     const edge = nearest.getBoundingClientRect();
-    await expect(nearest.contains(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2))).toBe(true);
+    await expect(
+      nearest.contains(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2)),
+    ).toBe(true);
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Copy for pnpm' }));
+    // Choosing copies the version and switches the block to it. The option
+    // stays where it was, and it has no tooltip: it shows its text.
+    const pnpm = option('pnpm');
+    const place = pnpm.getBoundingClientRect();
+    await expect(pnpm).toHaveAccessibleName('Copy for pnpm');
+    await userEvent.click(pnpm);
     await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm'));
-    await expect(canvas.getByRole('button', { name: 'Copied for pnpm' })).toBeVisible();
-    // The visible feedback: the tooltip stays open and swaps its label in place.
-    await expectTooltipLabel('Copied for pnpm');
+    await expect(option('pnpm')).toBe(pnpm);
+    await expect(pnpm).toHaveAccessibleName('Copied for pnpm');
+    await expect(pnpm).toHaveAttribute('aria-current', 'true');
+    await expect(pnpm.querySelector('[data-slot=copy-state-icon]')).toHaveAttribute('data-copied');
+    await expect(pnpm.getBoundingClientRect().toJSON()).toEqual(place.toJSON());
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot=tooltip-content][data-open]')).toBeNull(),
+    );
+    await waitFor(() => expect(block.querySelector('pre')).toHaveTextContent(PNPM_CREATE.value));
+    await expect(block.getBoundingClientRect().height).toBe(height);
 
-    // The button still copies the shown command while the options are open.
+    // The button now copies the new default.
+    clipboardWrites.length = 0;
     await userEvent.click(main);
-    await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
-    await expectTooltipLabel('Copied for npm');
+    await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
+    await expectTooltipLabel('Copied for pnpm');
 
     await userEvent.unhover(group);
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
@@ -557,7 +603,7 @@ export const FourCopyOptions: Story = {
 /**
  * The keyboard path: focus on the copy button shows the options at once,
  * without motion. Enter copies the shown command; the arrow toward the start
- * edge walks into the options, Enter copies one, Escape closes them and
+ * edge walks into the options, Enter chooses one, Escape closes them and
  * returns to the button.
  */
 export const CopyOptionsKeyboard: Story = {
@@ -566,42 +612,182 @@ export const CopyOptionsKeyboard: Story = {
     children: NPM_CREATE.value,
     copyOptions: CREATE_COMMANDS,
   },
-  beforeEach: recordClipboard,
+  beforeEach: firstVisit,
   play: async ({ canvasElement }) => {
-    const { group, main } = copyParts(canvasElement);
+    const { block, group, main, option } = copyParts(canvasElement);
     await userEvent.tab();
     await expect(main).toHaveFocus();
     await waitFor(() => expect(group).toHaveAttribute('data-open'));
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
     await userEvent.keyboard('{ArrowLeft}');
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Copy for bun'));
+    await waitFor(() => expect(option('bun')).toHaveFocus());
     await userEvent.keyboard('{ArrowLeft}');
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Copy for yarn'));
+    await waitFor(() => expect(option('yarn')).toHaveFocus());
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(lastWrite()).toBe(YARN_CREATE.value));
+    await waitFor(() => expect(block.querySelector('pre')).toHaveTextContent(YARN_CREATE.value));
+    // The choice does not move the focus.
+    await expect(option('yarn')).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
     await expect(main).toHaveFocus();
   },
 };
 
+const twoPackageManagerBlocks = (
+  <div className="flex flex-col gap-4">
+    <CodeBlock language="bash" packageManagerSwitcher>
+      npm install @vendure/core
+    </CodeBlock>
+    <CodeBlock language="bash" copyOptions={CREATE_COMMANDS}>
+      {NPM_CREATE.value}
+    </CodeBlock>
+  </div>
+);
+
 /**
- * Copy options next to the package-manager tabs. The tabs pick the shown
- * command; the copy button copies it, and the slide-out offers the versions
- * the tabs do not show.
+ * One default for every block. Choose a package manager in one block and the
+ * other follows. Reload the page: the choice is kept.
  */
-export const CopyOptionsWithTabs: Story = {
+export const PackageManagerBlocks: Story = { render: () => twoPackageManagerBlocks };
+
+/** A choice in one block switches the other at once and is stored. */
+export const PackageManagerDefault: Story = {
+  beforeEach: firstVisit,
+  render: () => twoPackageManagerBlocks,
+  play: async ({ canvasElement }) => {
+    const [first, second] = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-slot=code-block]'),
+    ] as [HTMLElement, HTMLElement];
+    await expect(first).toHaveTextContent('npm install @vendure/core');
+    await expect(second).toHaveTextContent(NPM_CREATE.value);
+    const { group, main, option } = copyParts(canvasElement);
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await userEvent.click(option('bun'));
+    await waitFor(() => expect(lastWrite()).toBe('bun add @vendure/core'));
+    await waitFor(() => expect(first).toHaveTextContent('bun add @vendure/core'));
+    await waitFor(() => expect(second).toHaveTextContent(BUN_CREATE.value));
+    await expect(localStorage.getItem(STORAGE_KEY)).toBe('bun');
+    await userEvent.unhover(group);
+  },
+};
+
+/**
+ * A later visit: the blocks start on the stored package manager. The last block
+ * has no version for it, so it shows its own code.
+ */
+export const PackageManagerStoredDefault: Story = {
+  beforeEach: () => {
+    const restore = startOnNpm();
+    setStoredPackageManager('bun');
+    return restore;
+  },
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {twoPackageManagerBlocks}
+      <CodeBlock language="bash" copyOptions={CREATE_COMMANDS.slice(0, 2)}>
+        {NPM_CREATE.value}
+      </CodeBlock>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const codes = [...canvasElement.querySelectorAll('[data-slot=code-block] pre')].map((pre) =>
+      pre.textContent?.trim(),
+    );
+    await expect(codes).toEqual(['bun add @vendure/core', BUN_CREATE.value, NPM_CREATE.value]);
+  },
+};
+
+/**
+ * Options that are not package managers only copy. The shown code stays, and
+ * the strip lists the versions the block does not show.
+ */
+export const CopyOnlyOptions: Story = {
   args: {
     language: 'bash',
-    packageManagerSwitcher: true,
-    children: 'npm install @vendure/core',
+    children: 'export VENDURE_ENV=dev',
     copyOptions: [
-      { label: 'npm', value: 'npm install @vendure/core' },
-      { label: 'pnpm', value: 'pnpm add @vendure/core' },
-      { label: 'yarn', value: 'yarn add @vendure/core' },
-      { label: 'bun', value: 'bun add @vendure/core' },
+      { label: 'macOS', value: 'export VENDURE_ENV=dev' },
+      { label: 'PowerShell', value: "$env:VENDURE_ENV = 'dev'" },
     ],
+  },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    const { block, group, main, option } = copyParts(canvasElement);
+    await expect(option('macOS')).toBeUndefined();
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await userEvent.click(option('PowerShell'));
+    await waitFor(() => expect(lastWrite()).toBe("$env:VENDURE_ENV = 'dev'"));
+    await expect(block.querySelector('pre')).toHaveTextContent('export VENDURE_ENV=dev');
+    await userEvent.unhover(group);
+  },
+};
+
+const explainAction = (
+  <CodeBlockAction icon={<SparklesIcon className="size-4" />} label="Explain" onClick={() => {}} />
+);
+
+const HEADER_VARIANTS: Record<string, Partial<ComponentProps<typeof CodeBlock>>> = {
+  'language label': {},
+  'no language': { language: undefined },
+  filename: { filename: 'scripts/create.sh' },
+  'long filename': { filename: `src/plugins/${'loyalty-'.repeat(20)}plugin.ts` },
+  actions: { actions: explainAction },
+  'one copy option': { copyOptions: CREATE_COMMANDS.slice(0, 1) },
+  'package managers': { packageManagerSwitcher: true },
+  'copy options, open': { copyOptions: CREATE_COMMANDS },
+  'copy options, filename and actions': {
+    copyOptions: CREATE_COMMANDS,
+    filename: 'scripts/create.sh',
+    actions: explainAction,
+  },
+};
+
+/**
+ * Every header has one height, 44px and its border, whatever it holds. Blocks
+ * with the same code have the same height.
+ */
+export const HeaderHeight: Story = {
+  beforeEach: firstVisit,
+  render: () => (
+    <div className="flex w-[560px] flex-col gap-3">
+      {Object.entries(HEADER_VARIANTS).map(([variant, props]) => (
+        <CodeBlock key={variant} language="bash" {...props} data-variant={variant}>
+          {NPM_CREATE.value}
+        </CodeBlock>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const blocks = [...canvasElement.querySelectorAll<HTMLElement>('[data-variant]')];
+    const measure = () =>
+      Object.fromEntries(
+        blocks.map((block) => [
+          block.dataset.variant,
+          [
+            block.querySelector('[data-slot=code-block-header]')?.getBoundingClientRect().height,
+            block.getBoundingClientRect().height,
+          ],
+        ]),
+      );
+    const expectOneHeight = async () => {
+      const heights = measure();
+      const blockHeight = blocks[0]?.getBoundingClientRect().height;
+      await expect(heights).toEqual(
+        Object.fromEntries(blocks.map(({ dataset }) => [dataset.variant, [45, blockHeight]])),
+      );
+    };
+    await waitFor(() => expect(canvasElement.querySelectorAll('pre .line span').length).toBeGreaterThan(0));
+    await expectOneHeight();
+
+    const openBlock = canvasElement.querySelector('[data-variant="copy options, open"]');
+    const openMain = openBlock?.querySelector('[data-slot=code-block-copy]') as HTMLElement;
+    const openGroup = openBlock?.querySelector(
+      '[data-slot=code-block-copy-options]',
+    ) as HTMLElement;
+    await hoverUntil(openMain, () => openGroup.hasAttribute('data-open'));
+    await expectOneHeight();
   },
 };
 
@@ -623,7 +809,7 @@ export const CopyOptionsRightToLeft: Story = {
 
 /**
  * Touch has no hover. A tap copies the shown command. A press held for half
- * a second opens the options without copying; a tap on an option copies it,
+ * a second opens the options without copying; a tap on an option chooses it,
  * and a tap outside closes them.
  */
 export const CopyOptionsTouch: Story = {
@@ -632,10 +818,9 @@ export const CopyOptionsTouch: Story = {
     children: NPM_CREATE.value,
     copyOptions: CREATE_COMMANDS,
   },
-  beforeEach: recordClipboard,
+  beforeEach: firstVisit,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const { group, main } = copyParts(canvasElement);
+    const { group, main, option } = copyParts(canvasElement);
     const touch = (type: string, target: Element) =>
       target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }));
 
@@ -652,7 +837,7 @@ export const CopyOptionsTouch: Story = {
     main.click();
     await expect(clipboardWrites).toEqual([]);
 
-    canvas.getByRole('button', { name: 'Copy for yarn' }).click();
+    option('yarn').click();
     await waitFor(() => expect(lastWrite()).toBe(YARN_CREATE.value));
 
     touch('pointerdown', canvasElement.querySelector('pre') as Element);
@@ -695,11 +880,16 @@ export const CopyOptionsWithActions: Story = {
   ),
 };
 
-/** Four copy options and the package-manager tabs in a narrow block: the open options cover the tabs. */
-export const CopyOptionsWithTabsNarrow: Story = {
-  args: { ...CopyOptionsWithTabs.args },
+/** Four versions in a narrow block with a long filename: the open options cover the filename. */
+export const CopyOptionsNarrow: Story = {
+  args: {
+    language: 'bash',
+    filename: 'scripts/create-a-new-shop.sh',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
   render: (args) => (
-    <div className="w-[420px]">
+    <div className="w-[320px]">
       <CodeBlock {...args} />
     </div>
   ),

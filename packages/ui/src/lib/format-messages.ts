@@ -21,7 +21,7 @@ const defaultMessages = {
   codeBlock: {
     copyCode: 'Copy code',
     copied: 'Copied!',
-    /** Header of a shell block with no filename and no package-manager tabs. */
+    /** Header of a package-manager block with no filename. */
     terminal: 'Terminal',
     /** Header of a block with no filename and no language. */
     code: 'Code',

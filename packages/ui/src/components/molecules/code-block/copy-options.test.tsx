@@ -39,18 +39,55 @@ describe('CodeBlock copy options', () => {
     expect(render([PNPM])).toBe(plain);
   });
 
-  test('two or more options render the copy group with the other versions', () => {
+  test('package managers render the copy group with every version, the shown one marked', () => {
     const html = render([NPM, PNPM, BUN]);
     expect(html).toContain('role="group" aria-label="Copy options"');
     expect(html).toContain('aria-label="Copy for pnpm"');
     expect(html).toContain('aria-label="Copy for bun"');
-    // The shown version is the copy button itself, not an option.
-    expect(html.match(/aria-label="Copy for npm"/g)).toHaveLength(1);
-    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(2);
+    // The copy button and the marked option.
+    expect(html.match(/aria-label="Copy for npm"/g)).toHaveLength(2);
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(3);
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html).toContain('Terminal');
     // Every button carries the icon swap of `CopyButton`.
-    expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(3);
+    expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(4);
     // Closed, the options can be neither focused nor clicked.
     expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
+  });
+
+  test('the versions of packageManagerSwitcher are the same strip', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        {NPM.value}
+      </CodeBlock>,
+    );
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(4);
+    expect(html).toContain('Terminal');
+  });
+
+  test('a command that is the same for every package manager has the plain copy button', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        npm install
+      </CodeBlock>,
+    );
+    const same = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        npm init
+      </CodeBlock>,
+    );
+    expect(html).toContain('code-block-copy-options');
+    expect(same).not.toContain('code-block-copy-options');
+  });
+
+  test('options that are not package managers leave out the shown one', () => {
+    const html = render([
+      { label: 'macOS', value: NPM.value },
+      { label: 'Windows', value: 'x' },
+    ]);
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-current');
+    expect(html).toContain('aria-label="Copy for macOS"');
   });
 
   test('options that all match the shown code leave the plain button', () => {
@@ -130,11 +167,6 @@ describe('CodeBlock copy options', () => {
 describe('CodeBlock copy option timing', () => {
   // copy-options.tsx keeps its delays as numbers so the ui source needs no
   // runtime import of the tokens package. They must match the tokens.
-  test('the options open after the tooltip-delay token', () => {
-    const delay = source.match(/const REST_DELAY = (\d+)/)?.[1];
-    expect(Number(delay)).toBe(Number.parseFloat(duration.tooltipDelay));
-  });
-
   test('the options close the fast token after the pointer leaves', () => {
     const delay = source.match(/const LEAVE_DELAY = (\d+)/)?.[1];
     expect(Number(delay)).toBe(Number.parseFloat(duration.fast));

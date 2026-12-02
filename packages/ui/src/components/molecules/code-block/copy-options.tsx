@@ -28,16 +28,10 @@ interface CodeBlockCopyOption {
 }
 
 /**
- * The `tooltip-delay` motion token, in ms: the pointer rests this long on the
- * copy button before the options open, the same beat as the first tooltip. A
- * pointer that only passes over the button opens nothing. The ui source does
- * not import the tokens package at runtime; code-block.test.tsx keeps the two
- * equal.
- */
-const REST_DELAY = 350;
-/**
  * The `fast` motion token, in ms: the pointer may leave the button and the
- * options this long (a path across a border) before they close.
+ * options this long (a path across a border) before they close. The ui source
+ * does not import the tokens package at runtime; copy-options.test.tsx keeps
+ * the two equal.
  */
 const LEAVE_DELAY = 100;
 /** A touch held this long on the copy button opens the options instead of copying. */
@@ -67,10 +61,12 @@ interface CopyOptionsTexts {
 interface CodeBlockCopyOptionsProps {
   /** The text the block shows. A click on the copy button copies it. */
   shown: string;
-  /** The label of `shown`, when an option matches it. Names the copied feedback. */
+  /** The label of `shown`, when an option matches it. Names the copy button. */
   shownLabel?: string;
-  /** The other versions, in the order they sit from the start edge. */
+  /** The versions in the strip, in the order they sit from the start edge. The one with `shownLabel` is marked. */
   options: readonly CodeBlockCopyOption[];
+  /** Called when an option is chosen, before its copy. A package-manager block switches its shown code here. */
+  onChoose?: (option: CodeBlockCopyOption) => void;
   /** Writes a text to the clipboard and reports the result. */
   onCopy: (value: string) => Promise<boolean>;
   /** True while the last copy's feedback shows. */
@@ -87,19 +83,21 @@ function clearTimer(timer: { current: ReturnType<typeof setTimeout> | null }) {
 
 /**
  * The copy button of a CodeBlock with two or more copy options. A click
- * copies what the block shows. A pointer that rests on the button, a
- * keyboard focus, or a long press opens the other options, which slide out
- * toward the start edge from under the button. The button never moves, so a
- * quick click always copies the shown text.
+ * copies what the block shows. A pointer on the button, a keyboard focus, or a
+ * long press opens the options, which slide out toward the start edge from
+ * under the button. The button never moves, so a quick click always copies the
+ * shown text.
  *
- * Each button gives the copy feedback of the identifier chips, from the same
- * parts: `CopyStateIcon`, and a tooltip that swaps "Copy for pnpm" for
- * "Copied for pnpm" in place.
+ * The copy button gives the copy feedback of the identifier chips, from the
+ * same parts: `CopyStateIcon`, and a tooltip that swaps "Copy for pnpm" for
+ * "Copied for pnpm" in place. The options show their text, so they have the
+ * icon only and no tooltip.
  */
 function CodeBlockCopyOptions({
   shown,
   shownLabel,
   options,
+  onChoose,
   onCopy,
   copied,
   texts,
@@ -113,16 +111,13 @@ function CodeBlockCopyOptions({
     if (next) setOpenedBy(next);
     setOpenerState(next);
   };
-  // What the last copy copied: `shown`, or the label of an option. A label,
-  // not an index: the list changes when the package-manager tabs change the
-  // shown code.
-  const [lastCopied, setLastCopied] = useState<{ shown: true } | { label: string } | null>(null);
+  // What the last copy wrote, and the option that did it, if one did.
+  const [lastCopied, setLastCopied] = useState<{ text: string; option?: string } | null>(null);
   const reduceMotion = useReducedMotion();
   const rtl = useDirection() === 'rtl';
   const groupRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const restTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A long press opened the options: the click that ends it does not copy.
@@ -132,7 +127,6 @@ function CodeBlockCopyOptions({
 
   useEffect(
     () => () => {
-      clearTimer(restTimer);
       clearTimer(leaveTimer);
       clearTimer(pressTimer);
     },
@@ -159,16 +153,18 @@ function CodeBlockCopyOptions({
   }, [open]);
 
   const copyShown = async () => {
-    clearTimer(restTimer);
-    if (await onCopy(shown)) setLastCopied({ shown: true });
+    if (await onCopy(shown)) setLastCopied({ text: shown });
   };
   const copyOption = async (option: CodeBlockCopyOption) => {
-    if (await onCopy(option.value)) setLastCopied({ label: option.label });
+    onChoose?.(option);
+    if (await onCopy(option.value)) setLastCopied({ text: option.value, option: option.label });
   };
 
-  const shownCopied = copied && lastCopied !== null && 'shown' in lastCopied;
-  const copiedOption =
-    copied && lastCopied !== null && 'label' in lastCopied ? lastCopied.label : null;
+  // The copy button holds the shown text, so it also shows the check after an
+  // option switched the block to its own text. The check then outlives the
+  // options when the pointer leaves them.
+  const shownCopied = copied && lastCopied?.text === shown;
+  const copiedOption = copied ? lastCopied?.option : undefined;
   const shownCopyText = shownLabel
     ? fillMessage(texts.copyFor, { option: shownLabel })
     : texts.copyCode;
@@ -177,17 +173,16 @@ function CodeBlockCopyOptions({
     : texts.copied;
   let announcement = '';
   if (shownCopied) announcement = shownCopiedText;
-  if (copiedOption !== null) announcement = fillMessage(texts.copiedFor, { option: copiedOption });
+  if (copiedOption !== undefined)
+    announcement = fillMessage(texts.copiedFor, { option: copiedOption });
 
   const onPointerEnter = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
     clearTimer(leaveTimer);
-    if (open) return;
-    restTimer.current = setTimeout(() => setOpener('pointer'), REST_DELAY);
+    if (!open) setOpener('pointer');
   };
   const onPointerLeave = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
-    clearTimer(restTimer);
     if (opener !== 'pointer') return;
     leaveTimer.current = setTimeout(() => setOpener(null), LEAVE_DELAY);
   };
@@ -262,9 +257,8 @@ function CodeBlockCopyOptions({
   const instant = openedBy === 'keyboard';
 
   return (
-    // Its own provider: the first tooltip opens on the same beat as the
-    // options, and the next ones open at once along the row.
-    <TooltipProvider delay={REST_DELAY}>
+    // Its own provider: the copy button's tooltip opens together with the options.
+    <TooltipProvider delay={0}>
       <div
         ref={groupRef}
         role="group"
@@ -333,8 +327,7 @@ function CodeBlockCopyOptions({
         >
           {options.map((option, index) => {
             const done = copiedOption === option.label;
-            const copyText = fillMessage(texts.copyFor, { option: option.label });
-            const copiedText = fillMessage(texts.copiedFor, { option: option.label });
+            const current = option.label === shownLabel;
             return (
               // Each option rides out of the button with the surface: it starts
               // a little toward the end edge, under the button. The wrapper
@@ -352,29 +345,30 @@ function CodeBlockCopyOptions({
                   instant && 'transition-none',
                 )}
               >
-                <ChipCopyTooltip
-                  chip={
-                    <Button
-                      ref={(element) => {
-                        optionRefs.current[index] = element;
-                      }}
-                      variant="ghost"
-                      size="xs"
-                      tabIndex={-1}
-                      data-slot="code-block-copy-option"
-                      aria-label={done ? copiedText : copyText}
-                      // The surface clips at its edge, so the focus ring sits inside.
-                      className="text-muted-foreground hover:text-foreground rounded-sm font-medium focus-visible:-outline-offset-2"
-                      onClick={() => void copyOption(option)}
-                    >
-                      <CopyStateIcon copied={done} className="size-3" />
-                      {option.label}
-                    </Button>
-                  }
-                  copied={done}
-                  copyLabel={copyText}
-                  copiedLabel={copiedText}
-                />
+                <Button
+                  ref={(element) => {
+                    optionRefs.current[index] = element;
+                  }}
+                  variant="ghost"
+                  size="xs"
+                  tabIndex={-1}
+                  data-slot="code-block-copy-option"
+                  aria-label={fillMessage(done ? texts.copiedFor : texts.copyFor, {
+                    option: option.label,
+                  })}
+                  aria-current={current || undefined}
+                  // The surface clips at its edge, so the focus ring sits inside.
+                  className={cn(
+                    'rounded-sm font-medium focus-visible:-outline-offset-2',
+                    current
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                  onClick={() => void copyOption(option)}
+                >
+                  <CopyStateIcon copied={done} className="size-3" />
+                  {option.label}
+                </Button>
               </span>
             );
           })}
