@@ -411,6 +411,16 @@ function copyParts(canvasElement: HTMLElement) {
   return { block, group, main };
 }
 
+/** An open tooltip shows `text` as its active label. */
+async function expectTooltipLabel(text: string) {
+  await waitFor(() => {
+    const labels = [
+      ...document.querySelectorAll('[data-slot=tooltip-content][data-open] [data-swap=in]'),
+    ].map((label) => label.textContent);
+    expect(labels).toContain(text);
+  });
+}
+
 /** The copy button is the element hit at its centre and near each edge. */
 async function expectCopyButtonOnTop(main: HTMLElement) {
   const box = main.getBoundingClientRect();
@@ -505,10 +515,13 @@ export const FourCopyOptions: Story = {
     await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied for pnpm'));
     await expect(canvas.getByRole('button', { name: 'Copied for pnpm' })).toBeVisible();
+    // The visible feedback: the tooltip stays open and swaps its label in place.
+    await expectTooltipLabel('Copied for pnpm');
 
     // The button still copies the shown command while the options are open.
     await userEvent.click(main);
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    await expectTooltipLabel('Copied for npm');
 
     await userEvent.unhover(group);
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));

@@ -43,13 +43,21 @@ describe('CodeBlock copy options', () => {
     expect(html).toContain('aria-label="Copy for pnpm"');
     expect(html).toContain('aria-label="Copy for bun"');
     // The shown version is the copy button itself, not an option.
-    expect(html).not.toContain('aria-label="Copy for npm"');
+    expect(html.match(/aria-label="Copy for npm"/g)).toHaveLength(1);
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(2);
+    // Every button carries the icon swap of `CopyButton`.
+    expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(3);
     // Closed, the options can be neither focused nor clicked.
     expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
   });
 
   test('options that all match the shown code leave the plain button', () => {
     expect(render([NPM, { label: 'npm again', value: NPM.value }])).toBe(render());
+  });
+
+  test('the copy button keeps the plain name when no option is the shown code', () => {
+    const html = render([PNPM, BUN]);
+    expect(html).toContain('aria-label="Copy code"');
   });
 
   test('the options are every option whose text the block does not show', () => {
