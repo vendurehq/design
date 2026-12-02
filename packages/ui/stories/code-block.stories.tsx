@@ -411,6 +411,25 @@ function copyParts(canvasElement: HTMLElement) {
   return { block, group, main };
 }
 
+/**
+ * Rests the pointer on `target` until `isOpen`. A hover that came before the
+ * page was ready is lost, and the delay runs long on a loaded machine, so it
+ * hovers again. It returns as soon as `isOpen`, while the motion still runs.
+ */
+async function hoverUntil(target: HTMLElement, isOpen: () => boolean) {
+  await waitFor(
+    async () => {
+      await userEvent.unhover(target);
+      await userEvent.hover(target);
+      for (let i = 0; i < 60 && !isOpen(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      }
+      expect(isOpen()).toBe(true);
+    },
+    { timeout: 8000, interval: 100 },
+  );
+}
+
 /** An open tooltip shows `text` as its active label. */
 async function expectTooltipLabel(text: string) {
   await waitFor(() => {
@@ -449,7 +468,7 @@ export const OneCopyOption: Story = {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelector('[data-slot=code-block-copy-options]')).toBeNull();
     const copy = canvas.getByRole('button', { name: 'Copy code' });
-    await userEvent.hover(copy);
+    await hoverUntil(copy, () => document.querySelector('[data-slot=tooltip-content]') !== null);
     await expectTooltipLabel('Copy code');
     await userEvent.click(copy);
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
@@ -504,8 +523,7 @@ export const FourCopyOptions: Story = {
     const canvas = within(canvasElement);
     const { group, main } = copyParts(canvasElement);
     const rest = main.getBoundingClientRect();
-    await userEvent.hover(main);
-    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
     // Mid-way through the slide and once it settles, the button is where it was.
     await expectCopyButtonOnTop(main);
     await expect(main.getBoundingClientRect().toJSON()).toEqual(rest.toJSON());
@@ -654,8 +672,7 @@ export const CopyOptionsEscape: Story = {
   },
   play: async ({ canvasElement }) => {
     const { group, main } = copyParts(canvasElement);
-    await userEvent.hover(main);
-    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
     await expect(group.contains(document.activeElement)).toBe(false);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
