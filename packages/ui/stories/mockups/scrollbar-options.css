@@ -249,3 +249,9 @@ html[data-scroll-area-bars='held'] [data-slot='scroll-area-scrollbar'] {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
+
+/* The mix gives both kinds of bar one thumb colour. ScrollArea's own thumb is
+   `border`, about 1.2:1 on every surface; `control-border` is above 3:1. */
+html[data-scrollbar-option='mix'] [data-slot='scroll-area-thumb'] {
+  background-color: var(--scrollbar-thumb);
+}

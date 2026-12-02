@@ -1,3 +1,4 @@
+import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { ScrollArea, ScrollBar } from '../../src/components/atoms/scroll-area.tsx';
 import { cn } from '../../src/lib/utils.ts';
@@ -38,7 +39,7 @@ export const OPTIONS = {
     label: 'Recommended mix',
     summary: 'Option 1 everywhere, ScrollArea in lists and the sidebar, no bar on tabs and search lists.',
     detail:
-      'One global rule covers every place nobody thought of. The other two are used only where each one fits.',
+      'One global rule covers every place nobody thought of. The ScrollArea thumb takes the same colour, so both kinds of bar look alike.',
   },
 } as const;
 
@@ -129,7 +130,9 @@ export function Scroller({
   if (mode === 'scroll-area') {
     return (
       <ScrollArea className={cn('flex flex-col', className)}>
-        {children}
+        {/* ScrollArea has no Content part today. Without it, a list that starts short
+            and grows never gets its bar or its tab stop. */}
+        <ScrollAreaPrimitive.Content>{children}</ScrollAreaPrimitive.Content>
         {axis === 'x' && <ScrollBar orientation="horizontal" />}
       </ScrollArea>
     );

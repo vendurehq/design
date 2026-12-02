@@ -288,7 +288,7 @@ export const WithoutABar: StoryObj = {
         <div className="grid gap-8 lg:grid-cols-2">
           <Example
             title="Long list"
-            text="Without a bar: no thumb to drag, and 36 rows look like 12. Keep a bar here, and on pages, wide tables and forms."
+            text="Without a bar there is no thumb to drag, and nothing says that there are 36 rows. Keep a bar here, and on pages, wide tables and forms."
           >
             <ListDemo mode="hidden" />
           </Example>
@@ -342,7 +342,7 @@ function ShiftBox({
           </div>
         </Scroller>
       </Card>
-      <p className="text-sm tabular-nums">{`Row width: ${width ?? 0}px`}</p>
+      <p className="text-sm tabular-nums">{`Row width: ${Math.round(width ?? 0)}px`}</p>
     </Example>
   );
 }
@@ -355,7 +355,7 @@ export const LayoutShift: StoryObj = {
     return (
       <Page
         title="What moves when a bar appears"
-        intro="A classic bar takes space from the content. Add rows until the list scrolls and watch the numbers on the right. With overlay bars (trackpad) nothing moves."
+        intro="A classic bar takes space from the content. Add rows until the list scrolls and watch the codes on the right and the row width. With overlay bars (trackpad) nothing moves."
       >
         <Button className="self-start" onClick={() => setCount(count === 4 ? 12 : 4)}>
           {count === 4 ? 'Add 8 rows' : 'Remove 8 rows'}
@@ -428,7 +428,7 @@ export const ForeignContent: StoryObj = {
           </Example>
           <Example
             title="The same widget, opted out"
-            text="One line on the widget resets the standard properties, and its own bar is back."
+            text="The widget resets scrollbar-width and scrollbar-color to auto, and its own bar is back."
           >
             <div
               tabIndex={0}
