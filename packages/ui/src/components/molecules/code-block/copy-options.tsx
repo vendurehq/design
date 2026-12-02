@@ -405,6 +405,8 @@ function CodeBlockCopyOptions({
                       // never moves. The icon is 12px, with 5px on each side of it.
                       'relative rounded-sm px-5.5 font-medium focus-visible:-outline-offset-2',
                       compact.option,
+                      // At 12px this draws the same line as the copy button's 1.75 at 16px.
+                      "[&_svg:not([class*='stroke-'])]:stroke-[2.333]",
                       current
                         ? 'bg-muted text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -430,13 +432,13 @@ function CodeBlockCopyOptions({
                           'motion-safe:-translate-x-1 motion-safe:rtl:translate-x-1',
                       )}
                     >
-                      {/* Half a pixel: the 1px strokes of a 12px icon then fill whole
+                      {/* Half a pixel: the strokes of a 12px icon then fill whole
                           pixels on a 1x screen. The icon then has 6px to the edge and
                           6px to the first letter, and sits on the middle of the
                           lowercase letters. */}
                       <CopyStateIcon
                         copied={done}
-                        className="translate-x-[0.5px] translate-y-[0.5px] rtl:-translate-x-[0.5px] [&_svg]:size-3"
+                        className="translate-x-[0.5px] translate-y-[0.5px] rtl:-translate-x-[0.5px]"
                       />
                     </span>
                     {option.label}

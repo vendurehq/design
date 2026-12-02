@@ -588,6 +588,12 @@ export const FourCopyOptions: Story = {
       await expectPx(nameBox(label).left - box.left, box.right - nameBox(label).right);
     }
     await expect(iconOn()).toEqual(['npm']);
+    // The small icon draws a line as thick as the copy button's.
+    const line = (button: HTMLElement) => {
+      const { width, strokeWidth } = getComputedStyle(button.querySelector('svg') as SVGElement);
+      return (Number.parseFloat(width) * Number.parseFloat(strokeWidth)) / 24;
+    };
+    await expect(line(option('npm'))).toBeCloseTo(line(main), 2);
     const namesAtRest = names();
     for (const { label } of CREATE_COMMANDS) {
       await userEvent.hover(option(label));
