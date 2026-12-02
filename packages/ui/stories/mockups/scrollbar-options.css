@@ -6,18 +6,6 @@
    out: Base UI hides its native bar, and a global rule that wins over that would
    draw a second bar next to ours. */
 
-@property --scroll-fade-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --scroll-fade-end {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 html[data-scrollbar-option] {
   --scrollbar-thumb: var(--control-border);
   --scrollbar-thumb-hover: var(--muted-foreground);
@@ -131,12 +119,19 @@ html:is(
     }
 
     &::-webkit-scrollbar-track {
-      border-inline-start: 1px solid var(--border);
       background: var(--surface);
     }
 
+    &::-webkit-scrollbar-track:vertical {
+      border-left: 1px solid var(--border);
+    }
+
+    &::-webkit-scrollbar-track:horizontal {
+      border-top: 1px solid var(--border);
+    }
+
     &::-webkit-scrollbar-thumb {
-      background-color: var(--faint-foreground);
+      background-color: color-mix(in oklab, var(--faint-foreground) 80%, transparent);
     }
   }
 }
@@ -151,83 +146,39 @@ html:is([data-scrollbar-option='today'], [data-scrollbar-option='mix'])
   }
 }
 
-/* Option 4: no bar, and the edge with more content behind it fades. The fade
-   follows the scroll position and is gone at the end. Scroll-driven animations
-   need no script; without overflow the timeline is inactive and nothing fades.
-   A browser without them keeps its bar, so there is always one sign. */
-@supports (animation-timeline: scroll()) {
-  html[data-scrollbar-option] .scroll-fade-y.scroll-fade-y,
-  html[data-scrollbar-option] .scroll-fade-x.scroll-fade-x,
-  html[data-scrollbar-option='hidden'] [data-slot='table-container'][data-slot] {
-    scrollbar-width: none;
+/* Option 4: no bar, and the edge with more content behind it fades. The fade is
+   as wide as the content hidden past that edge, up to 32px, so it is gone at the
+   end. `scrollFade` writes the two distances, as Table does for its own fade. */
+html[data-scrollbar-option] .scroll-fade-y.scroll-fade-y,
+html[data-scrollbar-option] .scroll-fade-x.scroll-fade-x,
+html[data-scrollbar-option='hidden'] [data-slot='table-container'][data-slot] {
+  scrollbar-width: none;
 
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  .scroll-fade-y,
-  .scroll-fade-x {
-    --fade-size: calc(var(--spacing) * 8);
-    /* The keys scroll an item past the fade, so it is never focused and faded. */
-    scroll-padding: var(--fade-size);
-    animation:
-      scroll-fade-start linear both,
-      scroll-fade-end linear both;
-    animation-range:
-      0 var(--fade-size),
-      calc(100% - var(--fade-size)) 100%;
-  }
-
-  .scroll-fade-y {
-    animation-timeline: scroll(self y);
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      black var(--scroll-fade-start),
-      black calc(100% - var(--scroll-fade-end)),
-      transparent
-    );
-  }
-
-  .scroll-fade-x {
-    animation-timeline: scroll(self x);
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      black var(--scroll-fade-start),
-      black calc(100% - var(--scroll-fade-end)),
-      transparent
-    );
-  }
-
-  .scroll-fade-x:dir(rtl) {
-    mask-image: linear-gradient(
-      to left,
-      transparent,
-      black var(--scroll-fade-start),
-      black calc(100% - var(--scroll-fade-end)),
-      transparent
-    );
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-@keyframes scroll-fade-start {
-  from {
-    --scroll-fade-start: 0px;
-  }
-  to {
-    --scroll-fade-start: var(--fade-size);
-  }
+.scroll-fade-y,
+.scroll-fade-x {
+  --fade-size: calc(var(--spacing) * 8);
+  --fade:
+    transparent, black min(var(--scroll-hidden-start, 0px), var(--fade-size)),
+    black calc(100% - min(var(--scroll-hidden-end, 0px), var(--fade-size))), transparent;
+  /* The keys scroll an item past the fade, so it is never focused and faded. */
+  scroll-padding: var(--fade-size);
 }
 
-@keyframes scroll-fade-end {
-  from {
-    --scroll-fade-end: var(--fade-size);
-  }
-  to {
-    --scroll-fade-end: 0px;
-  }
+.scroll-fade-y {
+  mask-image: linear-gradient(to bottom, var(--fade));
+}
+
+.scroll-fade-x {
+  mask-image: linear-gradient(to right, var(--fade));
+}
+
+.scroll-fade-x:dir(rtl) {
+  mask-image: linear-gradient(to left, var(--fade));
 }
 
 /* Option 3 in the mock: the parts that scroll themselves give the scroll to the

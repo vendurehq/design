@@ -141,10 +141,12 @@ function Overview({ option: initial }: { option: ScrollbarOption }) {
       <div className="mx-auto grid max-w-6xl gap-x-8 gap-y-12 px-6 py-8 lg:grid-cols-2">
         <div className="flex flex-col gap-3 text-sm lg:col-span-2">
           <p className="text-muted-foreground max-w-3xl">
-            {nativeWidth === 0
-              ? 'This screen uses overlay bars, which show only while you scroll. So the preview draws a copy of the bars a mouse user sees. To see the real ones, set System Settings > Appearance > Show scroll bars to Always, then pick Real bars.'
-              : `This screen shows classic bars (${nativeWidth ?? 15}px wide), so you see the real ones. With a trackpad, macOS hides them until you scroll, except in option 2.`}
-          </p>
+            {bars === 'copy'
+                ? 'You see a copy of the bars Chrome on macOS draws for a mouse user. With a trackpad, macOS hides the real ones until you scroll. To see the real ones, set System Settings > Appearance > Show scroll bars to Always, then pick Real bars.'
+                : nativeWidth === 0
+                  ? 'You see the real bars, and this screen hides them until you scroll. Option 2 is the exception: its bar always shows.'
+                  : `You see the real bars, ${nativeWidth ?? 15}px wide on this screen. With a trackpad, macOS hides them until you scroll, except in option 2.`}
+            </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <ToggleGroup
               variant="outline"

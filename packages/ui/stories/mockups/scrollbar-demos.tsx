@@ -86,7 +86,7 @@ import {
   AppShellPage,
 } from '../../src/components/molecules/app-shell.tsx';
 import { CodeBlock } from '../../src/components/molecules/code-block.tsx';
-import { type Mode, Scroller } from './scrollbar-options.tsx';
+import { type Mode, Scroller, scrollFade } from './scrollbar-options.tsx';
 
 const PRODUCTS = [
   'Stoneware Mug',
@@ -172,7 +172,7 @@ export function ShellDemo({ page, sidebar }: { page: Mode; sidebar: Mode }) {
               </Scroller>
             </SidebarContent>
           ) : (
-            <SidebarContent className={sidebar === 'hidden' ? 'scroll-fade-y' : undefined}>
+            <SidebarContent ref={sidebar === 'hidden' ? scrollFade : undefined} className={sidebar === 'hidden' ? 'scroll-fade-y' : undefined}>
               <Nav />
             </SidebarContent>
           )}
@@ -189,7 +189,7 @@ export function ShellDemo({ page, sidebar }: { page: Mode; sidebar: Mode }) {
             </Scroller>
           </AppShellMain>
         ) : (
-          <AppShellMain className={page === 'hidden' ? 'scroll-fade-y' : undefined}>
+          <AppShellMain ref={page === 'hidden' ? scrollFade : undefined} className={page === 'hidden' ? 'scroll-fade-y' : undefined}>
             {content}
           </AppShellMain>
         )}
@@ -375,6 +375,7 @@ export function ComboboxDemo({ mode }: { mode: Mode }) {
   const inArea = mode === 'scroll-area';
   const list = (
     <ComboboxList
+      ref={mode === 'hidden' ? scrollFade : undefined}
       className={
         inArea ? 'max-h-none overflow-visible' : mode === 'hidden' ? 'scroll-fade-y' : undefined
       }
@@ -421,7 +422,7 @@ export function CommandDemo({ mode }: { mode: Mode }) {
           <CommandList className="h-auto max-h-none overflow-visible">{groups}</CommandList>
         </Scroller>
       ) : (
-        <CommandList className={mode === 'hidden' ? 'scroll-fade-y max-h-60' : 'max-h-60'}>
+        <CommandList ref={mode === 'hidden' ? scrollFade : undefined} className={mode === 'hidden' ? 'scroll-fade-y max-h-60' : 'max-h-60'}>
           {groups}
         </CommandList>
       )}
@@ -463,6 +464,7 @@ export function TabsDemo({ mode }: { mode: Mode }) {
     <TabsNav
       aria-label="Sections"
       data-demo="tabs"
+      ref={mode === 'hidden' ? scrollFade : undefined}
       className={
         inArea ? 'w-max max-w-none overflow-visible' : mode === 'hidden' ? 'scroll-fade-x' : undefined
       }

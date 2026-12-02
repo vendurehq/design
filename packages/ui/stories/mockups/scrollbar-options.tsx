@@ -112,6 +112,38 @@ export function useScrollbarOption(option: ScrollbarOption, chosenBars?: Bars, h
   return { nativeWidth, bars, applied };
 }
 
+/**
+ * The `ref` of a box with a `scroll-fade-*` class. It writes how much content is
+ * hidden past each edge. It writes to the element, so a scroll renders nothing.
+ */
+export function scrollFade(box: HTMLElement | null) {
+  if (!box) return;
+  const update = () => {
+    const sideways = box.classList.contains('scroll-fade-x');
+    const hidden = sideways
+      ? box.scrollWidth - box.clientWidth
+      : box.scrollHeight - box.clientHeight;
+    const start = Math.min(Math.abs(sideways ? box.scrollLeft : box.scrollTop), hidden);
+    box.style.setProperty('--scroll-hidden-start', `${start}px`);
+    box.style.setProperty('--scroll-hidden-end', `${hidden - start}px`);
+  };
+  const resize = new ResizeObserver(update);
+  const observe = () => {
+    resize.disconnect();
+    resize.observe(box);
+    for (const child of box.children) resize.observe(child);
+  };
+  observe();
+  const children = new MutationObserver(observe);
+  children.observe(box, { childList: true });
+  box.addEventListener('scroll', update, { passive: true });
+  return () => {
+    resize.disconnect();
+    children.disconnect();
+    box.removeEventListener('scroll', update);
+  };
+}
+
 /** A scrolling box in one of the three modes. `className` sets its size. */
 export function Scroller({
   mode,
@@ -139,6 +171,7 @@ export function Scroller({
   }
   return (
     <div
+      ref={mode === 'hidden' ? scrollFade : undefined}
       {...(label && { role: 'region', 'aria-label': label, tabIndex: 0 })}
       className={cn(
         'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid outline-none',
