@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
+import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Badge } from '../../src/components/atoms/badge.tsx';
 import { Button } from '../../src/components/atoms/button.tsx';
@@ -12,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '../../src/components/atoms/table.tsx';
+import { ToggleGroup, ToggleGroupItem } from '../../src/components/atoms/toggle-group.tsx';
 import {
   type RevealLayout,
   type RevealVariant,
@@ -79,19 +81,32 @@ const VARIABLES: Variable[] = [
   },
 ];
 
-/** The server returns a value only on request. One is slow enough to show the spinner. */
-const load = (key: string, value: string) => () =>
-  new Promise<string>((resolve) =>
-    setTimeout(() => resolve(value), key === 'STOREFRONT_TOKEN' ? 600 : 120),
+const LOADS = {
+  typical: { label: 'Typical load (400 ms)', ms: 400 },
+  fast: { label: 'Fast (50 ms)', ms: 50 },
+  slow: { label: 'Slow (1.5 s)', ms: 1500 },
+  fails: { label: 'Fails', ms: 600 },
+} as const;
+type Load = keyof typeof LOADS;
+
+/** The server returns a value only on request. Without `kind`, one row is slower than the others. */
+const load = (key: string, value: string, kind?: Load) => () =>
+  new Promise<string>((resolve, reject) =>
+    setTimeout(
+      () => (kind === 'fails' ? reject(new Error('Forbidden')) : resolve(value)),
+      kind ? LOADS[kind].ms : key === 'STOREFRONT_TOKEN' ? 600 : 120,
+    ),
   );
 
 function VariablesTable({
   variant,
   layout,
   shown,
+  loads,
 }: {
   variant: RevealVariant;
   layout: RevealLayout;
+  loads?: Load;
   /** The keys whose values are shown at first. */
   shown?: string[];
 }) {
@@ -106,7 +121,7 @@ function VariablesTable({
         variant={variant}
         layout={layout}
         name={key}
-        loadValue={load(key, value)}
+        loadValue={load(key, value, loads)}
         defaultValue={shown?.includes(key) ? value : null}
       />
     );
@@ -201,6 +216,14 @@ function VariablesTable({
 }
 
 const MOCKUPS: Record<RevealVariant, { title: string; layout: string; motion: string; long: string }> = {
+  e: {
+    title: 'E. Fade edge, opens right',
+    layout:
+      'The chip gets longer over the next cells and its far end fades out. The buttons are at the front of the chip, so they keep their place.',
+    motion:
+      'The dots blur into the text while the chip grows. While the value loads, the eye blinks.',
+    long: 'Two lines up to the actions, then an ellipsis. Copy always gives the full value.',
+  },
   a: {
     title: 'A. Fade edge',
     layout:
@@ -233,6 +256,8 @@ const MOCKUPS: Record<RevealVariant, { title: string; layout: string; motion: st
 
 function Section({ variant, layout, shown }: { variant: RevealVariant; layout?: RevealLayout; shown?: string[] }) {
   const { title, layout: place, motion, long } = MOCKUPS[variant];
+  const [chosen, setChosen] = useState<Load>('typical');
+  const loads = variant === 'e' ? chosen : undefined;
   return (
     <section className="flex flex-col gap-4">
       <header className="flex max-w-[80ch] flex-col gap-1 text-sm">
@@ -241,17 +266,36 @@ function Section({ variant, layout, shown }: { variant: RevealVariant; layout?: 
         <p className="text-foreground-secondary">Motion: {motion}</p>
         <p className="text-foreground-secondary">Long value: {long}</p>
       </header>
-      {layout !== 'narrow' ? <VariablesTable variant={variant} layout="wide" shown={shown} /> : null}
-      {layout !== 'wide' ? <VariablesTable variant={variant} layout="narrow" shown={shown} /> : null}
+      {loads ? (
+        <ToggleGroup
+          aria-label="Simulated load"
+          variant="outline"
+          value={[loads]}
+          onValueChange={(value) => {
+            const next = value[0] as Load | undefined;
+            if (next) setChosen(next);
+          }}
+        >
+          {Object.entries(LOADS).map(([key, { label }]) => (
+            <ToggleGroupItem key={key} value={key}>
+              {label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : null}
+      {layout !== 'narrow' ? <VariablesTable variant={variant} layout="wide" shown={shown} loads={loads} /> : null}
+      {layout !== 'wide' ? <VariablesTable variant={variant} layout="narrow" shown={shown} loads={loads} /> : null}
     </section>
   );
 }
 
-/** All four at the 1440 layout. Two values are already shown; click any eye. */
+const VARIANTS = ['e', 'a', 'b', 'c', 'd'] as const;
+
+/** E first, then the earlier four, at the 1440 layout. Two values are already shown; click any eye. */
 export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-14">
-      {(['a', 'b', 'c', 'd'] as const).map((variant) => (
+      {VARIANTS.map((variant) => (
         <Section key={variant} variant={variant} layout="wide" shown={['API_URL', 'DATABASE_URL']} />
       ))}
     </div>
@@ -394,18 +438,206 @@ async function checkReveal(card: HTMLElement) {
   await settled(card);
 }
 
+/** How far each box around the value can scroll, and whether a scrollbar takes space in it. */
+function scrollState(card: HTMLElement) {
+  const container = card.querySelector<HTMLElement>('[data-slot=table-container]')!;
+  return [container, card, document.documentElement].map((box) => {
+    // `scrollHeight` is rounded, and a scrollbar shows for a part of a pixel.
+    // So scroll as far as it goes and read where it stopped.
+    const { scrollTop, scrollLeft } = box;
+    box.scrollTop = 1e6;
+    box.scrollLeft = 1e6;
+    const reach = [box.scrollTop, box.scrollLeft];
+    box.scrollTop = scrollTop;
+    box.scrollLeft = scrollLeft;
+    return [
+      ...reach,
+      box.scrollWidth,
+      box.scrollHeight,
+      box.offsetWidth - box.clientWidth,
+      box.offsetHeight - box.clientHeight,
+    ];
+  });
+}
+
+/**
+ * Showing the last row and the widest values never gives the table, the card or
+ * the page something to scroll. A zoom puts the edges on parts of a pixel, which
+ * is where a halo once reached past the last row.
+ */
+async function checkNoScroll(cards: HTMLElement[]) {
+  const page = document.documentElement;
+  const keys = ['WORKER_CONCURRENCY', 'DATABASE_URL', 'JWT_PUBLIC_KEY', 'VENDURE_LICENSE_KEY'];
+  const press = () => {
+    for (const card of cards) {
+      for (const key of keys) {
+        within(card)
+          .getByRole('button', { name: new RegExp(`(Show|Hide) the value of ${key}$`) })
+          .click();
+      }
+    }
+  };
+  const open = () => cards.flatMap((card) => [...card.querySelectorAll('[data-open]')]).length;
+  const state = () => JSON.stringify(cards.map(scrollState));
+  for (const zoom of ['1', '1.1', '1.25']) {
+    page.style.zoom = zoom;
+    await frame();
+    await frame();
+    const rest = state();
+    const seen = new Set<string>();
+    let running = true;
+    const sampling = (async () => {
+      while (running) {
+        seen.add(state());
+        await frame();
+      }
+    })();
+    press();
+    await waitFor(() => expect(open()).toBe(cards.length * keys.length));
+    for (const card of cards) await settled(card);
+    press();
+    await waitFor(() =>
+      expect(cards.some((card) => card.querySelector('.reveal-layer'))).toBe(false),
+    );
+    running = false;
+    await sampling;
+    await expect([...seen]).toEqual([rest]);
+  }
+  page.style.zoom = '';
+}
+
+/** The eye of E during fast, slow, cancelled and failed loads, in the last row. */
+async function checkLoading(canvas: ReturnType<typeof within>, card: HTMLElement) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const key = 'WORKER_CONCURRENCY';
+  const eye = within(card).getByRole('button', { name: new RegExp(`(Show|Hide) the value of ${key}$`) });
+  const group = eye.closest<HTMLElement>('[data-reveal]')!;
+  const icon = eye.querySelector<SVGElement>('[data-lids]')!;
+  const choose = (name: RegExp) => userEvent.click(canvas.getByRole('button', { name }));
+  const open = (value: boolean) =>
+    waitFor(() => expect(group.hasAttribute('data-open')).toBe(value), { timeout: 3000 });
+  let blinks = 0;
+  const observer = new MutationObserver(() => {
+    if (icon.dataset.lids === 'closed') blinks++;
+  });
+  observer.observe(icon, { attributeFilter: ['data-lids'] });
+  // The text starts unseen each time the chip opens, so it can blur in.
+  const starts: number[] = [];
+  const opening = new MutationObserver(() => {
+    const text = group.querySelector('.reveal-text');
+    if (text && group.hasAttribute('data-open')) starts.push(Number(getComputedStyle(text).opacity));
+  });
+  opening.observe(group, { attributeFilter: ['data-open'] });
+  const landed = async () => {
+    await settled(card);
+    await expect(icon.dataset.lids).toBe('open');
+    await expect(getComputedStyle(icon.querySelector('.blink-lids')!).transform).toMatch(
+      /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/,
+    );
+  };
+  const hide = async () => {
+    eye.click();
+    await waitFor(() => expect(group.querySelector('.reveal-layer')).toBeNull());
+  };
+
+  await choose(/^Slow/);
+  await expectStill(card, async () => {
+    eye.click();
+    await waitFor(() => expect(eye).toHaveAttribute('aria-busy', 'true'));
+    await open(true);
+    await landed();
+  });
+  await expect(blinks).toBe(reduced ? 1 : 2);
+  await expect(icon.hasAttribute('data-struck')).toBe(true);
+  await hide();
+
+  // A second press stops the load. The value stays hidden.
+  blinks = 0;
+  eye.click();
+  await waitFor(() => expect(blinks).toBe(1));
+  eye.click();
+  await waitFor(() => expect(eye).not.toHaveAttribute('aria-busy'));
+  await landed();
+  await expect(group.hasAttribute('data-open')).toBe(false);
+
+  // The message opens in the place of the value, so nothing moves.
+  await choose(/^Fails/);
+  await expectStill(card, async () => {
+    eye.click();
+    await open(true);
+    await landed();
+  });
+  await expect(within(group).getByRole('alert')).toHaveTextContent("Couldn't load the value.");
+  await expect(icon.hasAttribute('data-struck')).toBe(false);
+
+  // The next press tries again, here with a load too fast for a blink.
+  await choose(/^Fast/);
+  blinks = 0;
+  eye.click();
+  await waitFor(() => expect(group.querySelector('code.reveal-text')).toHaveTextContent(/^8$/));
+  await open(true);
+  await landed();
+  await expect(blinks).toBe(0);
+  await hide();
+  await expect(starts).toHaveLength(3);
+  // The third is the retry: it turns the closing message around from where it is.
+  await expect(Math.max(...starts.slice(0, 2))).toBeLessThan(0.2);
+  observer.disconnect();
+  opening.disconnect();
+}
+
 const mockupStory = (variant: RevealVariant): Story => ({
   render: () => <Section variant={variant} />,
+});
+
+export const FadeEdgeOpensRight = mockupStory('e');
+export const FadeEdge = mockupStory('a');
+export const BlurHalo = mockupStory('b');
+export const RowFocus = mockupStory('c');
+export const LiftedPill = mockupStory('d');
+
+/** The checks run in stories of their own, so opening a mockup does not play them. */
+const checkStory = (variant: RevealVariant): Story => ({
+  ...mockupStory(variant),
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await document.fonts.ready;
-    await checkReveal(canvas.getByTestId(`${variant}-wide`));
-    await checkReveal(canvas.getByTestId(`${variant}-narrow`));
+    if (variant === 'e') await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
+    for (const layout of ['wide', 'narrow']) {
+      await checkReveal(canvas.getByTestId(`${variant}-${layout}`));
+    }
     canvasElement.ownerDocument.defaultView?.scrollTo(0, 0);
   },
 });
 
-export const FadeEdge: Story = mockupStory('a');
-export const BlurHalo: Story = mockupStory('b');
-export const RowFocus: Story = mockupStory('c');
-export const LiftedPill: Story = mockupStory('d');
+export const FadeEdgeOpensRightCheck = checkStory('e');
+export const FadeEdgeCheck = checkStory('a');
+export const BlurHaloCheck = checkStory('b');
+export const RowFocusCheck = checkStory('c');
+export const LiftedPillCheck = checkStory('d');
+
+export const NoScrollbarCheck: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <div className="flex flex-col gap-14">
+      {VARIANTS.map((variant) => (
+        <Section key={variant} variant={variant} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await checkNoScroll(canvas.getAllByTestId(/^[a-e]-(wide|narrow)$/));
+  },
+};
+
+export const LoadingCheck: Story = {
+  ...mockupStory('e'),
+  tags: ['!dev', '!autodocs'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await document.fonts.ready;
+    await checkLoading(canvas, canvas.getByTestId('e-wide'));
+  },
+};
