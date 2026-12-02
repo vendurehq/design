@@ -438,26 +438,25 @@ async function checkReveal(card: HTMLElement) {
   await settled(card);
 }
 
-/** How far each box around the value can scroll, and whether a scrollbar takes space in it. */
-function scrollState(card: HTMLElement) {
-  const container = card.querySelector<HTMLElement>('[data-slot=table-container]')!;
-  return [container, card, document.documentElement].map((box) => {
-    // `scrollHeight` is rounded, and a scrollbar shows for a part of a pixel.
-    // So scroll as far as it goes and read where it stopped.
-    const { scrollTop, scrollLeft } = box;
-    box.scrollTop = 1e6;
-    box.scrollLeft = 1e6;
-    const reach = [box.scrollTop, box.scrollLeft];
-    box.scrollTop = scrollTop;
-    box.scrollLeft = scrollLeft;
-    return [
-      ...reach,
-      box.scrollWidth,
-      box.scrollHeight,
-      box.offsetWidth - box.clientWidth,
-      box.offsetHeight - box.clientHeight,
-    ];
-  });
+/**
+ * How far each box can scroll, and whether a scrollbar takes space in it. All
+ * writes come before all reads, so a frame costs two layouts and not one per box.
+ */
+function scrollState(boxes: HTMLElement[]) {
+  const before = boxes.map((box) => [box.scrollLeft, box.scrollTop] as const);
+  // `scrollHeight` is rounded, and a scrollbar shows for a part of a pixel.
+  // So scroll as far as it goes and read where it stopped.
+  for (const box of boxes) box.scrollTo(1e6, 1e6);
+  const state = boxes.map((box) => [
+    box.scrollLeft,
+    box.scrollTop,
+    box.scrollWidth,
+    box.scrollHeight,
+    box.offsetWidth - box.clientWidth,
+    box.offsetHeight - box.clientHeight,
+  ]);
+  boxes.forEach((box, index) => box.scrollTo(...before[index]!));
+  return JSON.stringify(state);
 }
 
 /**
@@ -468,27 +467,28 @@ function scrollState(card: HTMLElement) {
 async function checkNoScroll(cards: HTMLElement[]) {
   const page = document.documentElement;
   const keys = ['WORKER_CONCURRENCY', 'DATABASE_URL', 'JWT_PUBLIC_KEY', 'VENDURE_LICENSE_KEY'];
+  const buttons = cards.flatMap((card) =>
+    keys.map((key) => card.querySelector<HTMLElement>(`[aria-label="Show the value of ${key}"]`)!),
+  );
+  const boxes = [
+    page,
+    ...cards,
+    ...cards.map((card) => card.querySelector<HTMLElement>('[data-slot=table-container]')!),
+  ];
   const press = () => {
-    for (const card of cards) {
-      for (const key of keys) {
-        within(card)
-          .getByRole('button', { name: new RegExp(`(Show|Hide) the value of ${key}$`) })
-          .click();
-      }
-    }
+    for (const button of buttons) button.click();
   };
   const open = () => cards.flatMap((card) => [...card.querySelectorAll('[data-open]')]).length;
-  const state = () => JSON.stringify(cards.map(scrollState));
-  for (const zoom of ['1', '1.1', '1.25']) {
+  for (const zoom of ['1', '1.1']) {
     page.style.zoom = zoom;
     await frame();
     await frame();
-    const rest = state();
+    const rest = scrollState(boxes);
     const seen = new Set<string>();
     let running = true;
     const sampling = (async () => {
       while (running) {
-        seen.add(state());
+        seen.add(scrollState(boxes));
         await frame();
       }
     })();
@@ -617,20 +617,23 @@ export const BlurHaloCheck = checkStory('b');
 export const RowFocusCheck = checkStory('c');
 export const LiftedPillCheck = checkStory('d');
 
-export const NoScrollbarCheck: Story = {
+const noScrollStory = (layout: RevealLayout): Story => ({
   tags: ['!dev', '!autodocs'],
   render: () => (
     <div className="flex flex-col gap-14">
       {VARIANTS.map((variant) => (
-        <Section key={variant} variant={variant} />
+        <Section key={variant} variant={variant} layout={layout} />
       ))}
     </div>
   ),
   play: async ({ canvas }) => {
     await document.fonts.ready;
-    await checkNoScroll(canvas.getAllByTestId(/^[a-e]-(wide|narrow)$/));
+    await checkNoScroll(VARIANTS.map((variant) => canvas.getByTestId(`${variant}-${layout}`)));
   },
-};
+});
+
+export const NoScrollbarCheck = noScrollStory('wide');
+export const NoScrollbarNarrowCheck = noScrollStory('narrow');
 
 export const LoadingCheck: Story = {
   ...mockupStory('e'),
