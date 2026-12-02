@@ -9,6 +9,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -65,6 +66,8 @@ interface CodeBlockCopyOptionsProps {
   shownLabel?: string;
   /** The versions in the strip, in the order they sit from the start edge. The one with `shownLabel` is marked. */
   options: readonly CodeBlockCopyOption[];
+  /** The block's own toolbar actions. They sit before the copy button, and the options open before them. */
+  actions?: ReactNode;
   /** Called when an option is chosen, before its copy. A package-manager block switches its shown code here. */
   onChoose?: (option: CodeBlockCopyOption) => void;
   /** Writes a text to the clipboard and reports the result. */
@@ -97,6 +100,7 @@ function CodeBlockCopyOptions({
   shown,
   shownLabel,
   options,
+  actions,
   onChoose,
   onCopy,
   copied,
@@ -177,11 +181,14 @@ function CodeBlockCopyOptions({
     announcement = fillMessage(texts.copiedFor, { option: copiedOption });
 
   const onPointerEnter = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') return;
-    clearTimer(leaveTimer);
-    if (!open) setOpener('pointer');
+    if (event.pointerType === 'mouse' && !open) setOpener('pointer');
   };
-  const onPointerLeave = (event: PointerEvent) => {
+  // The actions lie between the button and the options. They do not open the
+  // options, but the pointer crosses them without closing the options.
+  const onToolbarPointerEnter = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') clearTimer(leaveTimer);
+  };
+  const onToolbarPointerLeave = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
     if (opener !== 'pointer') return;
     leaveTimer.current = setTimeout(() => setOpener(null), LEAVE_DELAY);
@@ -249,10 +256,13 @@ function CodeBlockCopyOptions({
   };
 
   // Closed, the surface is clipped to the button's own box, at the end edge.
+  // With actions it starts beside them, so it is clipped to nothing there.
   // Open, it shows in full. Under reduced motion it never grows: it fades.
+  const hasActions = Boolean(actions);
+  const closedInset = hasActions ? '100%' : 'calc(100% - var(--copy-button))';
   const closedClip = rtl
-    ? 'inset(0px calc(100% - var(--copy-button)) 0px 0px round var(--radius-md))'
-    : 'inset(0px 0px 0px calc(100% - var(--copy-button)) round var(--radius-md))';
+    ? `inset(0px ${closedInset} 0px 0px round var(--radius-md))`
+    : `inset(0px 0px 0px ${closedInset} round var(--radius-md))`;
   const clip = open || reduceMotion ? 'inset(0px round var(--radius-md))' : closedClip;
   const instant = openedBy === 'keyboard';
 
@@ -260,122 +270,131 @@ function CodeBlockCopyOptions({
     // Its own provider: the copy button's tooltip opens together with the options.
     <TooltipProvider delay={0}>
       <div
-        ref={groupRef}
-        role="group"
-        aria-label={texts.copyOptions}
-        data-slot="code-block-copy-options"
-        data-open={open || undefined}
-        className="relative flex [--copy-button:--spacing(7)]"
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
-        onKeyDownCapture={onGroupKeyDownCapture}
-        onKeyDown={onGroupKeyDown}
-        onBlur={onGroupBlur}
+        className="relative flex items-center gap-0.5 [--copy-button:--spacing(7)]"
+        onPointerEnter={onToolbarPointerEnter}
+        onPointerLeave={onToolbarPointerLeave}
       >
-        <ChipCopyTooltip
-          chip={
-            <Button
-              ref={mainRef}
-              variant="ghost"
-              size="icon-sm"
-              aria-label={shownCopied ? shownCopiedText : shownCopyText}
-              data-slot="code-block-copy"
-              // The small icon button widens its click area to 40px. Sideways it
-              // would cover the nearest option, so it keeps to its own box there.
-              className="relative z-10 before:w-(--button-box)"
-              onFocus={onMainFocus}
-              onPointerDown={onMainPointerDown}
-              onPointerUp={endPress}
-              onPointerCancel={endPress}
-              onContextMenu={(event) => {
-                if (swallowClick.current) event.preventDefault();
-              }}
-              onClick={() => {
-                if (swallowClick.current) {
-                  swallowClick.current = false;
-                  return;
-                }
-                void copyShown();
-              }}
-            >
-              <CopyStateIcon copied={shownCopied} />
-            </Button>
-          }
-          copied={shownCopied}
-          copyLabel={shownCopyText}
-          copiedLabel={shownCopiedText}
-        />
+        {actions}
         <div
-          data-slot="code-block-copy-options-surface"
-          inert={!open}
-          style={{ clipPath: clip }}
-          className={cn(
-            'bg-popover text-popover-foreground border-border absolute end-0 top-0 flex h-7 items-center gap-0.5 rounded-md border p-px pe-(--copy-button)',
-            'opacity-0 data-open:opacity-100',
-            // Opening: the surface shows at once and grows out of the button
-            // on the strong ease-out. Closing is shorter: it slides back into
-            // the button on the in-out curve and fades only in its last
-            // stretch, so it never vanishes before it has moved. CSS
-            // transitions run back from where they are, so a reversal mid-way
-            // does not jump.
-            '[transition:clip-path_var(--transition-duration-normal)_var(--ease-in-out),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--transition-duration-fast)]',
-            'data-open:[transition:clip-path_var(--transition-duration-slow)_var(--ease-out),opacity_var(--transition-duration-fast)_var(--ease-soft)]',
-            'motion-reduce:[transition:opacity_var(--transition-duration-popup-fade)_var(--ease-soft)] motion-reduce:data-open:[transition:opacity_var(--transition-duration-popup-fade)_var(--ease-soft)]',
-            instant && 'transition-none data-open:transition-none',
-          )}
+          ref={groupRef}
+          role="group"
+          aria-label={texts.copyOptions}
+          data-slot="code-block-copy-options"
           data-open={open || undefined}
+          className="flex"
+          onPointerEnter={onPointerEnter}
+          onKeyDownCapture={onGroupKeyDownCapture}
+          onKeyDown={onGroupKeyDown}
+          onBlur={onGroupBlur}
         >
-          {options.map((option, index) => {
-            const done = copiedOption === option.label;
-            const current = option.label === shownLabel;
-            return (
-              // Each option rides out of the button with the surface: it starts
-              // a little toward the end edge, under the button. The wrapper
-              // moves, so the button keeps its own press and colour motion.
-              <span
-                key={`${option.label}-${index}`}
-                data-open={open || undefined}
-                className={cn(
-                  'flex',
-                  // Under reduced motion it only fades.
-                  !reduceMotion && 'translate-x-2 rtl:-translate-x-2 data-open:translate-x-0',
-                  'opacity-0 data-open:opacity-100',
-                  'transition-[translate,opacity] duration-fast ease-soft data-open:duration-slow data-open:ease-out',
-                  'motion-reduce:transition-opacity motion-reduce:duration-popup-fade motion-reduce:data-open:duration-popup-fade',
-                  instant && 'transition-none',
-                )}
+          <ChipCopyTooltip
+            chip={
+              <Button
+                ref={mainRef}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={shownCopied ? shownCopiedText : shownCopyText}
+                data-slot="code-block-copy"
+                // The small icon button widens its click area to 40px. Sideways it
+                // would cover the nearest option, so it keeps to its own box there.
+                className="relative z-10 before:w-(--button-box)"
+                onFocus={onMainFocus}
+                onPointerDown={onMainPointerDown}
+                onPointerUp={endPress}
+                onPointerCancel={endPress}
+                onContextMenu={(event) => {
+                  if (swallowClick.current) event.preventDefault();
+                }}
+                onClick={() => {
+                  if (swallowClick.current) {
+                    swallowClick.current = false;
+                    return;
+                  }
+                  void copyShown();
+                }}
               >
-                <Button
-                  ref={(element) => {
-                    optionRefs.current[index] = element;
-                  }}
-                  variant="ghost"
-                  size="xs"
-                  tabIndex={-1}
-                  data-slot="code-block-copy-option"
-                  aria-label={fillMessage(done ? texts.copiedFor : texts.copyFor, {
-                    option: option.label,
-                  })}
-                  aria-current={current || undefined}
-                  // The surface clips at its edge, so the focus ring sits inside.
+                <CopyStateIcon copied={shownCopied} />
+              </Button>
+            }
+            copied={shownCopied}
+            copyLabel={shownCopyText}
+            copiedLabel={shownCopiedText}
+          />
+          <div
+            data-slot="code-block-copy-options-surface"
+            inert={!open}
+            style={{ clipPath: clip }}
+            className={cn(
+              'bg-popover text-popover-foreground border-border absolute top-0 flex h-7 items-center gap-0.5 rounded-md border p-px',
+              // Without actions it holds the copy button at its end. With them
+              // it ends before the first action and covers none.
+              hasActions ? 'end-full me-0.5' : 'end-0 pe-(--copy-button)',
+              'opacity-0 data-open:opacity-100',
+              // Opening: the surface shows at once and grows out of the button
+              // on the strong ease-out. Closing is shorter: it slides back into
+              // the button on the in-out curve and fades only in its last
+              // stretch, so it never vanishes before it has moved. CSS
+              // transitions run back from where they are, so a reversal mid-way
+              // does not jump.
+              '[transition:clip-path_var(--transition-duration-normal)_var(--ease-in-out),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--transition-duration-fast)]',
+              'data-open:[transition:clip-path_var(--transition-duration-slow)_var(--ease-out),opacity_var(--transition-duration-fast)_var(--ease-soft)]',
+              'motion-reduce:[transition:opacity_var(--transition-duration-popup-fade)_var(--ease-soft)] motion-reduce:data-open:[transition:opacity_var(--transition-duration-popup-fade)_var(--ease-soft)]',
+              instant && 'transition-none data-open:transition-none',
+            )}
+            data-open={open || undefined}
+          >
+            {options.map((option, index) => {
+              const done = copiedOption === option.label;
+              const current = option.label === shownLabel;
+              return (
+                // Each option rides out of the button with the surface: it starts
+                // a little toward the end edge, under the button. The wrapper
+                // moves, so the button keeps its own press and colour motion.
+                <span
+                  key={`${option.label}-${index}`}
+                  data-open={open || undefined}
                   className={cn(
-                    'rounded-sm font-medium focus-visible:-outline-offset-2',
-                    current
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
+                    'flex',
+                    // Under reduced motion it only fades.
+                    !reduceMotion && 'translate-x-2 rtl:-translate-x-2 data-open:translate-x-0',
+                    'opacity-0 data-open:opacity-100',
+                    'transition-[translate,opacity] duration-fast ease-soft data-open:duration-slow data-open:ease-out',
+                    'motion-reduce:transition-opacity motion-reduce:duration-popup-fade motion-reduce:data-open:duration-popup-fade',
+                    instant && 'transition-none',
                   )}
-                  onClick={() => void copyOption(option)}
                 >
-                  <CopyStateIcon copied={done} className="size-3" />
-                  {option.label}
-                </Button>
-              </span>
-            );
-          })}
+                  <Button
+                    ref={(element) => {
+                      optionRefs.current[index] = element;
+                    }}
+                    variant="ghost"
+                    size="xs"
+                    tabIndex={-1}
+                    data-slot="code-block-copy-option"
+                    aria-label={fillMessage(done ? texts.copiedFor : texts.copyFor, {
+                      option: option.label,
+                    })}
+                    aria-current={current || undefined}
+                    // The surface clips at its edge, so the focus ring sits inside.
+                    className={cn(
+                      'rounded-sm font-medium focus-visible:-outline-offset-2',
+                      current
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                    onClick={() => void copyOption(option)}
+                  >
+                    <CopyStateIcon copied={done} className="size-3" />
+                    {option.label}
+                  </Button>
+                </span>
+              );
+            })}
+          </div>
+          <span role="status" className="sr-only">
+            {announcement}
+          </span>
         </div>
-        <span role="status" className="sr-only">
-          {announcement}
-        </span>
       </div>
     </TooltipProvider>
   );

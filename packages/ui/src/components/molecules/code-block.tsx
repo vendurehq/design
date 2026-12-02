@@ -522,24 +522,18 @@ export function CodeBlock({
   const offersChoice = strip.some(({ value }) => value !== displayCode);
 
   const toolbar = offersChoice ? (
-    <div className="flex items-center gap-0.5">
-      {actions}
-      <CodeBlockCopyOptions
-        shown={displayCode}
-        shownLabel={
-          shownManagerOption?.label ?? shownCopyOptionLabel(copyOptions ?? [], displayCode)
-        }
-        options={strip}
-        onChoose={
-          managerOptions
-            ? ({ label }) => setStoredPackageManager(label as PackageManager)
-            : undefined
-        }
-        onCopy={copyText}
-        copied={copied}
-        texts={texts}
-      />
-    </div>
+    <CodeBlockCopyOptions
+      shown={displayCode}
+      shownLabel={shownManagerOption?.label ?? shownCopyOptionLabel(copyOptions ?? [], displayCode)}
+      options={strip}
+      actions={actions}
+      onChoose={
+        managerOptions ? ({ label }) => setStoredPackageManager(label as PackageManager) : undefined
+      }
+      onCopy={copyText}
+      copied={copied}
+      texts={texts}
+    />
   ) : (
     <CodeBlockToolbar onCopy={handleCopy} isCopied={copied} actions={actions} texts={texts} />
   );

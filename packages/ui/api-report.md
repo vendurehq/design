@@ -3137,6 +3137,7 @@ export declare function cn(...inputs: ClassValue[]): string;
 ## Internal: `src/components/molecules/code-block/copy-options.tsx`
 
 ```ts
+import { type ReactNode } from 'react';
 interface CodeBlockCopyOption {
     label: string;
     value: string;
@@ -3154,12 +3155,13 @@ interface CodeBlockCopyOptionsProps {
     shown: string;
     shownLabel?: string;
     options: readonly CodeBlockCopyOption[];
+    actions?: ReactNode;
     onChoose?: (option: CodeBlockCopyOption) => void;
     onCopy: (value: string) => Promise<boolean>;
     copied: boolean;
     texts: CopyOptionsTexts;
 }
-declare function CodeBlockCopyOptions({ shown, shownLabel, options, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
+declare function CodeBlockCopyOptions({ shown, shownLabel, options, actions, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
 export type { CodeBlockCopyOption, CopyOptionsTexts };
 ```

@@ -736,8 +736,8 @@ const HEADER_VARIANTS: Record<string, Partial<ComponentProps<typeof CodeBlock>>>
   actions: { actions: explainAction },
   'one copy option': { copyOptions: CREATE_COMMANDS.slice(0, 1) },
   'package managers': { packageManagerSwitcher: true },
-  'copy options, open': { copyOptions: CREATE_COMMANDS },
-  'copy options, filename and actions': {
+  'copy options': { copyOptions: CREATE_COMMANDS },
+  'copy options and actions': {
     copyOptions: CREATE_COMMANDS,
     filename: 'scripts/create.sh',
     actions: explainAction,
@@ -781,13 +781,14 @@ export const HeaderHeight: Story = {
     await waitFor(() => expect(canvasElement.querySelectorAll('pre .line span').length).toBeGreaterThan(0));
     await expectOneHeight();
 
-    const openBlock = canvasElement.querySelector('[data-variant="copy options, open"]');
-    const openMain = openBlock?.querySelector('[data-slot=code-block-copy]') as HTMLElement;
-    const openGroup = openBlock?.querySelector(
-      '[data-slot=code-block-copy-options]',
-    ) as HTMLElement;
-    await hoverUntil(openMain, () => openGroup.hasAttribute('data-open'));
-    await expectOneHeight();
+    // Each strip in turn: open, it changes no height.
+    for (const block of blocks) {
+      const main = block.querySelector<HTMLElement>('[data-slot=code-block-copy]');
+      const group = block.querySelector('[data-slot=code-block-copy-options]');
+      if (!main || !group) continue;
+      await hoverUntil(main, () => group.hasAttribute('data-open'));
+      await expectOneHeight();
+    }
   },
 };
 
@@ -865,19 +866,59 @@ export const CopyOptionsEscape: Story = {
   },
 };
 
-/** Copy options next to extra toolbar actions. The options cover the actions while open. */
+/**
+ * Copy options next to extra toolbar actions. The options open before the
+ * actions and cover none of them. The pointer crosses the actions to the
+ * options without closing them.
+ */
 export const CopyOptionsWithActions: Story = {
   args: {
     language: 'bash',
     children: NPM_CREATE.value,
     copyOptions: CREATE_COMMANDS,
-    actions: <CodeBlockAction icon={<SparklesIcon className="size-4" />} label="Explain" onClick={() => {}} />,
+    actions: explainAction,
   },
+  beforeEach: firstVisit,
   render: (args) => (
     <div className="w-[420px]">
       <CodeBlock {...args} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const { group, main, option } = copyParts(canvasElement);
+    const action = canvas.getByRole('button', { name: 'Explain' });
+    const place = action.getBoundingClientRect();
+    // An action alone does not open the options.
+    await userEvent.hover(action);
+    await expect(group).not.toHaveAttribute('data-open');
+
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(action.getBoundingClientRect().toJSON()).toEqual(place.toJSON());
+
+    // Every point from the copy button to the far edge of the action is free of options.
+    const from = main.getBoundingClientRect();
+    const y = place.top + place.height / 2;
+    for (let x = from.left + from.width / 2; x > place.left; x -= 2) {
+      await expect(
+        document.elementFromPoint(x, y)?.closest('[data-slot=code-block-copy-options-surface]'),
+      ).toBeNull();
+    }
+    await expect(
+      action.contains(document.elementFromPoint(place.left + place.width / 2, y)),
+    ).toBe(true);
+
+    // The options stay open while the pointer rests on the action on its way.
+    await userEvent.hover(action);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await expect(group).toHaveAttribute('data-open');
+    await userEvent.click(option('bun'));
+    await waitFor(() => expect(lastWrite()).toBe(BUN_CREATE.value));
+
+    await userEvent.unhover(option('bun'));
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
 };
 
 /** Four versions in a narrow block with a long filename: the open options cover the filename. */
