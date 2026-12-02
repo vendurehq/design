@@ -435,8 +435,8 @@ async function expectCopyButtonOnTop(main: HTMLElement) {
 }
 
 /**
- * One copy option, or none: the copy button is the plain button. Same look,
- * same tooltip, same API.
+ * One copy option, or none: the plain copy button. A click turns its icon into
+ * a check, and its tooltip changes from "Copy code" to "Copied!" in place.
  */
 export const OneCopyOption: Story = {
   args: {
@@ -448,8 +448,16 @@ export const OneCopyOption: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelector('[data-slot=code-block-copy-options]')).toBeNull();
-    await userEvent.click(canvas.getByRole('button', { name: 'Copy code' }));
+    const copy = canvas.getByRole('button', { name: 'Copy code' });
+    await userEvent.hover(copy);
+    await expectTooltipLabel('Copy code');
+    await userEvent.click(copy);
     await waitFor(() => expect(lastWrite()).toBe(NPM_CREATE.value));
+    // The click keeps the tooltip open.
+    await expectTooltipLabel('Copied!');
+    await expect(copy).toHaveAccessibleName('Copied!');
+    await expect(copy.querySelector('[data-slot=copy-state-icon]')).toHaveAttribute('data-copied');
+    await userEvent.unhover(copy);
   },
 };
 

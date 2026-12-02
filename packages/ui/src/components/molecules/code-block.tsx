@@ -8,15 +8,7 @@ import { useCopyFeedback } from '@vendure-io/ui/components/molecules/copy-feedba
 import { useFormatSettings } from '@vendure-io/ui/components/molecules/format-provider';
 import { useCopy } from '@vendure-io/ui/hooks/use-copy';
 import { cn } from '@vendure-io/ui/lib/utils';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CodeIcon,
-  CopyIcon,
-  FileIcon,
-  TerminalIcon,
-} from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, CodeIcon, FileIcon, TerminalIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 // Relative imports: `code-block/*` is closed in the package exports, so a
@@ -42,6 +34,8 @@ import {
   type PackageManager,
   transformCommand,
 } from './code-block/transform-command.tsx';
+import { CopyStateIcon } from './copyable-text.tsx';
+import { ChipCopyTooltip } from './id-chip-chrome.tsx';
 
 /**
  * The texts of a CodeBlock. Each one falls back to `FormatProvider`'s
@@ -219,8 +213,7 @@ const lineFocusedClassNames = cn(
 const wordHighlightClassNames = cn('[&_.highlighted-word]:bg-code-highlight');
 
 /**
- * Tooltip icon-button used for code-block toolbar actions (and the built-in copy
- * button). Compose these into the `actions` slot of {@link CodeBlock}.
+ * Tooltip icon-button used for code-block toolbar actions. Compose these into the `actions` slot of {@link CodeBlock}.
  */
 function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps) {
   return (
@@ -255,12 +248,22 @@ function CodeBlockToolbar({ onCopy, isCopied, actions, texts }: CodeBlockToolbar
   return (
     <div className="flex items-center gap-0.5">
       {actions}
-      <CodeBlockAction
-        icon={
-          isCopied ? <CheckIcon className="size-4 text-success" /> : <CopyIcon className="size-4" />
+      {/* The copy feedback of every copy surface: the icon crossfades to a
+          check, and the tooltip stays open and swaps its text in place. */}
+      <ChipCopyTooltip
+        chip={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onCopy}
+            aria-label={isCopied ? texts.copied : texts.copyCode}
+          >
+            <CopyStateIcon copied={isCopied} />
+          </Button>
         }
-        label={isCopied ? texts.copied : texts.copyCode}
-        onClick={onCopy}
+        copied={isCopied}
+        copyLabel={texts.copyCode}
+        copiedLabel={texts.copied}
       />
     </div>
   );

@@ -32,6 +32,8 @@ describe('CodeBlock copy options', () => {
     const plain = render();
     expect(plain).toContain('aria-label="Copy code"');
     expect(plain).not.toContain('code-block-copy-options');
+    // It carries the icon swap of `CopyButton`.
+    expect(plain.match(/data-slot="copy-state-icon"/g)).toHaveLength(1);
     expect(render([])).toBe(plain);
     expect(render([NPM])).toBe(plain);
     expect(render([PNPM])).toBe(plain);

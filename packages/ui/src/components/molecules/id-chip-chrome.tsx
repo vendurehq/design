@@ -11,8 +11,8 @@ import { contentInsetPull } from '../../lib/content-inset.ts';
 import { cn } from '../../lib/utils.ts';
 
 // Internal: closed in `package.json` exports. The identifier-chip family
-// imports it, by a relative path. `CodeBlock`'s copy options use
-// `ChipCopyTooltip` too, so every copy surface swaps its label the same way.
+// imports it, by a relative path. `CodeBlock`'s copy button and
+// copy options use `ChipCopyTooltip` too, so every copy surface swaps its label the same way.
 
 /**
  * Shared chrome for the identifier-chip family (`IdChip`, `AnonymizedToken`,
