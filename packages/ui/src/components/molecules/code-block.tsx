@@ -65,7 +65,8 @@ interface CodeBlockLabels {
    */
   showMore?: string;
   /**
-   * Label of a copy option's button. `{option}` is replaced by the option's
+   * Name and tooltip of a copy option's button, and of the copy button when an
+   * option matches the shown code. `{option}` is replaced by the option's
    * label. @default `messages.codeBlock.copyFor`, "Copy for {option}"
    */
   copyFor?: string;

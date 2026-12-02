@@ -28,9 +28,9 @@ const defaultMessages = {
     showLess: 'Show less',
     /** `{count}` is the number of hidden lines, formatted with `FormatProvider`'s `locale`. */
     showMore: 'Show {count} more lines',
-    /** Label of a copy option's button. `{option}` is the option's label. */
+    /** Name and tooltip of a copy option's button. `{option}` is the option's label. */
     copyFor: 'Copy for {option}',
-    /** Copied feedback of a copy option, announced to screen readers. `{option}` is the option's label. */
+    /** The same name and tooltip after the copy, also announced to screen readers. `{option}` is the option's label. */
     copiedFor: 'Copied for {option}',
     /** Name of the group of the copy button and its copy options. */
     copyOptions: 'Copy options',
