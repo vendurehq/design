@@ -443,7 +443,11 @@ function copyParts(canvasElement: HTMLElement) {
     [...group.querySelectorAll('[data-slot=code-block-copy-option-icon][data-shown]')].map(
       (icon) => icon.closest('button')?.textContent,
     );
-  return { block, group, main, option, iconOn };
+  const highlightOn = () =>
+    [...group.querySelectorAll('[data-slot=code-block-copy-option-highlight][data-shown]')].map(
+      (highlight) => highlight.closest('button')?.textContent,
+    );
+  return { block, group, main, option, iconOn, highlightOn };
 }
 
 /**
@@ -542,9 +546,10 @@ export const TwoCopyOptions: Story = {
 
 /**
  * Four versions. They slide out as soon as the pointer is on the copy button,
- * and the shown one is marked. Choosing one copies it and switches the block
- * to it. One copy icon goes to the option under the pointer and turns into a
- * check there. The names, the options and the copy button keep their places.
+ * and the highlight sits behind the shown one's name. On the option under the
+ * pointer the highlight grows to hold a copy icon. Choosing one copies it,
+ * switches the block to it and turns the icon into a check. The strip, the
+ * names and the copy button keep their places.
  */
 export const FourCopyOptions: Story = {
   args: {
@@ -555,7 +560,7 @@ export const FourCopyOptions: Story = {
   beforeEach: firstVisit,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const { block, group, main, option, iconOn } = copyParts(canvasElement);
+    const { block, group, main, option, iconOn, highlightOn } = copyParts(canvasElement);
     const rest = main.getBoundingClientRect();
     const height = block.getBoundingClientRect().height;
     await hoverUntil(main, () => group.hasAttribute('data-open'));
@@ -575,31 +580,66 @@ export const FourCopyOptions: Story = {
       nearest.contains(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2)),
     ).toBe(true);
 
-    // One icon: at rest on the shown version, then on the one under the pointer.
-    // Each name has the same room on both sides, and does not move with the icon.
+    // At rest the copy button has the only copy icon. The highlight sits behind
+    // the shown version's name, with the same room on both sides.
+    const part = (label: string, slot: string) =>
+      option(label).querySelector(`[data-slot=code-block-copy-option-${slot}]`) as HTMLElement;
     const nameBox = (label: string) => {
       const range = document.createRange();
-      range.selectNodeContents(option(label).lastChild as Node);
+      range.selectNodeContents(option(label).querySelector(':scope > :not([data-slot])') as Node);
       return range.getBoundingClientRect();
     };
-    const names = () => CREATE_COMMANDS.map(({ label }) => nameBox(label).left);
-    for (const { label } of CREATE_COMMANDS) {
-      const box = option(label).getBoundingClientRect();
-      await expectPx(nameBox(label).left - box.left, box.right - nameBox(label).right);
-    }
-    await expect(iconOn()).toEqual(['npm']);
+    const growth = 14;
+    const visibleHighlight = (label: string) => {
+      const box = part(label, 'highlight').getBoundingClientRect();
+      const grown = part(label, 'highlight').hasAttribute('data-grown');
+      return { left: box.left, right: box.right - (grown ? 0 : growth) };
+    };
+    const surface = group.querySelector('[data-slot=code-block-copy-options-surface]') as Element;
+    const places = () =>
+      [surface, ...CREATE_COMMANDS.map(({ label }) => option(label))]
+        .map((element) => element.getBoundingClientRect())
+        .concat(CREATE_COMMANDS.map(({ label }) => nameBox(label)))
+        .map(({ left, width }) => [left, width]);
+    await expect(iconOn()).toEqual([]);
+    await expect(highlightOn()).toEqual(['npm']);
+    await expect(getComputedStyle(part('npm', 'highlight')).clipPath).toContain(`${growth}px`);
+    await expectPx(
+      nameBox('npm').left - visibleHighlight('npm').left,
+      visibleHighlight('npm').right - nameBox('npm').right,
+    );
+    // The names stand at even distances.
+    const gaps = CREATE_COMMANDS.slice(1).map(
+      ({ label }, i) => nameBox(label).left - nameBox(CREATE_COMMANDS[i]?.label ?? '').right,
+    );
+    for (const gap of gaps) await expectPx(gap, gaps[0] as number);
     // The small icon draws a line as thick as the copy button's.
     const line = (button: HTMLElement) => {
       const { width, strokeWidth } = getComputedStyle(button.querySelector('svg') as SVGElement);
       return (Number.parseFloat(width) * Number.parseFloat(strokeWidth)) / 24;
     };
     await expect(line(option('npm'))).toBeCloseTo(line(main), 2);
-    const namesAtRest = names();
-    for (const { label } of CREATE_COMMANDS) {
-      await userEvent.hover(option(label));
-      await expect(iconOn()).toEqual([label]);
-      await expect(names()).toEqual(namesAtRest);
-    }
+
+    // Each option under the pointer takes the highlight and the icon. Nothing
+    // else moves, and the copy button's own icon is quiet.
+    const placesAtRest = places();
+    const eachOptionShowsTheIcon = async () => {
+      for (const { label } of CREATE_COMMANDS) {
+        await userEvent.hover(option(label));
+        await waitFor(() => expect(iconOn()).toEqual([label]));
+        await expect(highlightOn()).toEqual([label]);
+        await waitFor(() => expect(getComputedStyle(part(label, 'icon')).opacity).toBe('1'));
+        await waitFor(() => expect(getComputedStyle(main).opacity).toBe('0.4'));
+        await expect(places()).toEqual(placesAtRest);
+      }
+    };
+    await eachOptionShowsTheIcon();
+    // Back on the copy button: the name only, and one copy icon.
+    await userEvent.unhover(option('bun'));
+    await userEvent.hover(main);
+    await waitFor(() => expect(iconOn()).toEqual([]));
+    await expect(highlightOn()).toEqual(['npm']);
+    await waitFor(() => expect(getComputedStyle(main).opacity).toBe('1'));
 
     // Choosing copies the version and switches the block to it. The option
     // stays where it was, and it has no tooltip: it shows its text.
@@ -617,13 +657,21 @@ export const FourCopyOptions: Story = {
     await expect(pnpm.querySelector('[data-slot=copy-state-icon]')).toHaveAttribute('data-copied');
     await expect(group.querySelectorAll('[data-copied]')).toHaveLength(1);
     await expect(main).toHaveAccessibleName('Copy for pnpm');
-    await expect(names()).toEqual(namesAtRest);
+    await expect(places()).toEqual(placesAtRest);
     await expect(pnpm.getBoundingClientRect().toJSON()).toEqual(place.toJSON());
     await waitFor(() =>
       expect(document.querySelector('[data-slot=tooltip-content][data-open]')).toBeNull(),
     );
     await waitFor(() => expect(block.querySelector('pre')).toHaveTextContent(PNPM_CREATE.value));
     await expect(block.getBoundingClientRect().height).toBe(height);
+
+    // The icon follows the pointer while "Copied" still shows, and after it.
+    await expect(group.querySelectorAll('[data-copied]')).toHaveLength(1);
+    await eachOptionShowsTheIcon();
+    await waitFor(() => expect(group.querySelector('[data-copied]')).toBeNull(), {
+      timeout: 4000,
+    });
+    await eachOptionShowsTheIcon();
 
     // The button now copies the new default.
     clipboardWrites.length = 0;
@@ -633,9 +681,45 @@ export const FourCopyOptions: Story = {
     // Now the feedback is on the button only.
     await expect(main.querySelector('[data-slot=copy-state-icon]')).toHaveAttribute('data-copied');
     await expect(group.querySelectorAll('[data-copied]')).toHaveLength(1);
+    await eachOptionShowsTheIcon();
 
     await userEvent.unhover(group);
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
+};
+
+/**
+ * The options open at once. The copy button's tooltip waits for the
+ * `tooltip-delay` token (350ms), like every first tooltip.
+ */
+export const CopyOptionsTooltipDelay: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  beforeEach: firstVisit,
+  play: async ({ canvasElement }) => {
+    const { group, main } = copyParts(canvasElement);
+    let entered = 0;
+    let optionsAt = 0;
+    let tooltipAt = 0;
+    main.addEventListener('pointerover', () => {
+      entered = performance.now();
+      optionsAt = 0;
+    });
+    const observer = new MutationObserver(() => {
+      const now = performance.now();
+      if (!optionsAt && group.hasAttribute('data-open')) optionsAt = now;
+      if (!tooltipAt && document.querySelector('[data-slot=tooltip-content]')) tooltipAt = now;
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await expectTooltipLabel('Copy for npm');
+    observer.disconnect();
+    await expect(optionsAt - entered).toBeLessThan(200);
+    await expect(tooltipAt - entered).toBeGreaterThanOrEqual(340);
+    await userEvent.unhover(main);
   },
 };
 
@@ -962,8 +1046,8 @@ export const CopyOptionsWithActions: Story = {
 };
 
 /**
- * Four versions in a narrow block with a long filename. The options take a
- * little less room, so all four fit. They cover the filename while open.
+ * Four versions in a narrow block with a long filename. All four fit. They
+ * cover the filename while open.
  */
 export const CopyOptionsNarrow: Story = {
   args: {
