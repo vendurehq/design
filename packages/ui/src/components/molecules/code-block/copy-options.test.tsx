@@ -31,7 +31,7 @@ describe('CodeBlock copy options', () => {
   test('no option and one option render the plain copy button', () => {
     const plain = render();
     expect(plain).toContain('aria-label="Copy code"');
-    expect(plain).not.toContain('code-block-copy-options');
+    expect(plain).not.toContain('data-slot="code-block-copy-options"');
     // It carries the icon swap of `CopyButton`.
     expect(plain.match(/data-slot="copy-state-icon"/g)).toHaveLength(1);
     expect(render([])).toBe(plain);
@@ -78,8 +78,8 @@ describe('CodeBlock copy options', () => {
         npm init
       </CodeBlock>,
     );
-    expect(html).toContain('code-block-copy-options');
-    expect(same).not.toContain('code-block-copy-options');
+    expect(html).toContain('data-slot="code-block-copy-options"');
+    expect(same).not.toContain('data-slot="code-block-copy-options"');
   });
 
   test('options that are not package managers leave out the shown one', () => {
