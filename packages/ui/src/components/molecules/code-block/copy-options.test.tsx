@@ -52,10 +52,10 @@ describe('CodeBlock copy options', () => {
     // Every button carries the icon swap of `CopyButton`.
     expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(4);
     // At rest no version shows an icon. The highlight is behind the shown one's name.
-    expect(html).not.toMatch(/data-slot="code-block-copy-option-icon"[^>]*data-shown/);
-    expect(html.match(/data-slot="code-block-copy-option-highlight"[^>]*data-shown/g)).toHaveLength(
-      1,
-    );
+    expect(html).not.toMatch(/data-slot="code-block-copy-option-icon"[^>]*data-shown="true"/);
+    expect(
+      html.match(/data-slot="code-block-copy-option-highlight"[^>]*data-shown="true"/g),
+    ).toHaveLength(1);
     // Closed, the options can be neither focused nor clicked.
     expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
   });
