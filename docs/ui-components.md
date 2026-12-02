@@ -419,6 +419,8 @@ Components use [lucide-react](https://lucide.dev/) for icons. It ships as a depe
 import { Search, ChevronDown, X } from "lucide-react";
 ```
 
+A Lucide icon draws at stroke 1.75 by default, the weight of the icons inside most components. The rule is in `css/theme` and `css/shadcn` of `@vendure-io/design-tokens`, so an app that loads either one gets it. To give an icon another weight, add a `stroke-*` class or a `strokeWidth` other than 2. `strokeWidth={2}` is Lucide's own default and the rule cannot tell them apart: use `className="stroke-2"` for an icon at 2.
+
 ## Usage Examples
 
 ### Button
