@@ -175,7 +175,7 @@ function Calendar({
           }
 
           return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
+            <ChevronDownIcon className={cn("size-4 stroke-2", className)} {...props} />
           )
         },
         DayButton: ({ ...props }) => (

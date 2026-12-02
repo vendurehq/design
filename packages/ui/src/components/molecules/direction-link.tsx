@@ -54,7 +54,6 @@ function ExternalArrow({ className, ...props }: React.ComponentProps<typeof Arro
   return (
     <ArrowUpRight
       aria-hidden="true"
-      strokeWidth={1.75}
       className={cn(EXTERNAL_ARROW_CLASS, className)}
       {...props}
     />
@@ -87,7 +86,7 @@ function DirectionLink({
         aria-hidden="true"
         data-slot={iconSlot}
         className={cn(
-          'size-3.75 shrink-0 opacity-45 rtl:-scale-x-100',
+          'size-3.75 shrink-0 stroke-2 opacity-45 rtl:-scale-x-100',
           '[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft),translate_var(--transition-duration-normal)_var(--ease-out)]',
           'group-hover/arrow-link:opacity-100 group-focus-visible/arrow-link:opacity-100',
           nudge[direction],

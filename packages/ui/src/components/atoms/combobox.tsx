@@ -198,7 +198,7 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4" />
+      <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 stroke-2" />
     </ComboboxPrimitive.Trigger>
   )
 }

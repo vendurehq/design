@@ -326,7 +326,6 @@ function ListRowChevron({ className, ...props }: React.ComponentProps<typeof Che
     <ChevronRight
       data-slot="list-row-chevron"
       aria-hidden="true"
-      strokeWidth={1.75}
       className={cn(ROW_CHEVRON_CLASS, className)}
       {...props}
     />

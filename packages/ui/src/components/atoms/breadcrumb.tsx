@@ -155,8 +155,7 @@ function BreadcrumbEllipsis({
       )}
       {...props}
     >
-      <MoreHorizontalIcon
-      />
+      <MoreHorizontalIcon className="stroke-2" />
       <span className="sr-only">{t.more}</span>
     </span>
   )
