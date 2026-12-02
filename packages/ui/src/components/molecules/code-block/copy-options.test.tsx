@@ -51,6 +51,8 @@ describe('CodeBlock copy options', () => {
     expect(html).toContain('Terminal');
     // Every button carries the icon swap of `CopyButton`.
     expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(4);
+    // Only the shown version's icon is visible.
+    expect(html.match(/data-shown="true"/g)).toHaveLength(1);
     // Closed, the options can be neither focused nor clicked.
     expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
   });

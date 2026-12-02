@@ -345,9 +345,13 @@ function CodeBlockHeader({ filename, language, isCommand, toolbar, texts }: Code
     // code have the same height.
     <div
       data-slot="code-block-header"
-      className="bg-muted/50 border-border box-content flex h-11 items-center justify-between gap-2 border-b px-3"
+      className="group/code-header bg-muted/50 border-border box-content flex h-11 items-center justify-between gap-2 border-b px-3"
     >
-      <div className="flex min-w-0 items-center gap-2">{getLabel()}</div>
+      {/* In a narrow block the open copy options reach the label. It fades out
+          then, so no half of a word shows beside them. */}
+      <div className="flex min-w-0 items-center gap-2 transition-opacity duration-fast ease-soft @max-[30rem]:group-has-[[data-slot=code-block-copy-options][data-open]]/code-header:opacity-0">
+        {getLabel()}
+      </div>
       <div className="shrink-0">{toolbar}</div>
     </div>
   );
@@ -562,7 +566,7 @@ export function CodeBlock({
       data-slot="code-block"
       {...props}
       className={cn(
-        'bg-card not-prose border-border relative w-full contain-inline-size overflow-hidden rounded-md border text-sm lg:text-base',
+        'bg-card not-prose border-border @container relative w-full overflow-hidden rounded-md border text-sm lg:text-base',
         className,
       )}
     >

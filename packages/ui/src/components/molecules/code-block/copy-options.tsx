@@ -51,6 +51,16 @@ function shownCopyOptionLabel(options: readonly CodeBlockCopyOption[], shown: st
   return options.find((option) => option.value === shown)?.label;
 }
 
+/**
+ * In a block too narrow for four package managers (340px, or 372px with one
+ * action), the room beside each name is 18px, not 22px. The icon stays in its
+ * middle.
+ */
+const COMPACT = {
+  alone: { option: '@max-[21.25rem]:px-4.5', icon: '@max-[21.25rem]:start-0.75' },
+  withActions: { option: '@max-[23.25rem]:px-4.5', icon: '@max-[23.25rem]:start-0.75' },
+};
+
 interface CopyOptionsTexts {
   copyCode: string;
   copied: string;
@@ -93,8 +103,10 @@ function clearTimer(timer: { current: ReturnType<typeof setTimeout> | null }) {
  *
  * The copy button gives the copy feedback of the identifier chips, from the
  * same parts: `CopyStateIcon`, and a tooltip that swaps "Copy for pnpm" for
- * "Copied for pnpm" in place. The options show their text, so they have the
- * icon only and no tooltip.
+ * "Copied for pnpm" in place. The options are text without a tooltip. One copy
+ * icon goes to the option under the pointer or the keyboard focus, and turns
+ * into a check there. A copy shows its feedback in one place: the button or the
+ * option that did it.
  */
 function CodeBlockCopyOptions({
   shown,
@@ -117,6 +129,8 @@ function CodeBlockCopyOptions({
   };
   // What the last copy wrote, and the option that did it, if one did.
   const [lastCopied, setLastCopied] = useState<{ text: string; option?: string } | null>(null);
+  const [hoveredOption, setHoveredOption] = useState<string>();
+  const [focusedOption, setFocusedOption] = useState<string>();
   const reduceMotion = useReducedMotion();
   const rtl = useDirection() === 'rtl';
   const groupRef = useRef<HTMLDivElement>(null);
@@ -164,11 +178,11 @@ function CodeBlockCopyOptions({
     if (await onCopy(option.value)) setLastCopied({ text: option.value, option: option.label });
   };
 
-  // The copy button holds the shown text, so it also shows the check after an
-  // option switched the block to its own text. The check then outlives the
-  // options when the pointer leaves them.
-  const shownCopied = copied && lastCopied?.text === shown;
+  const shownCopied = copied && lastCopied?.option === undefined && lastCopied?.text === shown;
   const copiedOption = copied ? lastCopied?.option : undefined;
+  // The option that holds the one icon. At rest it is the shown version.
+  const iconOption = copiedOption ?? hoveredOption ?? focusedOption ?? shownLabel;
+  const iconIndex = options.findIndex((option) => option.label === iconOption);
   const shownCopyText = shownLabel
     ? fillMessage(texts.copyFor, { option: shownLabel })
     : texts.copyCode;
@@ -259,6 +273,7 @@ function CodeBlockCopyOptions({
   // With actions it starts beside them, so it is clipped to nothing there.
   // Open, it shows in full. Under reduced motion it never grows: it fades.
   const hasActions = Boolean(actions);
+  const compact = hasActions ? COMPACT.withActions : COMPACT.alone;
   const closedInset = hasActions ? '100%' : 'calc(100% - var(--copy-button))';
   const closedClip = rtl
     ? `inset(0px ${closedInset} 0px 0px round var(--radius-md))`
@@ -375,16 +390,55 @@ function CodeBlockCopyOptions({
                       option: option.label,
                     })}
                     aria-current={current || undefined}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') setHoveredOption(option.label);
+                    }}
+                    onPointerLeave={() => setHoveredOption(undefined)}
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(':focus-visible'))
+                        setFocusedOption(option.label);
+                    }}
+                    onBlur={() => setFocusedOption(undefined)}
                     // The surface clips at its edge, so the focus ring sits inside.
                     className={cn(
-                      'rounded-sm font-medium focus-visible:-outline-offset-2',
+                      // 22px on both sides of the name, so it stays centred and
+                      // never moves. The icon is 12px, with 5px on each side of it.
+                      'relative rounded-sm px-5.5 font-medium focus-visible:-outline-offset-2',
+                      compact.option,
                       current
                         ? 'bg-muted text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                     onClick={() => void copyOption(option)}
                   >
-                    <CopyStateIcon copied={done} className="size-3" />
+                    {/* The icon does not cross the names. It leaves one option and
+                        arrives at the next, both a little in the direction of travel. */}
+                    <span
+                      aria-hidden
+                      data-slot="code-block-copy-option-icon"
+                      data-shown={index === iconIndex || undefined}
+                      className={cn(
+                        'text-muted-foreground pointer-events-none absolute inset-y-0 start-1.25 flex items-center',
+                        compact.icon,
+                        'opacity-0 transition-[opacity,translate] duration-moderate ease-out data-shown:opacity-100',
+                        // The arrow keys move it without motion.
+                        instant && 'transition-none',
+                        index < iconIndex &&
+                          'motion-safe:translate-x-1 motion-safe:rtl:-translate-x-1',
+                        iconIndex >= 0 &&
+                          index > iconIndex &&
+                          'motion-safe:-translate-x-1 motion-safe:rtl:translate-x-1',
+                      )}
+                    >
+                      {/* Half a pixel: the 1px strokes of a 12px icon then fill whole
+                          pixels on a 1x screen. The icon then has 6px to the edge and
+                          6px to the first letter, and sits on the middle of the
+                          lowercase letters. */}
+                      <CopyStateIcon
+                        copied={done}
+                        className="translate-x-[0.5px] translate-y-[0.5px] rtl:-translate-x-[0.5px] [&_svg]:size-3"
+                      />
+                    </span>
                     {option.label}
                   </Button>
                 </span>
