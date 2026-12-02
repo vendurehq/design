@@ -106,7 +106,6 @@ function TextLink({
               <ArrowUpRight
                 aria-hidden="true"
                 data-slot="text-link-external-icon"
-                strokeWidth={1.75}
                 className="ms-0.5 inline-block size-[0.875em] align-[-0.0625em] opacity-60 transition-opacity duration-moderate ease-soft group-hover/text-link:opacity-100 group-focus-visible/text-link:opacity-100 rtl:-scale-x-100"
               />
             </span>
