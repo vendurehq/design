@@ -15,6 +15,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -279,6 +280,24 @@ function CodeBlockToolbar({ onCopy, isCopied, actions, texts }: CodeBlockToolbar
   );
 }
 
+/** The filename of the header. When it is cut, a tooltip shows it in full. */
+function HeaderFilename({ filename }: { filename: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip
+      open={open}
+      onOpenChange={(next) => {
+        const text = ref.current;
+        setOpen(next && text !== null && text.scrollWidth > text.clientWidth);
+      }}
+    >
+      <TooltipTrigger render={<span ref={ref} className="truncate" />}>{filename}</TooltipTrigger>
+      <TooltipContent className="break-all">{filename}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 interface CodeBlockHeaderProps {
   filename?: string;
   language?: string;
@@ -298,9 +317,7 @@ function CodeBlockHeader({ filename, language, isCommand, toolbar, texts }: Code
           ) : (
             <FileIcon className="size-3.5 shrink-0" />
           )}
-          <span className="truncate" title={filename}>
-            {filename}
-          </span>
+          <HeaderFilename filename={filename} />
         </div>
       );
     }
