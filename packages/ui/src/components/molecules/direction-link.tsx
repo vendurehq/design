@@ -52,11 +52,7 @@ const EXTERNAL_ARROW_CLASS = [
  */
 function ExternalArrow({ className, ...props }: React.ComponentProps<typeof ArrowUpRight>) {
   return (
-    <ArrowUpRight
-      aria-hidden="true"
-      className={cn(EXTERNAL_ARROW_CLASS, className)}
-      {...props}
-    />
+    <ArrowUpRight aria-hidden="true" className={cn(EXTERNAL_ARROW_CLASS, className)} {...props} />
   );
 }
 
