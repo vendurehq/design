@@ -1,0 +1,251 @@
+/* Mockup CSS for the scrollbar options. Every rule needs `data-scrollbar-option`
+   on <html>, which the story sets while it is open and removes when it closes. It
+   sits on <html>, not on a wrapper, because popups render in a portal on <body>.
+
+   `[data-own-scrollbar]` opts an element out. The ScrollArea viewport is always
+   out: Base UI hides its native bar, and a global rule that wins over that would
+   draw a second bar next to ours. */
+
+@property --scroll-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+html[data-scrollbar-option] {
+  --scrollbar-thumb: var(--control-border);
+  --scrollbar-thumb-hover: var(--muted-foreground);
+}
+
+/* The design system hides the bar of the sidebar, the command list and the
+   combobox list. "Today" keeps that. Options 1 and 2 show what a bar there
+   would look like, so they undo `no-scrollbar`. */
+
+/* Option 1, the base of the recommended mix, and the bars option 4 keeps. */
+html:is(
+    [data-scrollbar-option='standard'],
+    [data-scrollbar-option='mix'],
+    [data-scrollbar-option='hidden'],
+    [data-scrollbar-option='scroll-area']
+  ),
+html:is(
+    [data-scrollbar-option='standard'],
+    [data-scrollbar-option='mix'],
+    [data-scrollbar-option='hidden'],
+    [data-scrollbar-option='scroll-area']
+  )
+  :not([data-slot='scroll-area-viewport'], [data-own-scrollbar], [data-own-scrollbar] *) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Option 2. Chromium 121 and Safari 26.2 ignore ::-webkit-scrollbar on an element
+   with a scrollbar-color or scrollbar-width of its own, or an inherited
+   scrollbar-color. So this option sets neither, except in Firefox. Firefox is
+   found with -moz-appearance: Firefox 153 and 154 answer yes to
+   `@supports selector(::-webkit-scrollbar)` and then ignore most of it. */
+@supports (-moz-appearance: none) {
+  html[data-scrollbar-option='webkit']
+    :not([data-slot='scroll-area-viewport'], [data-own-scrollbar], [data-own-scrollbar] *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+@supports not (-moz-appearance: none) {
+  html[data-scrollbar-option='webkit'],
+  html[data-scrollbar-option='webkit']
+    :not([data-slot='scroll-area-viewport'], [data-own-scrollbar], [data-own-scrollbar] *) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      display: block;
+      width: 10px;
+      height: 10px;
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* The transparent border is the inset: the thumb paints 6px of the 10px. */
+    &::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: var(--radius-full);
+      background-color: var(--scrollbar-thumb);
+      background-clip: content-box;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+  }
+}
+
+/* The copies. Where the system uses overlay bars, "Today" and option 1 show
+   nothing until you scroll. `data-scrollbar-bars="copy"` redraws the classic bar
+   of Chrome on macOS at its measured size: 15px, and 11px for `thin`. */
+@supports not (-moz-appearance: none) {
+  html[data-scrollbar-bars='copy']:is(
+      [data-scrollbar-option='today'],
+      [data-scrollbar-option='standard'],
+      [data-scrollbar-option='mix'],
+      [data-scrollbar-option='hidden'],
+      [data-scrollbar-option='scroll-area']
+    )
+    :not([data-slot='scroll-area-viewport'], [data-own-scrollbar], [data-own-scrollbar] *) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      display: block;
+      width: 11px;
+      height: 11px;
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: var(--radius-full);
+      background-color: var(--scrollbar-thumb);
+      background-clip: content-box;
+    }
+  }
+
+  html[data-scrollbar-bars='copy'][data-scrollbar-option='today']
+    :not([data-slot='scroll-area-viewport'], [data-own-scrollbar], [data-own-scrollbar] *) {
+    &::-webkit-scrollbar {
+      width: 15px;
+      height: 15px;
+    }
+
+    &::-webkit-scrollbar-track {
+      border-inline-start: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--faint-foreground);
+    }
+  }
+}
+
+/* "Today", and the mix for the lists that stay hidden: `no-scrollbar` holds. */
+html:is([data-scrollbar-option='today'], [data-scrollbar-option='mix'])
+  .no-scrollbar:not([data-slot='scroll-area-viewport'], [data-own-scrollbar]) {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Option 4: no bar, and the edge with more content behind it fades. The fade
+   follows the scroll position and is gone at the end. Scroll-driven animations
+   need no script; without overflow the timeline is inactive and nothing fades.
+   A browser without them keeps its bar, so there is always one sign. */
+@supports (animation-timeline: scroll()) {
+  html[data-scrollbar-option] .scroll-fade-y.scroll-fade-y,
+  html[data-scrollbar-option] .scroll-fade-x.scroll-fade-x,
+  html[data-scrollbar-option='hidden'] [data-slot='table-container'][data-slot] {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .scroll-fade-y,
+  .scroll-fade-x {
+    --fade-size: calc(var(--spacing) * 8);
+    /* The keys scroll an item past the fade, so it is never focused and faded. */
+    scroll-padding: var(--fade-size);
+    animation:
+      scroll-fade-start linear both,
+      scroll-fade-end linear both;
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+
+  .scroll-fade-y {
+    animation-timeline: scroll(self y);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--scroll-fade-start),
+      black calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+  }
+
+  .scroll-fade-x {
+    animation-timeline: scroll(self x);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--scroll-fade-start),
+      black calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+  }
+
+  .scroll-fade-x:dir(rtl) {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      black var(--scroll-fade-start),
+      black calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+  }
+}
+
+@keyframes scroll-fade-start {
+  from {
+    --scroll-fade-start: 0px;
+  }
+  to {
+    --scroll-fade-start: var(--fade-size);
+  }
+}
+
+@keyframes scroll-fade-end {
+  from {
+    --scroll-fade-end: var(--fade-size);
+  }
+  to {
+    --scroll-fade-end: 0px;
+  }
+}
+
+/* Option 3 in the mock: the parts that scroll themselves give the scroll to the
+   ScrollArea around them. The real change would be inside each component. */
+.scroll-in-area [data-slot='table-container'] {
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+  mask-image: none;
+}
+
+/* ScrollArea bars are invisible at rest. The preview can hold them visible. */
+html[data-scroll-area-bars='held'] [data-slot='scroll-area-scrollbar'] {
+  opacity: 1;
+}
+
+/* The counter-example in "Content we do not own": a rule on the app element. */
+.scoped-scrollbar * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
