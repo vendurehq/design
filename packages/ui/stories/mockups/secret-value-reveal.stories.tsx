@@ -79,9 +79,11 @@ const VARIABLES: Variable[] = [
   },
 ];
 
-/** The server returns a value only on request, so each one takes a moment. */
-const load = (value: string) => () =>
-  new Promise<string>((resolve) => setTimeout(() => resolve(value), 120));
+/** The server returns a value only on request. One is slow enough to show the spinner. */
+const load = (key: string, value: string) => () =>
+  new Promise<string>((resolve) =>
+    setTimeout(() => resolve(value), key === 'STOREFRONT_TOKEN' ? 600 : 120),
+  );
 
 function VariablesTable({
   variant,
@@ -104,7 +106,7 @@ function VariablesTable({
         variant={variant}
         layout={layout}
         name={key}
-        loadValue={load(value)}
+        loadValue={load(key, value)}
         defaultValue={shown?.includes(key) ? value : null}
       />
     );
@@ -225,7 +227,7 @@ const MOCKUPS: Record<RevealVariant, { title: string; layout: string; motion: st
     layout:
       'The value lifts into a floating pill over the rows below. The buttons stay outside it, after the value. Escape or a click outside closes it.',
     motion: 'The pill grows out of the dots. The dots leave upwards and the text comes in from below.',
-    long: 'Wraps up to six lines, then it scrolls.',
+    long: 'Wraps up to six lines (three in a narrow table), then it scrolls.',
   },
 };
 
@@ -353,14 +355,26 @@ async function checkReveal(card: HTMLElement) {
     const button = eye('DATABASE_URL');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     button.click();
-    for (let at = 0; at < 4; at++) await frame();
+    await expectShown('DATABASE_URL', false);
+    const closing = group('DATABASE_URL')
+      .getAnimations()
+      .find((animation) => (animation as CSSTransition).transitionProperty === '--p');
+    if (!reduced) {
+      // Hold the motion part way, so the check does not depend on the frame rate.
+      await expect(closing).toBeDefined();
+      closing!.pause();
+      closing!.currentTime = 50;
+    }
     const before = progress();
     button.click();
-    await frame();
+    // React renders the click in a microtask, before the next frame.
+    await Promise.resolve();
+    const after = progress();
+    await expect(group('DATABASE_URL').hasAttribute('data-open')).toBe(true);
     if (!reduced) {
       await expect(before).toBeGreaterThan(0);
       await expect(before).toBeLessThan(1);
-      await expect(Math.abs(progress() - before)).toBeLessThan(0.5);
+      await expect(Math.abs(after - before)).toBeLessThan(0.05);
     }
     await settled(card);
     await expectShown('DATABASE_URL', true);
