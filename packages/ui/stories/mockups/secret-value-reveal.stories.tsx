@@ -209,7 +209,7 @@ const MOCKUPS: Record<RevealVariant, { title: string; layout: string; motion: st
   b: {
     title: 'B. Blur halo',
     layout:
-      'The chip gets longer over the next cells. A soft blur around it hides the cut words. The buttons move to the front of the chip, so they keep their place.',
+      'The chip gets longer over the next cells. A soft blur around it hides the cut words. The buttons are at the front of the chip, so they keep their place.',
     motion: 'The dots blur into the text while the chip grows.',
     long: 'Two lines up to the actions, then it scrolls.',
   },
