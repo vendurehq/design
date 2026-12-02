@@ -37,7 +37,7 @@ Raw CSS custom properties only, without Tailwind or any theme config. Use this i
 
 ### `@vendure-io/design-tokens/css/shadcn`
 
-For an app that builds its own `:root` and `.dark` theme instead of importing `css/theme` (the Vendure Dashboard does this). It holds the shadcn `@custom-variant` selectors and accordion keyframes that `@vendure-io/ui` relies on, and declares the theme-independent tokens the components read in arbitrary values: the colour ramps (`--brand-500`, `--destructive-900`, …), the radius scale (`--radius-md`, …) and `--radius`. Your theme supplies the semantic colours and shadows.
+For an app that builds its own `:root` and `.dark` theme instead of importing `css/theme` (the Vendure Dashboard does this). It holds the shadcn `@custom-variant` selectors and accordion keyframes that `@vendure-io/ui` relies on, and declares the theme-independent tokens the components read in arbitrary values: the colour ramps (`--brand-500`, `--destructive-900`, …), the radius scale (`--radius-md`, …) and `--radius`. It also sets the default stroke of Lucide icons to 1.75, in the `base` layer. Your theme supplies the semantic colours and shadows.
 
 ```css
 @import "tailwindcss";

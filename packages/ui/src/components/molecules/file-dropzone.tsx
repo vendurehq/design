@@ -306,7 +306,7 @@ function FileDropzone(allProps: FileDropzoneProps) {
           'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50',
         )}
       >
-        <UploadCloudIcon className="size-7" />
+        <UploadCloudIcon className="size-7 stroke-2" />
         <span className="text-foreground text-sm font-medium">
           {validating
             ? t.checking
@@ -331,7 +331,7 @@ function FileDropzone(allProps: FileDropzoneProps) {
                 renderFile(file, () => removeFile(index))
               ) : (
                 <div className="bg-muted/60 flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2">
-                  <FileIcon className="text-muted-foreground size-4 shrink-0" />
+                  <FileIcon className="text-muted-foreground size-4 shrink-0 stroke-2" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{file.name}</p>
                     <p className="text-muted-foreground text-xs">

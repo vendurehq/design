@@ -495,7 +495,6 @@ function Checklist({
                 <CardCount className="ms-0">{finished.length}</CardCount>
                 <ChevronDown
                   aria-hidden="true"
-                  strokeWidth={1.75}
                   className={cn(
                     'text-muted-foreground ms-auto size-3.75 shrink-0 opacity-70 [transition:rotate_var(--transition-duration-slow)_var(--ease-height),opacity_var(--transition-duration-fast)_var(--ease-default)] group-hover/checklist-completed:opacity-100 motion-reduce:[transition:opacity_var(--transition-duration-fast)_var(--ease-default)]',
                     completedOpen && 'rotate-180',

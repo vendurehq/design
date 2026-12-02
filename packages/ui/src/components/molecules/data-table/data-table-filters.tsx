@@ -102,7 +102,7 @@ function DataTableAddFilter<TData>({
               className="text-muted-foreground hover:text-foreground -ms-1 flex items-center gap-1 rounded-md text-xs outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={() => setActiveId(null)}
             >
-              <ChevronLeftIcon className="size-3" />
+              <ChevronLeftIcon className="size-3 stroke-2" />
               {active.label}
             </button>
             {active.renderInput ? (

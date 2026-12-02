@@ -785,7 +785,7 @@ function SidebarIdentityButton({
       <ChevronsUpDownIcon
         data-slot="sidebar-identity-chevron"
         aria-hidden="true"
-        className="text-muted-foreground ms-auto transition-opacity duration-moderate group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-fast"
+        className="text-muted-foreground ms-auto stroke-2 transition-opacity duration-moderate group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-fast"
       />
     </SidebarMenuButton>
   )

@@ -80,7 +80,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4" />
+          <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 stroke-2" />
         }
       />
     </SelectPrimitive.Trigger>
@@ -422,8 +422,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      <ChevronUpIcon
-      />
+      <ChevronUpIcon className="stroke-2" />
     </SelectPrimitive.ScrollUpArrow>
   )
 }
@@ -441,8 +440,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      <ChevronDownIcon
-      />
+      <ChevronDownIcon className="stroke-2" />
     </SelectPrimitive.ScrollDownArrow>
   )
 }
