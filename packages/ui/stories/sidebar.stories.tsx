@@ -1004,6 +1004,14 @@ export const IconRailWithAvatarAndWrappedIcon: Story = {
     await waitFor(() => expect(opacity('account-label')).toBe('0'));
     expect(opacity('switcher-icon')).toBe('1');
     expect(opacity('account-avatar')).toBe('1');
+    const centerX = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const home = canvas.getByRole('button', { name: 'Home' });
+    const navIcon = home.querySelector('svg')!;
+    expect(centerX(canvas.getByTestId('switcher-icon'))).toBe(centerX(navIcon));
+    expect(centerX(canvas.getByTestId('account-avatar'))).toBe(centerX(navIcon));
   },
   render: () => (
     <SidebarProvider defaultOpen={false}>
