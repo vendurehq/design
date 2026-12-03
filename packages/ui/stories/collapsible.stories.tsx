@@ -28,8 +28,8 @@ function Rows() {
 
 /**
  * The panel eases its height open and shut on the height curve. A second click
- * mid-way reverses from where the panel is. Under reduced motion the height
- * snaps and only a short fade remains.
+ * mid-way reverses from where the panel is. Under reduced motion the panel
+ * fades in and closes immediately.
  */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
@@ -40,9 +40,19 @@ export const Default: Story = {
 
     await userEvent.click(trigger);
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(await canvas.findByText('WH-02 · Rotterdam')).toBeVisible();
+    await waitFor(() => expect(canvas.getByText('WH-02 · Rotterdam')).toBeVisible());
 
-    await userEvent.click(trigger);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const panel = canvasElement.querySelector('[data-slot="collapsible-content"]');
+      if (!panel) throw new Error('Expected the open panel');
+      await expect(panel.getBoundingClientRect().height).toBeGreaterThan(0);
+      // Sample the next frame before an asynchronous click helper can wait out the exit.
+      trigger.click();
+      await new Promise(requestAnimationFrame);
+      await expect(panel.getBoundingClientRect().height).toBe(0);
+    } else {
+      await userEvent.click(trigger);
+    }
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => expect(canvas.queryByText('WH-02 · Rotterdam')).toBeNull());
   },
