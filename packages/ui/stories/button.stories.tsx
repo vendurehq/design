@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { type ReactNode, useState } from 'react';
-import { Bold, Check, ChevronRight, Copy, Italic, Loader2, Mail, MoreHorizontal, Pin, Trash2, Underline } from 'lucide-react';
+import { Bold, Check, ChevronRight, Copy, ImageIcon, Italic, Loader2, Mail, MoreHorizontal, Pin, Trash2, Underline } from 'lucide-react';
 import { Button, ButtonLabelSwap } from '../src/components/atoms/button.tsx';
 import { ButtonGroup } from '../src/components/atoms/button-group.tsx';
 import {
@@ -15,6 +15,7 @@ import {
   DataTable,
   DataTableRowLink,
 } from '../src/components/molecules/data-table/data-table.tsx';
+import { ListRow, ListRowActions, ListRowContent, ListRowLink } from '../src/components/molecules/list-row.tsx';
 import { IdChip } from '../src/components/molecules/id-chip.tsx';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../src/components/atoms/tooltip.tsx';
 
@@ -642,4 +643,83 @@ export const SmallIconClickArea: Story = {
       />
     </div>
   ),
+};
+
+/** Keep the pixels around a small icon available to the link or draggable surface beside it. */
+export const VisualHitArea: Story = {
+  render: function Example() {
+    const [action, setAction] = useState('Ready');
+    const [assets, setAssets] = useState(['Front', 'Back']);
+    return (
+      <div className="flex w-80 flex-col gap-6">
+        <ListRow>
+          <ListRowContent>
+            <ListRowLink render={<a href="#collection" />} onClick={() => setAction('Opened collection')}>
+              Summer collection
+            </ListRowLink>
+          </ListRowContent>
+          <ListRowActions>
+            <Button size="icon-xs" data-hit-area="visual" variant="ghost" aria-label="Expand collection"
+              onClick={() => setAction('Expanded collection')}>
+              <ChevronRight />
+            </Button>
+          </ListRowActions>
+        </ListRow>
+        <Labelled label="Product thumbnails">
+          <div className="flex gap-4">
+            {assets.map((asset) => (
+              <div className="relative" key={asset}>
+                <div
+                  draggable
+                  onDragStart={(event) => event.dataTransfer.setData('text/plain', asset)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const source = event.dataTransfer.getData('text/plain');
+                    if (assets.includes(source) && source !== asset) {
+                      setAssets([...assets].reverse());
+                      setAction(`Moved ${source} to ${asset}'s position`);
+                    }
+                  }}
+                  aria-label={`${asset} thumbnail`}
+                  className="flex size-16 cursor-grab flex-col items-center justify-center rounded-md border bg-muted text-xs"
+                >
+                  <ImageIcon aria-hidden="true" />
+                  {asset}
+                </div>
+                <Button
+                  size="icon-sm"
+                  data-hit-area="visual"
+                  variant="secondary"
+                  aria-label={`${asset} actions`}
+                  className="absolute -end-2 -top-2"
+                  onClick={() => setAction(`Opened ${asset} actions`)}
+                >
+                  <MoreHorizontal />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Labelled>
+        <Labelled label="Standalone action">
+          <PinToggle name="collection" size="icon-xs" />
+        </Labelled>
+        <output className="text-sm text-muted-foreground">{action}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const targets = [
+      [canvas.getByRole('button', { name: 'Expand collection' }), canvas.getByRole('link')],
+      [canvas.getByRole('button', { name: 'Front actions' }), canvas.getByLabelText('Front thumbnail')],
+    ] as const;
+    for (const [button, surface] of targets) {
+      button.scrollIntoView({ block: 'nearest' });
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const hit = (x: number) => canvasElement.ownerDocument.elementFromPoint(x, top + height / 2);
+      await expect(button.contains(hit(left + width / 2))).toBe(true);
+      await expect(surface.contains(hit(left - 4))).toBe(true);
+    }
+  },
 };

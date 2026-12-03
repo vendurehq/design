@@ -64,7 +64,7 @@ import { isDevelopment } from "../../lib/env.ts"
 // ButtonGroup it keeps the height too. In an InputGroup and in the copy
 // chips it is off: the field and the chip are the click target there.
 const smallIconClickArea = [
-  "before:absolute before:size-10",
+  "before:absolute before:size-10 data-[hit-area=visual]:before:hidden",
   "[:is(a,button,input,select,textarea,[role=button])+&]:before:w-(--button-box) [&:has(+:is(a,button,input,select,textarea,[role=button]))]:before:w-(--button-box)",
   "[[data-slot=button-group][data-orientation=vertical]>&]:before:h-(--button-box)",
   "[:is([data-slot=input-group],[data-slot=chip],[data-slot=id-chip],[data-slot=anonymized-token],[data-slot=secret-value],[data-slot=copyable-text])_&]:before:hidden",
@@ -209,6 +209,8 @@ function useUndetectedLinkCheck(ref: React.Ref<HTMLButtonElement> | undefined, e
 
 /**
  * A button. Pass `render` to draw it as another element.
+ * Use `data-hit-area="visual"` on icon-xs and icon-sm where surrounding
+ * pixels belong to a row link or a drag handle.
  *
  * A Button that renders a link keeps the link role: `render={<a href="/x" />}`
  * or a router link such as `render={<Link to="/x" />}`. It gets the whole
