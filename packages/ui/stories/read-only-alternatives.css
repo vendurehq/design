@@ -1,0 +1,12 @@
+/* The group paints the field around its transparent control. */
+[data-readonly-option] :is(input, textarea)[readonly]:enabled:not([data-slot="input-group-control"]),
+[data-readonly-option] [data-slot="input-group"]:has(> [data-slot="input-group-control"][readonly]:enabled) {
+  background-color: var(--secondary);
+}
+
+[data-readonly-option="border"] :is(input, textarea)[readonly]:enabled:not([data-slot="input-group-control"]),
+[data-readonly-option="border"] [data-slot="input-group"]:has(> [data-slot="input-group-control"][readonly]:enabled) {
+  background-color: var(--field);
+  border: 1px dashed var(--muted-foreground);
+  box-shadow: none;
+}
