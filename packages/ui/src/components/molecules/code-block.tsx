@@ -429,18 +429,30 @@ interface SyntaxHighlightedContentProps {
 }
 
 function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentProps) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<
+    (SyntaxHighlightedContentProps & { html: string }) | null
+  >(null);
 
   useEffect(() => {
+    let active = true;
+    const showHighlight = (html: string) => {
+      if (active) setHighlight({ code, language, html });
+    };
+
     highlightCode(code, language)
-      .then(setHtml)
+      .then(showHighlight)
       .catch((error) => {
+        if (!active) return;
         console.error('Shiki highlighting failed:', error);
-        // Fallback to escaped plain text
-        setHtml(`<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`);
+        showHighlight(`<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`);
       });
+
+    return () => {
+      active = false;
+    };
   }, [code, language]);
 
+  const html = highlight?.code === code && highlight.language === language ? highlight.html : null;
   if (!html) {
     // Show fallback while loading
     return (
