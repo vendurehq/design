@@ -131,6 +131,32 @@ export const KeyboardSelect = keyboardStory(async () => {
   await expect(focusedDay()).toBe('2026-04-11');
 });
 
+export const SelectionKeepsDayButtonsMounted = keyboardStory(async ({ canvasElement }) => {
+  const dayButtons = Array.from(canvasElement.querySelectorAll('button[data-day]'));
+  const dayButton = (date: string) =>
+    within(canvasElement.querySelector<HTMLTableCellElement>(`td[data-day="${date}"]`)!).getByRole(
+      'button',
+    );
+  const expectSameDayButtons = () => {
+    const currentButtons = canvasElement.querySelectorAll('button[data-day]');
+    expect(currentButtons).toHaveLength(dayButtons.length);
+    expect(dayButtons.every((button, index) => button === currentButtons[index])).toBe(true);
+  };
+
+  const clickedDay = dayButton('2026-03-11');
+  await userEvent.click(clickedDay);
+  await expect(dayButton('2026-03-11')).toHaveAttribute('data-selected-single', 'true');
+  expectSameDayButtons();
+  await expect(clickedDay).toHaveFocus();
+
+  await press('{ArrowRight}', '2026-03-12');
+  const keyboardDay = dayButton('2026-03-12');
+  await userEvent.keyboard('{Enter}');
+  await expect(dayButton('2026-03-12')).toHaveAttribute('data-selected-single', 'true');
+  expectSameDayButtons();
+  await expect(keyboardDay).toHaveFocus();
+});
+
 /** The horizontal centre of the day that holds the keyboard focus. */
 const focusedX = () => {
   const box = document.activeElement!.getBoundingClientRect();
