@@ -1009,7 +1009,7 @@ export const IconRailWithAvatarAndWrappedIcon: Story = {
     for (const [mediaId, buttonId] of [
       ['switcher-icon', 'switcher'],
       ['account-avatar', 'account'],
-    ]) {
+    ] as const) {
       const media = canvas.getByTestId(mediaId).getBoundingClientRect();
       const button = canvas.getByTestId(buttonId).getBoundingClientRect();
       expect(media.left + media.width / 2).toBe(navIcon.left + navIcon.width / 2);
