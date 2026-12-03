@@ -63,6 +63,7 @@ import { isDevelopment } from "../../lib/env.ts"
 // own width (`--button-box`) and only grows up and down; in a vertical
 // ButtonGroup it keeps the height too. In an InputGroup and in the copy
 // chips it is off: the field and the chip are the click target there.
+// data-hit-area="visual" turns it off for other shared surfaces.
 const smallIconClickArea = [
   "before:absolute before:size-10 data-[hit-area=visual]:before:hidden",
   "[:is(a,button,input,select,textarea,[role=button])+&]:before:w-(--button-box) [&:has(+:is(a,button,input,select,textarea,[role=button]))]:before:w-(--button-box)",

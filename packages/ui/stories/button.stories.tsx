@@ -568,7 +568,8 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
  * button) the area keeps the button's own width, so neighbours never share a
  * point; above and below it still reaches 40px. In a vertical ButtonGroup it
  * keeps the button's height too. Inside an InputGroup and in the copy chips
- * it is off: the field and the chip are the target there.
+ * it is off: the field and the chip are the target there. Use data-hit-area="visual"
+ * on a row action or thumbnail menu when the surrounding surface takes clicks or drags.
  *
  * The test runner presses with a real mouse just inside the edge of the area
  * (7px off a 24px button, 5px off a 28px button) and expects a hit, and just
@@ -659,8 +660,13 @@ export const VisualHitArea: Story = {
             </ListRowLink>
           </ListRowContent>
           <ListRowActions>
-            <Button size="icon-xs" data-hit-area="visual" variant="ghost" aria-label="Expand collection"
-              onClick={() => setAction('Expanded collection')}>
+            <Button
+              size="icon-xs"
+              data-hit-area="visual"
+              variant="ghost"
+              aria-label="Expand collection"
+              onClick={() => setAction('Expanded collection')}
+            >
               <ChevronRight />
             </Button>
           </ListRowActions>
