@@ -674,7 +674,7 @@ const sidebarMenuButtonVariants = cva(
         default: "h-8 text-sm",
         sm: "h-7 text-xs",
         // In the rail, center the leading media in one column regardless of its width.
-        lg: "h-12 px-2 text-sm group-data-[collapsible=icon]:grid group-data-[collapsible=icon]:grid-flow-col group-data-[collapsible=icon]:grid-cols-[--spacing(6)] group-data-[collapsible=icon]:[&>:first-child]:justify-self-center",
+        lg: "h-12 px-2 text-sm group-data-[collapsible=icon]:grid group-data-[collapsible=icon]:grid-flow-col group-data-[collapsible=icon]:grid-rows-1 group-data-[collapsible=icon]:grid-cols-[--spacing(6)] group-data-[collapsible=icon]:[&>:first-child]:justify-self-center",
       },
     },
     defaultVariants: {
