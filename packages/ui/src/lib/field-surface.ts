@@ -14,6 +14,11 @@ const fieldBase =
 
 export const fieldSurface = `${fieldBase} focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-invalid:inset-ring-destructive aria-invalid:focus-visible:outline-destructive`;
 
+// Require the native attribute: :read-only also matches non-text controls.
+// InputGroup owns the fill when the control sits inside it.
+export const readOnlyField =
+  'enabled:[&[readonly]]:cursor-default enabled:[&[readonly]:not([data-slot=input-group-control])]:bg-transparent';
+
 /**
  * The field surface for a field whose focus and invalid state sit on an
  * element inside it: the ring follows `focus-within`, and the hairline turns

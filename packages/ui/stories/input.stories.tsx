@@ -1,8 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { FieldLabel } from '../src/components/atoms/field.tsx';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupTextarea,
+} from '../src/components/atoms/input-group.tsx';
 import { Input } from '../src/components/atoms/input.tsx';
+import { Textarea } from '../src/components/atoms/textarea.tsx';
 
 const meta = {
   title: 'Atoms/Forms/Input',
@@ -48,6 +57,109 @@ export const Disabled: Story = {
 
 export const WithValue: Story = {
   args: { 'aria-label': 'Email', defaultValue: 'hello@vendure.io', type: 'email' },
+};
+
+function FieldStates() {
+  const [locked, setLocked] = useState(true);
+
+  return (
+    <div className="grid gap-6 rounded-lg bg-surface p-6 sm:grid-cols-3">
+      {(['Editable', 'Read-only', 'Disabled'] as const).map((state) => {
+        const readOnly = state === 'Read-only';
+        const disabled = state === 'Disabled';
+
+        return (
+          <section key={state} aria-label={state} className="flex min-w-0 flex-col gap-3">
+            <h2 className="text-sm font-semibold">{state}</h2>
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor={`sku-${state}`}>SKU</FieldLabel>
+              <Input id={`sku-${state}`} defaultValue="TS-100" readOnly={readOnly} disabled={disabled} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor={`note-${state}`}>Note</FieldLabel>
+              <Textarea id={`note-${state}`} defaultValue="Limited edition" readOnly={readOnly} disabled={disabled} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor={`slug-${state}`}>Slug</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id={`slug-${state}`}
+                  defaultValue="linen-shirt"
+                  readOnly={readOnly && locked}
+                  disabled={disabled}
+                />
+                {readOnly && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton onClick={() => setLocked((value) => !value)}>
+                      {locked ? 'Unlock' : 'Lock'}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+            </div>
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor={`summary-${state}`}>Summary</FieldLabel>
+              <InputGroup>
+                <InputGroupTextarea
+                  id={`summary-${state}`}
+                  defaultValue="Organic linen"
+                  readOnly={readOnly}
+                  disabled={disabled}
+                />
+              </InputGroup>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+export const ReadOnly: Story = {
+  render: () => <FieldStates />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editable = within(canvas.getByRole('region', { name: 'Editable' }));
+    const readOnly = within(canvas.getByRole('region', { name: 'Read-only' }));
+    const disabled = within(canvas.getByRole('region', { name: 'Disabled' }));
+
+    for (const name of ['SKU', 'Note', 'Slug', 'Summary']) {
+      const field = readOnly.getByRole<HTMLInputElement | HTMLTextAreaElement>('textbox', { name });
+      const editableField = editable.getByRole('textbox', { name });
+      const disabledField = disabled.getByRole('textbox', { name });
+      const style = getComputedStyle(field);
+      const paintedField = field.closest('[data-slot=input-group]') ?? field;
+      const paintedEditable = editableField.closest('[data-slot=input-group]') ?? editableField;
+      const paintedDisabled = disabledField.closest('[data-slot=input-group]') ?? disabledField;
+
+      await expect(getComputedStyle(paintedField).backgroundColor).not.toBe(
+        getComputedStyle(paintedEditable).backgroundColor,
+      );
+      await expect(getComputedStyle(paintedDisabled).backgroundColor).toBe(
+        getComputedStyle(paintedEditable).backgroundColor,
+      );
+      await expect(style.color).toBe(getComputedStyle(editableField).color);
+      await expect(style.opacity).toBe('1');
+      await expect(style.cursor).toBe('default');
+      await expect(disabledField).toBeDisabled();
+
+      const value = field.value;
+      await userEvent.click(field);
+      await expect(field).toHaveFocus();
+      await userEvent.keyboard('x');
+      await expect(field).toHaveValue(value);
+      field.select();
+      await expect(field.selectionStart).toBe(0);
+      await expect(field.selectionEnd).toBe(value.length);
+    }
+
+    const group = readOnly.getByRole('textbox', { name: 'Slug' }).closest<HTMLElement>('[data-slot=input-group]')!;
+    const editableGroup = editable.getByRole('textbox', { name: 'Slug' }).closest<HTMLElement>('[data-slot=input-group]')!;
+    await userEvent.click(readOnly.getByRole('button', { name: 'Unlock' }));
+    await expect(getComputedStyle(group).backgroundColor).toBe(getComputedStyle(editableGroup).backgroundColor);
+    await userEvent.click(readOnly.getByRole('button', { name: 'Lock' }));
+    (document.activeElement as HTMLElement).blur();
+  },
 };
 
 export const File: Story = {
