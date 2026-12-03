@@ -6,6 +6,7 @@ import {
   STORAGE_EVENT,
   STORAGE_KEY,
   setStoredPackageManager,
+  subscribeToPackageManager,
 } from './code-block/package-manager-storage.ts';
 import { processCode } from './code-block/process-code.ts';
 import { transformCommand } from './code-block/transform-command.tsx';
@@ -437,5 +438,26 @@ describe('package manager storage', () => {
     );
     setStoredPackageManager('yarn');
     expect(received).toEqual(['yarn']);
+  });
+
+  test('keeps the choice and tells every block when localStorage refuses it', () => {
+    const { fakeWindow } = install();
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error('denied');
+    };
+    let changes = 0;
+    const unsubscribe = subscribeToPackageManager(() => changes++);
+    setStoredPackageManager('bun');
+    expect(changes).toBe(1);
+    expect(getStoredPackageManager()).toBe('bun');
+    // Another tab.
+    fakeWindow.dispatchEvent(new Event('storage'));
+    expect(changes).toBe(2);
+    unsubscribe();
+    localStorage.setItem = setItem;
+    setStoredPackageManager('yarn');
+    expect(changes).toBe(2);
+    expect(getStoredPackageManager()).toBe('yarn');
   });
 });

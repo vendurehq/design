@@ -557,7 +557,7 @@ export const uiGuidance = [
       },
       {
         title: 'A filename names a real file',
-        body: 'Set the filename header when the snippet is the contents of a file in the reader’s project. It takes precedence over the switcher tabs, so never combine the two.',
+        body: 'Set the filename header when the snippet is the contents of a file in the reader’s project. A command to run has no filename.',
       },
       {
         title: 'One notation intent per block',

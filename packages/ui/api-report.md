@@ -1559,6 +1559,7 @@ export { ChoiceCard, ChoiceCardBadge, ChoiceCardContent, ChoiceCardDescription, 
 
 ```ts
 import { type ComponentProps, type ReactNode } from 'react';
+import { type CodeBlockCopyOption } from './code-block/copy-options.tsx';
 import { type PackageManager } from './code-block/transform-command.tsx';
 interface CodeBlockLabels {
     copyCode?: string;
@@ -1567,6 +1568,9 @@ interface CodeBlockLabels {
     code?: string;
     showLess?: string;
     showMore?: string;
+    copyFor?: string;
+    copiedFor?: string;
+    copyOptions?: string;
 }
 type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     children?: string;
@@ -1577,6 +1581,7 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     actions?: ReactNode;
     onCopied?: () => void;
     onCopyError?: (error: Error) => void;
+    copyOptions?: readonly CodeBlockCopyOption[];
     labels?: CodeBlockLabels;
 };
 interface CodeBlockActionProps {
@@ -1586,9 +1591,9 @@ interface CodeBlockActionProps {
     disabled?: boolean;
 }
 declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps): import("react/jsx-runtime").JSX.Element;
-export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
+export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, copyOptions, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
-export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
+export type { CodeBlockProps, CodeBlockActionProps, CodeBlockCopyOption, CodeBlockLabels, PackageManager, };
 ```
 
 ## `@vendure-io/ui/components/molecules/collapsible-section`
@@ -3132,6 +3137,38 @@ import { type ClassValue } from 'clsx';
 export declare function cn(...inputs: ClassValue[]): string;
 ```
 
+## Internal: `src/components/molecules/code-block/copy-options.tsx`
+
+```ts
+import { type ReactNode } from 'react';
+interface CodeBlockCopyOption {
+    label: string;
+    value: string;
+}
+declare function hiddenCopyOptions(options: readonly CodeBlockCopyOption[], shown: string): CodeBlockCopyOption[];
+declare function shownCopyOptionLabel(options: readonly CodeBlockCopyOption[], shown: string): string | undefined;
+interface CopyOptionsTexts {
+    copyCode: string;
+    copied: string;
+    copyFor: string;
+    copiedFor: string;
+    copyOptions: string;
+}
+interface CodeBlockCopyOptionsProps {
+    shown: string;
+    shownLabel?: string;
+    options: readonly CodeBlockCopyOption[];
+    actions?: ReactNode;
+    onChoose?: (option: CodeBlockCopyOption) => void;
+    onCopy: (value: string) => Promise<boolean>;
+    copied: boolean;
+    texts: CopyOptionsTexts;
+}
+declare function CodeBlockCopyOptions({ shown, shownLabel, options, actions, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
+export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
+export type { CodeBlockCopyOption, CopyOptionsTexts };
+```
+
 ## Internal: `src/components/molecules/code-block/transform-command.tsx`
 
 ```ts
@@ -3193,6 +3230,9 @@ declare const defaultMessages: {
         code: string;
         showLess: string;
         showMore: string;
+        copyFor: string;
+        copiedFor: string;
+        copyOptions: string;
     };
     combobox: {
         loading: string;
