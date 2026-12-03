@@ -23,19 +23,46 @@ type Story = StoryObj<typeof meta>;
 
 const tags = Array.from({ length: 50 }).map((_, i) => `v1.2.0-beta.${i + 1}`);
 
+function ReleaseTags() {
+  return (
+    <div className="p-4">
+      <h4 className="mb-4 text-sm font-medium leading-none">Tags</h4>
+      {tags.map((tag) => (
+        <div key={tag} className="text-sm py-1">
+          {tag}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export const Default: Story = {
   render: () => (
     <ScrollArea className="h-72 w-48 rounded-md border">
-      <div className="p-4">
-        <h4 className="mb-4 text-sm font-medium leading-none">Tags</h4>
-        {tags.map((tag) => (
-          <div key={tag} className="text-sm py-1">
-            {tag}
-          </div>
-        ))}
-      </div>
+      <ReleaseTags />
     </ScrollArea>
   ),
+};
+
+/** Use `max-h-*` on the scroll area to let short content size itself and scroll once it reaches the limit. */
+export const MaxHeight: Story = {
+  render: () => (
+    <div className="block">
+      <ScrollArea className="max-h-72 w-48 rounded-md border">
+        <ReleaseTags />
+      </ScrollArea>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>('[data-slot="scroll-area"]');
+    const viewport = root?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (!root || !viewport) throw new Error('Scroll area viewport is missing');
+
+    await expect(viewport.clientHeight).toBe(root.clientHeight);
+    viewport.scrollTop = viewport.scrollHeight;
+    await expect(viewport.scrollTop).toBeGreaterThan(0);
+    viewport.scrollTop = 0;
+  },
 };
 
 const works = Array.from({ length: 20 }).map((_, i) => ({
