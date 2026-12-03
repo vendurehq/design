@@ -1,0 +1,14 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a dl, dt or dd element.
+or {
+  JsxOpeningElement(name=$name),
+  JsxSelfClosingElement(name=$name)
+} where {
+  $name <: r"^d[ltd]$",
+  register_diagnostic(span=$name, message="Use DescriptionList, DescriptionItem or DescriptionListItem from @vendure-io/ui/components/molecules/description-list, not a hand-built dl, dt or dd.", severity="warn")
+}

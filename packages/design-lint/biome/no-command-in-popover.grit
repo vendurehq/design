@@ -1,0 +1,16 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags the first Command or CommandList inside a PopoverContent. A Command
+// palette in a Dialog, and a Command list outside a PopoverContent, are not
+// flagged.
+`<PopoverContent $props>$body</PopoverContent>` where {
+  $body <: contains or {
+    `<Command $_>$_</Command>`,
+    `<CommandList $_>$_</CommandList>`
+  } as $command,
+  register_diagnostic(span=$command, message="Use Combobox from @vendure-io/ui/components/atoms/combobox for a search picker. Do not put a Command list in a PopoverContent.", severity="error")
+}

@@ -86,6 +86,19 @@
         "!packages/ui/src/components/atoms/calendar.tsx"
       ],
       "plugins": ["./packages/design-lint/biome/no-raw-radius.grit"]
+    },
+    {
+      "includes": [
+        "packages/ui/src/**",
+        "packages/ui/stories/**",
+        "!packages/ui/src/**/*.test.ts",
+        "!packages/ui/src/**/*.test.tsx",
+        "!packages/ui/stories/freeze-review.stories.tsx"
+      ],
+      "plugins": [
+        "./packages/design-lint/biome/no-raw-spacing.grit",
+        "./packages/design-lint/biome/no-raw-font.grit"
+      ]
     }
   ],
   "javascript": {

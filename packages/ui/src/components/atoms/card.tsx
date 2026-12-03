@@ -103,6 +103,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
+        // biome-ignore lint/plugin/no-raw-font: the card title tracking has no tracking token
         "font-heading text-sm font-semibold tracking-[-0.005em] text-foreground-secondary has-data-[slot=card-count]:flex has-data-[slot=card-count]:items-baseline has-data-[slot=card-count]:gap-2.5 @max-xs/card-header:col-span-full",
         className
       )}

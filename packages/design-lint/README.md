@@ -1,11 +1,25 @@
 # @vendure-io/design-lint
 
-Mechanical lint rules for consumers of the Vendure design system. The package ships equivalent ESLint and Biome rules that reject raw colors, and font sizes, radii and shadows outside the design-system scales, in component code:
+Mechanical lint rules for consumers of the Vendure design system. The package ships equivalent ESLint and Biome rules that reject raw colors, and font sizes, radii, shadows, spacing and type values outside the design-system scales, in component code:
 
 - `no-raw-colors`: semantic color slots only.
 - `no-raw-font-sizes`: font sizes from the type scale only.
 - `no-raw-radius`: corner radii from the radius scale only.
 - `no-raw-shadow`: the named shadows only.
+- `no-raw-spacing`: padding, margin and gap from the spacing scale or a variable.
+- `no-raw-font`: font family, weight, line height and letter spacing from the type tokens or a variable.
+
+It also ships rules that reject a design-system part built by hand:
+
+- `no-hand-built-description-list`: `DescriptionList`, not `dl`, `dt` and `dd`.
+- `no-hand-drawn-timeline-marker`: `TimelineMarker` or `StatusBadge`, not a small round tone element. A warning.
+- `no-hand-drawn-spinner-or-kbd`: `Spinner` and `Kbd`, not `animate-spin` and a raw `kbd`.
+- `no-hand-rounded-avatar`: the `Avatar` shape, not a `rounded-*` class.
+- `no-command-in-popover`: `Combobox`, not a `Command` list in a `PopoverContent`.
+- `no-native-title`: `Tooltip`, not a native `title`.
+- `no-dialog-width-class`: the `size` prop of a dialog or sheet, not a width class.
+
+The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, which it turns on as a warning. The rules take no options: keep file ignore lists in your own configuration.
 
 ## ESLint
 
@@ -30,10 +44,21 @@ Add the GritQL plugins to `biome.json`:
     "./node_modules/@vendure-io/design-lint/biome/no-raw-colors.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-raw-font-sizes.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-raw-radius.grit",
-    "./node_modules/@vendure-io/design-lint/biome/no-raw-shadow.grit"
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-shadow.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-spacing.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-raw-font.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-hand-built-description-list.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-hand-drawn-timeline-marker-warn.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-hand-drawn-spinner-or-kbd.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-hand-rounded-avatar.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-command-in-popover.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-title.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-dialog-width-class.grit"
   ]
 }
 ```
+
+Take `no-hand-drawn-timeline-marker` in its warning variant: it is a heuristic with the odd false positive.
 
 The default plugin reports violations as errors. For gradual adoption, use the warning-level variant instead:
 
@@ -48,7 +73,7 @@ The default plugin reports violations as errors. For gradual adoption, use the w
 }
 ```
 
-Biome does not expose per-plugin diagnostic severity in configuration, so choose the error or warning plugin explicitly. The variants enforce the same rule.
+Every rule has both variants. Biome does not expose per-plugin diagnostic severity in configuration, so choose the error or warning plugin explicitly. The variants enforce the same rule.
 
 The string form works with Biome 2.0 and later. Biome 2.5+ consumers may use the object form with `path` and `includes` to exclude JavaScript or TypeScript theme-definition files while keeping other lint rules active there.
 
@@ -82,3 +107,39 @@ The rule enforces the radius scale in `@vendure-io/design-tokens`: `rounded-none
 ### no-raw-shadow
 
 The rule enforces the shadow tokens in `@vendure-io/design-tokens`: `shadow-overlay`, `shadow-control`, `shadow-scrolled` and `shadow-none`. The theme resets Tailwind's own shadow steps, so `shadow-2xs` to `shadow-2xl` and `shadow-inner` compile to nothing; the rule rejects them. It also rejects an arbitrary shadow (`shadow-[0_1px_2px_…]`, `shadow-[inset_…]`, `shadow-[var(--x)]`, `shadow-(--x)`) and an inline `boxShadow` key in an object literal. Shadow colours are left to `no-raw-colors`: `shadow-foreground/10`, `shadow-[#fff]` and `shadow-(color:--x)` are not checked here. An arbitrary shadow with a raw colour, such as `shadow-[0_1px_rgba(0,0,0,0.1)]`, breaks both rules. `inset-shadow-*`, `drop-shadow-*`, `text-shadow-*` and `ring-*` keep Tailwind's theme and are allowed. A bare `shadow` compiles to nothing, but the rule does not check it: the bare word is common in prose.
+
+### no-raw-spacing
+
+The rule rejects a padding, margin, gap or space utility with a raw arbitrary value, on any side (the logical `ps-`, `me-`, `pbs-` and `mbe-` included), negative or not, with any variant: `p-[13px]`, `-mx-[7px]`, `gap-[0.3rem]`, `space-y-[5px]`, `ms-[-0.275rem]`, `p-[length:13px]`, and a size function with no variable in it, `pe-[calc(4px+1px)]`. A value built from a variable or a token is allowed: `p-(--card-px)`, `gap-[var(--x)]`, `ps-[calc(var(--spacing)*2)]`, `gap-[--spacing(2)]`, and so is a keyword such as `gap-[inherit]`. In an object literal it rejects a literal `padding*`, `margin*`, `gap`, `rowGap` or `columnGap` value: a number, a string or a template without an expression. A zero (`0`, `-0`, `'0px'`, `'0rem'`, `'0em'`, `'0%'`), a keyword (`auto`, `inherit`, `initial`, `unset`, `revert`, `revert-layer`, `normal`), a computed value (an identifier, a call, a template with an expression) and a string that holds a variable (`'var(--card-gap)'`) are allowed. An arbitrary zero class such as `p-[0px]` is still rejected, as `no-raw-radius` rejects `rounded-[0px]`: use `p-0`. Sizes (`w-[…]`, `h-[…]`, `size-[…]`, `min-*`, `max-*`), insets, translations and grid templates are not checked. It checks the same strings and JSX attributes as `no-raw-colors`.
+
+### no-raw-font
+
+The rule rejects an arbitrary font family or weight, `font-[450]`, `font-['Inter']`, `font-[Inter_Variable]`, `font-[family-name:Inter]`, unless the value is a variable (`font-[var(--x)]`, `font-[family-name:var(--x)]`, `font-(--x)`) or a keyword (`font-[inherit]`). It rejects a raw arbitrary line height or letter spacing, `leading-[1.1]`, `leading-[17px]`, `tracking-[0.01em]`, under the same terms as `no-raw-spacing`. In an object literal it rejects a literal `fontFamily`, `fontWeight`, `lineHeight` or `letterSpacing` value, under the same terms as `no-raw-spacing`. `fontWeight: 'bold'`, `'bolder'` and `'lighter'` are rejected: `bold` is a weight like `700` (use `font-bold`), and `bolder` and `lighter` are relative weights off the scale. Font sizes belong to `no-raw-font-sizes`. A line height set with a font-size modifier (`text-sm/[17px]`) is not checked: the same syntax sets a colour opacity.
+
+### no-hand-built-description-list
+
+The rule rejects a `dl`, `dt` or `dd` element. Use `DescriptionList`, `DescriptionItem` or `DescriptionListItem` from `@vendure-io/ui/components/molecules/description-list`.
+
+### no-hand-drawn-timeline-marker
+
+The rule warns on a `className` that holds `rounded-full`, a `size-` or `h-` from 2 to 7, and a `bg-` or `border-` class in a tone (`success`, `warning`, `destructive`, `info`), in one string or across the strings of a `cn()` call. Use `TimelineMarker` from `@vendure-io/ui/components/molecules/timeline` or `StatusBadge` from `@vendure-io/ui/components/molecules/status-badge`, with a state-dictionary tone. It is a heuristic with known false positives, such as a small round tone dot that is not a status, so the recommended config runs it as a warning and Biome consumers should take the `-warn` plugin.
+
+### no-hand-drawn-spinner-or-kbd
+
+The rule rejects `animate-spin` in a `className`, with or without a variant (`motion-safe:animate-spin`), and a raw `kbd` element. A hand-drawn spinner keeps turning under reduced motion and has no role or name. Use `Spinner` from `@vendure-io/ui/components/atoms/spinner`, `LoadingState` from `@vendure-io/ui/components/molecules/state-views/loading-state` for a loading region, and `Kbd` or `KbdGroup` from `@vendure-io/ui/components/atoms/kbd`.
+
+### no-hand-rounded-avatar
+
+The rule rejects any `rounded` class (`rounded`, `rounded-lg`, `rounded-t-lg`, `after:rounded-lg`, `rounded-[3px]`) in the `className` of `Avatar`, `AvatarImage` or `AvatarFallback`. `Avatar` from `@vendure-io/ui/components/atoms/avatar` is round for a person; use `shape="square"` for an account or a channel.
+
+### no-command-in-popover
+
+The rule rejects a `Command` or `CommandList` inside a `PopoverContent`, at any depth, once per popover. A search picker is `Combobox` from `@vendure-io/ui/components/atoms/combobox`. A `Command` palette in a dialog and a `Command` list outside a popover are allowed.
+
+### no-native-title
+
+The rule rejects a `title` attribute on a lower-case element, which passes it to the DOM, and on `Button`, which passes it to the native button. Other components take `title` as a prop. `iframe` and `abbr` keep `title`, where it names the frame or expands the abbreviation. Use `Tooltip` from `@vendure-io/ui/components/atoms/tooltip`, `RelativeTime` from `@vendure-io/ui/components/molecules/relative-time` for a time, and `aria-label` plus `Tooltip` on an icon-only control.
+
+### no-dialog-width-class
+
+The rule rejects a `w-*`, `min-w-*` or `max-w-*` class, with any variant, in the `className` of `DialogContent` or `SheetContent`. Set the width with the `size` prop: `default`, `lg`, `xl` or `full` on `DialogContent` (`@vendure-io/ui/components/atoms/dialog`), `default` or `xl` on `SheetContent` (`@vendure-io/ui/components/atoms/sheet`). Height and layout classes are allowed.
