@@ -20,11 +20,31 @@ describe('LoadingState', () => {
     expect(markup).not.toContain('Loading…');
   });
 
+  test.each([
+    'skeleton',
+    'spinner',
+  ] as const)('uses the visible label alone in the %s variant', (variant) => {
+    const markup = html(
+      <FormatProvider messages={{ loadingState: { loading: 'Wird geladen…' } }}>
+        <LoadingState variant={variant} label="Fetching orders" />
+      </FormatProvider>,
+    );
+
+    expect(markup).toContain('Fetching orders');
+    expect(markup).not.toContain('class="sr-only"');
+  });
+
   test('loadingLabel is independent of the visible label', () => {
     const markup = html(<LoadingState label="Fetching orders" loadingLabel="Wird geladen…" />);
 
     expect(markup).toContain('Fetching orders');
-    expect(markup).toContain('Wird geladen…');
+    expect(markup).toContain('<span class="sr-only">Wird geladen…</span>');
+  });
+
+  test('an empty loadingLabel suppresses the fallback', () => {
+    const markup = html(<LoadingState loadingLabel="" />);
+
+    expect(markup).not.toContain('Loading…');
   });
 
   test('reads messages.loadingState.loading, and loadingLabel wins', () => {
