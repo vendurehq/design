@@ -135,6 +135,15 @@ describe('Field markup', () => {
     expect(attr(html, 'checkbox', 'aria-describedby')).toBe('choice-error');
   });
 
+  test('a reset in a valid field preserves inherited text color', () => {
+    const html = renderToStaticMarkup(
+      <Field>
+        <FieldReset><Input /></FieldReset>
+      </Field>,
+    );
+    expect(html).toContain('<div class="contents">');
+  });
+
   test('an empty FieldError renders nothing', () => {
     const html = renderToStaticMarkup(
       <Field>

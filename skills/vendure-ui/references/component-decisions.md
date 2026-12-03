@@ -551,11 +551,11 @@ Components: `FileDropzone`.
 
 Compose accessible fields, validation, grouping, and actions independently of the form-state library.
 
-Components: `Field`, `FieldSet`, `FieldError`, `Input`, `Textarea`, `Label`, `Switch`, `NativeSelect`, `Slider`, `InputOTP`.
+Components: `Field`, `FieldSet`, `FieldReset`, `FieldError`, `Input`, `Textarea`, `Label`, `Switch`, `NativeSelect`, `Slider`, `InputOTP`.
 
 - **Every control has one visible label:** Compose FieldLabel and the control with a programmatic association. Placeholder text never replaces a label.
 - **Description teaches; error corrects:** Use FieldDescription for stable help and FieldError for actionable validation. Do not swap help text for errors in a way that shifts the layout.
-- **Invalid state belongs to field and control:** Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand.
+- **Invalid state belongs to field and control:** Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand. In composite fields, wrap toolbars and menus in FieldReset. Keep the value and its messages in the Field.
 - **Group by task, not database shape:** Create short semantic sections, order fields by the user's workflow, and use responsive orientation only when labels remain scannable.
 - **Actions close the form hierarchy:** Place one primary submit action last, a neutral cancel beside it, and destructive actions outside the normal save path.
 - **Pending submission preserves context:** Disable duplicate submission, communicate progress on the submit action, retain entered values, and surface server errors near the responsible region.

@@ -13,6 +13,7 @@ import {
   FieldSet,
 } from '../src/components/atoms/field.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../src/components/atoms/card.tsx';
+import { Label } from '../src/components/atoms/label.tsx';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../src/components/atoms/popover.tsx';
 import { Checkbox } from '../src/components/atoms/checkbox.tsx';
@@ -536,7 +537,7 @@ export const CompositeField: Story = {
       <FieldLabel htmlFor="product-description">Description</FieldLabel>
       <FieldReset>
         <div className="flex items-center gap-2">
-          <label htmlFor="text-style" className="text-sm">Text style</label>
+          <Label htmlFor="text-style">Text style</Label>
           <NativeSelect id="text-style">
             <NativeSelectOption>Paragraph</NativeSelectOption>
             <NativeSelectOption>Heading</NativeSelectOption>
@@ -545,7 +546,10 @@ export const CompositeField: Story = {
             <PopoverTrigger render={<Button variant="outline" />}>Insert link</PopoverTrigger>
             <PopoverContent>
               <PopoverTitle>Insert link</PopoverTitle>
-              <Input aria-label="Link text" placeholder="Link text" />
+              <div className="grid gap-1.5">
+                <Label htmlFor="link-text">Link text</Label>
+                <Input id="link-text" />
+              </div>
               <Field data-invalid>
                 <FieldLabel htmlFor="link-url">URL</FieldLabel>
                 <Input id="link-url" defaultValue="https://" />

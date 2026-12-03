@@ -149,14 +149,15 @@ function Field({
 }
 
 /**
- * Keeps helper controls independent of the enclosing Field. Context also
- * follows children into portals. The contents wrapper resets inherited text
- * color for inline tools without adding a layout box.
+ * Wrap a self-contained toolbar or menu to isolate its validation and messages,
+ * including in portals. The wrapper has no layout box, but participates in
+ * direct-child selectors. In an invalid Field it restores the foreground color.
  */
 function FieldReset({ children }: { children: React.ReactNode }) {
+  const invalid = useContext(FieldContext)?.invalid
   return (
     <FieldContext.Provider value={null}>
-      <div className="contents text-foreground">{children}</div>
+      <div className={cn("contents", invalid && "text-foreground")}>{children}</div>
     </FieldContext.Provider>
   )
 }
