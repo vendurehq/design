@@ -208,6 +208,13 @@ export function SecretValueMockup({
               onScroll={({ currentTarget }) =>
                 currentTarget.style.setProperty('--scrolled', `${currentTarget.scrollLeft}px`)
               }
+              onKeyDown={(event) => {
+                // The browser scrolls with the arrow keys. Home and End would move the page.
+                if (!scrolls || (event.key !== 'Home' && event.key !== 'End')) return;
+                event.preventDefault();
+                const { currentTarget } = event;
+                currentTarget.scrollLeft = event.key === 'End' ? currentTarget.scrollWidth : 0;
+              }}
               {...(failed ? { role: 'alert' } : {})}
               {...(scrolls
                 ? { tabIndex: 0, role: 'group', 'aria-label': `Value of ${name}` }

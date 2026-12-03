@@ -554,7 +554,9 @@ async function checkCover(card: HTMLElement) {
     const layer = group.querySelector('.reveal-layer')!.getBoundingClientRect();
     const fade = Number.parseFloat(group.style.getPropertyValue('--fade'));
     await expect(layer.height).toBe(group.getBoundingClientRect().height);
-    await expect(text.clientHeight).toBeLessThan(20);
+    // One line of text, and the area that scrolls is as high as the chip.
+    await expect(contentsOf(text).height).toBeLessThan(20);
+    await expect(text.offsetHeight).toBe(group.offsetHeight);
     let cell = group.closest('td')!.nextElementSibling;
     let covers = false;
     for (; cell; cell = cell.nextElementSibling) {
@@ -566,9 +568,16 @@ async function checkCover(card: HTMLElement) {
     // The end is soft only where the chip covers a cell or has more text.
     await expect(fade > 0).toBe(covers || text.hasAttribute('data-scrolls'));
     // Scrolled to the end, the last character is in front of the soft end.
-    text.scrollLeft = 1e6;
+    if (text.hasAttribute('data-scrolls')) {
+      text.focus();
+      await userEvent.keyboard('{End}');
+      await expect(text.scrollLeft).toBeGreaterThan(0);
+    }
     await expect(contentsOf(text).right).toBeLessThanOrEqual(layer.right - fade);
-    text.scrollLeft = 0;
+    if (text.hasAttribute('data-scrolls')) {
+      await userEvent.keyboard('{Home}');
+      await expect(text.scrollLeft).toBe(0);
+    }
   }
 }
 
