@@ -1,5 +1,5 @@
 import { PackageIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Button } from '../../src/components/atoms/button.tsx';
 import {
   Card,
@@ -403,7 +403,20 @@ export function ComboboxDemo({ mode }: { mode: Mode }) {
   );
 }
 
+/**
+ * Command scrolls its selected item into view when it mounts, and that moves the
+ * page too. Put the page back before the browser paints.
+ */
+function useKeepPageScroll() {
+  useLayoutEffect(() => {
+    const top = window.scrollY;
+    const frame = requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+}
+
 export function CommandDemo({ mode }: { mode: Mode }) {
+  useKeepPageScroll();
   const inArea = mode === 'scroll-area';
   const groups = ['Go to', 'Create'].map((group) => (
     <CommandGroup key={group} heading={group}>
