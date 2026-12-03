@@ -1095,6 +1095,7 @@ export const uiGuidance = [
     components: [
       'Field',
       'FieldSet',
+      'FieldReset',
       'FieldError',
       'Input',
       'Textarea',
@@ -1115,7 +1116,7 @@ export const uiGuidance = [
       },
       {
         title: 'Invalid state belongs to field and control',
-        body: 'Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand.',
+        body: 'Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand. In composite fields, wrap toolbars and menus in FieldReset. Keep the value and its messages in the Field.',
       },
       {
         title: 'Group by task, not database shape',

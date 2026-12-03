@@ -742,6 +742,9 @@ declare function fieldDescribedBy(messages: ReadonlyArray<{
 declare function Field({ className, orientation, children, ...props }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants> & {
     "data-invalid"?: boolean | "true" | "false";
 }): import("react/jsx-runtime").JSX.Element;
+declare function FieldReset({ children }: {
+    children: React.ReactNode;
+}): import("react/jsx-runtime").JSX.Element;
 type FieldControlAria = {
     "aria-describedby"?: string;
     "aria-invalid"?: React.AriaAttributes["aria-invalid"];
@@ -761,7 +764,7 @@ declare function FieldError({ className, children, errors, id, ...props }: React
         message?: string;
     } | undefined>;
 }): import("react/jsx-runtime").JSX.Element | null;
-export { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
+export { Field, FieldLabel, FieldReset, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
 ```
 
 ## `@vendure-io/ui/components/atoms/hover-card`

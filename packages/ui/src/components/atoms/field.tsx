@@ -148,6 +148,20 @@ function Field({
   )
 }
 
+/**
+ * Wrap a self-contained toolbar or menu to isolate its validation and messages,
+ * including in portals. The wrapper has no layout box, but participates in
+ * direct-child selectors. In an invalid Field it restores the foreground color.
+ */
+function FieldReset({ children }: { children: React.ReactNode }) {
+  const invalid = useContext(FieldContext)?.invalid
+  return (
+    <FieldContext.Provider value={null}>
+      <div className={cn("contents", invalid && "text-foreground")}>{children}</div>
+    </FieldContext.Provider>
+  )
+}
+
 /** Gives a message a stable id and registers it with the enclosing Field. */
 function useFieldMessageId(id: string | undefined, kind: FieldMessageKind) {
   const generatedId = useId()
@@ -375,6 +389,7 @@ function FieldErrorMessage({
 export {
   Field,
   FieldLabel,
+  FieldReset,
   FieldDescription,
   FieldError,
   FieldGroup,
