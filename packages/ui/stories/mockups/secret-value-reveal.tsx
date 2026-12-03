@@ -1,17 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/atoms/button.tsx';
-import { Spinner } from '../../src/components/atoms/spinner.tsx';
 import { CopyButton } from '../../src/components/molecules/copyable-text.tsx';
 import { chipChromeClass, chipIconButtonClass } from '../../src/components/molecules/id-chip-chrome.tsx';
-import { VisibilityIcon } from '../../src/components/molecules/visibility-icon.tsx';
 import { cn } from '../../src/lib/utils.ts';
 import './secret-value-reveal.css';
 
-// Mockups for OSS-1493. Deleted before merge; the chosen one is built into
-// SecretValue. The geometry and motion are in secret-value-reveal.css.
-
-export type RevealVariant = 'a' | 'b' | 'c' | 'd' | 'e';
-export type RevealLayout = 'wide' | 'narrow';
+// Mockup for OSS-1493. Deleted before merge, when it is built into SecretValue.
+// The motion is in secret-value-reveal.css.
 
 const MASK = '••••••••';
 const LOAD_ERROR = "Couldn't load the value.";
@@ -27,10 +22,10 @@ const BUTTON_CLASS = cn(
 let lastShown = 0;
 
 /** Load, show, hide. Hiding keeps the value until the motion ends, then drops it. */
-function useReveal(loadValue: () => Promise<string>, defaultValue: string | null) {
+function useReveal(loadValue: () => Promise<string>) {
   const root = useRef<HTMLSpanElement>(null);
-  const [value, setValue] = useState(defaultValue);
-  const [open, setOpen] = useState(defaultValue !== null);
+  const [value, setValue] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   // A failed load shows its message in the place of the value.
   const [failed, setFailed] = useState(false);
@@ -72,63 +67,70 @@ function useReveal(loadValue: () => Promise<string>, defaultValue: string | null
     };
   }, [open, value]);
 
-  return { root, value, failed, open, loading, order, toggle, show: () => setOpen(true), hide: () => setOpen(false) };
-}
-
-/** Marks a text that has more to scroll to, so its end fades. */
-function markMore(text: HTMLElement) {
-  const right = text.scrollWidth - text.clientWidth - text.scrollLeft;
-  const below = text.scrollHeight - text.clientHeight - text.scrollTop;
-  text.toggleAttribute('data-more', right > 1 || below > 1);
+  return { root, value, failed, open, loading, order, toggle, show: () => setOpen(true) };
 }
 
 /**
  * The place of an element in CSS pixels. `getBoundingClientRect` includes a CSS
  * `zoom`, and a length set from it would be zoomed twice.
  */
-function boxOf(of: Element | Range) {
-  const element = of instanceof Range ? of.startContainer.parentElement : of;
-  const zoom = element?.currentCSSZoom ?? 1;
-  const { left, right, top, bottom } = of.getBoundingClientRect();
-  return { left: left / zoom, right: right / zoom, top: top / zoom, bottom: bottom / zoom };
+function boxOf(element: Element, ofContents = false) {
+  let of: Element | Range = element;
+  if (ofContents) {
+    of = document.createRange();
+    of.selectNodeContents(element);
+  }
+  const zoom = element.currentCSSZoom ?? 1;
+  const { left, right } = of.getBoundingClientRect();
+  return { left: left / zoom, right: right / zoom };
 }
 
-/** How far the layer may reach, from the other cells of the row. */
-function roomOf(variant: RevealVariant, layout: RevealLayout, root: HTMLElement, dotsEnd: number) {
-  const box = boxOf(root);
-  const row = root.closest('tr');
-  const actionsCell = row?.querySelector('[data-cell=actions]');
-  const key = row?.querySelector('[data-key]');
-  const actions = actionsCell ? boxOf(actionsCell).left : undefined;
-  const keyEnd = key ? boxOf(key).right : undefined;
-  if (variant === 'b' || variant === 'e') return (actions ?? box.right) - box.left - 16;
-  if (variant === 'c') return (actions ?? box.right) - box.left - 8;
-  if (layout === 'narrow') return dotsEnd;
-  // To the start: never over the key, so the row keeps its name.
-  const room = box.left + dotsEnd - (keyEnd ?? box.left) - 16;
-  return variant === 'd' ? Math.min(room, 480) : room;
+const FADE = 32; // the length of the Table's own scroll cue
+const GAP = 8; // between the text and the soft end, and before the next content
+
+/**
+ * How long the chip gets for a text that ends at `need`. In its own cell it is
+ * as long as the text and ends hard. Over other cells it always covers whole
+ * cells and fades in the gap after them, so no cut word shows next to it.
+ */
+function layerFor(chip: HTMLElement, need: number) {
+  const start = boxOf(chip).left;
+  const cells: Element[] = [];
+  let cell = chip.closest('td')?.nextElementSibling;
+  while (cell && !cell.matches('[data-cell=actions]')) {
+    cells.push(cell);
+    cell = cell.nextElementSibling;
+  }
+  const contents = cells.map((covered) => {
+    const { left, right } = boxOf(covered, true);
+    return { left: left - start, right: right - start };
+  });
+  const room = (cell ? boxOf(cell).left - start : chip.offsetWidth) - GAP;
+  const own = contents[0] ? contents[0].left - 2 * GAP : room;
+  if (need + GAP <= own) return { full: Math.max(need + GAP, chip.offsetWidth), fade: 0, scrolls: false };
+  for (const [index, { right }] of contents.entries()) {
+    const next = contents[index + 1];
+    if (!next) break;
+    const full = next.left - GAP;
+    const fade = Math.min(FADE, full - right);
+    if (need + GAP <= full - fade) return { full, fade, scrolls: false };
+  }
+  const fade = Math.min(FADE, room - (contents.at(-1)?.right ?? 0));
+  return { full: room, fade, scrolls: need + GAP > room - fade };
 }
 
 export function SecretValueMockup({
-  variant,
-  layout,
   name,
   loadValue,
-  defaultValue = null,
 }: {
-  variant: RevealVariant;
-  layout: RevealLayout;
   name: string;
   loadValue: () => Promise<string>;
-  defaultValue?: string | null;
 }) {
-  const { root, value, failed, open, loading, order, toggle, show, hide } = useReveal(loadValue, defaultValue);
+  const { root, value, failed, open, loading, order, toggle, show } = useReveal(loadValue);
   const dots = useRef<HTMLElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLElement>(null);
   const [scrolls, setScrolls] = useState(false);
-  // B, C and E grow to the end, so their buttons lead and stay where they are.
-  const leading = variant !== 'a' && variant !== 'd';
   const shown = open && !failed;
 
   // Measure the layer at its closed state, then open it in the same frame, so
@@ -139,44 +141,18 @@ export function SecretValueMockup({
     if (value === null || !chip || !table) return;
     const measure = () => {
       if (!dots.current || !layer.current || !text.current) return;
-      const dotsEnd = dots.current.offsetLeft + dots.current.offsetWidth;
+      const { left, right } = boxOf(text.current, true);
+      const need = Math.ceil(dots.current.offsetLeft + right - left);
+      const { full, fade, scrolls } = layerFor(chip, need);
       const px = (property: string, size: number) => chip.style.setProperty(property, `${size}px`);
       px('--rest', chip.offsetWidth);
       px('--text-x', dots.current.offsetLeft);
-      px('--tail', chip.offsetWidth - dotsEnd);
-      px('--room', roomOf(variant, layout, chip, dotsEnd));
-      // Rounded down, so the box never ends past the table.
-      const around = boxOf(chip);
-      const bounds = boxOf(table.querySelector('table') ?? table);
-      px('--up', Math.floor(around.top - bounds.top));
-      px('--down', Math.floor(bounds.bottom - around.bottom));
-      px('--before', Math.floor(around.left - bounds.left));
-      px('--after', Math.floor(bounds.right - around.right));
-      if (variant === 'e') {
-        // A text that fits beside the buttons needs no longer chip.
-        chip.removeAttribute('data-fits');
-        const range = document.createRange();
-        range.selectNodeContents(text.current);
-        const oneLine = text.current.scrollHeight <= 16;
-        const { left, right } = boxOf(range);
-        const end = dots.current.offsetLeft + right - left;
-        chip.toggleAttribute('data-fits', oneLine && end <= chip.offsetWidth - 7);
-      }
-      // Reading the size applies the widths above. It ignores scale and clip.
-      const box = getComputedStyle(layer.current);
-      const height = Number.parseFloat(box.height);
-      px('--full', Number.parseFloat(box.width));
-      px('--height', height);
-      px('--rise', Math.max((height - chip.offsetHeight) / 2, 0));
-      const below = boxOf(table).bottom - around.top;
-      chip.toggleAttribute('data-flip', variant === 'd' && height + 4 > below);
-      const { scrollWidth, clientWidth, scrollHeight, clientHeight } = text.current;
-      setScrolls(
-        variant !== 'a' &&
-          variant !== 'e' &&
-          (scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1),
-      );
-      if (variant !== 'e') markMore(text.current);
+      px('--full', full);
+      px('--fade', fade);
+      setScrolls(scrolls);
+      // Reading a style applies the lengths above before the chip opens.
+      void getComputedStyle(layer.current).maskImage;
+      void getComputedStyle(text.current).opacity;
     };
     measure();
     show();
@@ -184,107 +160,69 @@ export function SecretValueMockup({
     observer.observe(table);
     return () => observer.disconnect();
     // `show` is a state setter. `order` changes when a retry fails with the same message.
-  }, [value, order, variant, layout]);
-
-  // D is a floating surface: Escape or a press outside closes it. A press on
-  // another value does not, so several stay open.
-  useEffect(() => {
-    if (variant !== 'd' || !open) return;
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && hide();
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target as Element).closest('[data-reveal=d]')) hide();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [variant, open]);
-
-  const controls = (
-    <span className="reveal-controls inline-flex shrink-0 items-center gap-3">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label={shown ? `Hide the value of ${name}` : `Show the value of ${name}`}
-        aria-busy={loading || undefined}
-        className={BUTTON_CLASS}
-        onClick={() => void toggle()}
-      >
-        {variant === 'e' ? (
-          <BlinkingEye loading={loading} visible={!shown} />
-        ) : (
-          <span className="reveal-eye">
-            <span className="reveal-icon">
-              <VisibilityIcon visible={!shown} />
-            </span>
-            <span className="reveal-spinner" aria-hidden={!loading}>
-              {loading ? <Spinner aria-label="Loading" /> : null}
-            </span>
-          </span>
-        )}
-      </Button>
-      <CopyButton
-        value={shown && value !== null ? value : loadValue}
-        copyLabel={`Copy the value of ${name}`}
-        className={BUTTON_CLASS}
-      />
-    </span>
-  );
+  }, [value, order]);
 
   return (
     <span
       ref={root}
       role="group"
-      data-reveal={variant}
-      data-layout={layout}
+      data-reveal=""
       data-open={open ? '' : undefined}
       data-loading={loading ? '' : undefined}
-      className={chipChromeClass(true, layout === 'narrow' && !leading ? 'flex w-full' : undefined)}
+      className={chipChromeClass(true)}
       style={value === null ? undefined : { zIndex: 20 + order }}
     >
-      {leading ? controls : null}
-      <code
-        ref={dots}
-        aria-hidden="true"
-        className={cn('reveal-dots', leading ? 'ms-1.5 me-0.5' : 'flex-1')}
-      >
+      {/* The chip grows to the end, so the buttons lead and stay where they are. */}
+      <span className="reveal-controls inline-flex shrink-0 items-center gap-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={shown ? `Hide the value of ${name}` : `Show the value of ${name}`}
+          aria-busy={loading || undefined}
+          className={BUTTON_CLASS}
+          onClick={() => void toggle()}
+        >
+          <BlinkingEye loading={loading} visible={!shown} />
+        </Button>
+        <CopyButton
+          value={shown && value !== null ? value : loadValue}
+          copyLabel={`Copy the value of ${name}`}
+          className={BUTTON_CLASS}
+        />
+      </span>
+      <code ref={dots} aria-hidden="true" className="reveal-dots ms-1.5 me-0.5">
         {MASK}
       </code>
       {value === null ? (
         <span className="sr-only">Hidden value</span>
       ) : (
-        <span className="reveal-bounds">
-          <span className="reveal-origin">
-            {variant === 'b' || variant === 'd' ? (
-              <span className="reveal-halo" aria-hidden="true" />
-            ) : null}
-            <span ref={layer} className="reveal-layer">
-              <code
-                ref={text}
-                dir="ltr"
-                className="reveal-text"
-                data-error={failed ? '' : undefined}
-                onScroll={variant === 'e' ? undefined : (event) => markMore(event.currentTarget)}
-                {...(failed ? { role: 'alert' } : {})}
-                {...(scrolls
-                  ? { tabIndex: 0, role: 'group', 'aria-label': `Value of ${name}` }
-                  : {})}
-              >
-                {variant === 'c' && !failed ? <Characters value={value} /> : value}
-              </code>
-            </span>
+        <>
+          <span ref={layer} className="reveal-layer">
+            <code
+              ref={text}
+              dir="ltr"
+              className="reveal-text"
+              data-error={failed ? '' : undefined}
+              data-scrolls={scrolls ? '' : undefined}
+              onScroll={({ currentTarget }) =>
+                currentTarget.style.setProperty('--scrolled', `${currentTarget.scrollLeft}px`)
+              }
+              {...(failed ? { role: 'alert' } : {})}
+              {...(scrolls
+                ? { tabIndex: 0, role: 'group', 'aria-label': `Value of ${name}` }
+                : {})}
+            >
+              {/* One line: a line break shows as a space. Copy gives the value as it is. */}
+              {value.replaceAll(/\r?\n/g, ' ')}
+            </code>
           </span>
-        </span>
+          <span aria-hidden="true" className="reveal-ring" />
+        </>
       )}
-      {variant === 'e' ? (
-        <span role="status" className="sr-only">
-          {loading ? 'Loading' : ''}
-        </span>
-      ) : null}
-      {leading ? null : controls}
+      <span role="status" className="sr-only">
+        {loading ? 'Loading' : ''}
+      </span>
     </span>
   );
 }
@@ -346,37 +284,5 @@ function BlinkingEye({ loading, visible }: { loading: boolean; visible: boolean 
       </g>
       <path d="M2 2l20 20" pathLength={1} className="blink-line" />
     </svg>
-  );
-}
-
-// The last character starts this long after the first, at most. It is a delay
-// between characters, not a duration of one, so it has no motion token.
-const SWEEP = 240;
-
-/** One element per character. Assistive technology gets the value as one string. */
-function Characters({ value }: { value: string }) {
-  const line = value.replaceAll('\n', ' ');
-  const step = Math.min(12, SWEEP / line.length);
-  const extraDots = Math.max(MASK.length - line.length, 0);
-  return (
-    <>
-      <span className="sr-only select-none">{value}</span>
-      <span aria-hidden="true">
-        {[...line].map((character, index) => (
-          <span key={index} className="reveal-char" style={{ '--at': `${index * step}ms` } as React.CSSProperties}>
-            {character}
-          </span>
-        ))}
-        {Array.from({ length: extraDots }, (_, index) => (
-          <span
-            key={index}
-            className="reveal-char inline-block w-[1ch] select-none"
-            style={{ '--at': `${(line.length + index) * step}ms` } as React.CSSProperties}
-          >
-            {'​'}
-          </span>
-        ))}
-      </span>
-    </>
   );
 }

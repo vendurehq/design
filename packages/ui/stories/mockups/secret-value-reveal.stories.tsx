@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Badge } from '../../src/components/atoms/badge.tsx';
 import { Button } from '../../src/components/atoms/button.tsx';
@@ -14,14 +14,12 @@ import {
   TableRow,
 } from '../../src/components/atoms/table.tsx';
 import { ToggleGroup, ToggleGroupItem } from '../../src/components/atoms/toggle-group.tsx';
-import {
-  type RevealLayout,
-  type RevealVariant,
-  SecretValueMockup,
-} from './secret-value-reveal.tsx';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../src/components/atoms/tooltip.tsx';
+import { cn } from '../../src/lib/utils.ts';
+import { SecretValueMockup } from './secret-value-reveal.tsx';
 
-// Mockups for OSS-1493: how SecretValue shows a value in a table without moving
-// a column. Delete this folder when the chosen one is built into SecretValue.
+// Mockup for OSS-1493: how SecretValue shows a value in a table without moving
+// a column. Delete this folder when it is built into SecretValue.
 
 const meta = {
   title: 'Mockups/SecretValue reveal',
@@ -89,26 +87,65 @@ const LOADS = {
 } as const;
 type Load = keyof typeof LOADS;
 
-/** The server returns a value only on request. Without `kind`, one row is slower than the others. */
-const load = (key: string, value: string, kind?: Load) => () =>
+/** The server returns a value only on request. */
+const load = (value: string, kind: Load) => () =>
   new Promise<string>((resolve, reject) =>
     setTimeout(
       () => (kind === 'fails' ? reject(new Error('Forbidden')) : resolve(value)),
-      kind ? LOADS[kind].ms : key === 'STOREFRONT_TOKEN' ? 600 : 120,
+      LOADS[kind].ms,
     ),
   );
 
+/** The name of a variable. A name that is cut shows in full in a tooltip, also on focus. */
+function KeyName({ name }: { name: string }) {
+  const text = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const element = text.current;
+    if (!element) return;
+    const measure = () => setCut(element.scrollWidth > element.clientWidth + 0.5);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <Tooltip disabled={!cut}>
+      <TooltipTrigger
+        render={
+          <span
+            ref={text}
+            tabIndex={cut ? 0 : undefined}
+            className="min-w-0 truncate rounded-md text-style-code font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          />
+        }
+      >
+        {name}
+      </TooltipTrigger>
+      <TooltipContent className="font-mono break-all">{name}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * The key column is as wide as its longest key with its badge, from 160px to
+ * 288px, and 24px of space after it. The value column takes the rest.
+ */
+const KEY_CLASS = 'flex h-6 w-max min-w-40 max-w-72 items-center gap-2';
+const KEY_SPACE = 'pe-6';
+
 function VariablesTable({
-  variant,
+  variables = VARIABLES,
   layout,
-  shown,
-  loads,
+  loads = 'typical',
+  width,
+  testId,
 }: {
-  variant: RevealVariant;
-  layout: RevealLayout;
+  variables?: Variable[];
+  layout: 'wide' | 'narrow';
   loads?: Load;
-  /** The keys whose values are shown at first. */
-  shown?: string[];
+  width: string;
+  testId: string;
 }) {
   const valueOf = ({ key, value }: Variable) =>
     value === null ? (
@@ -117,44 +154,36 @@ function VariablesTable({
         <LockIcon aria-hidden className="size-3.5" />
       </span>
     ) : (
-      <SecretValueMockup
-        variant={variant}
-        layout={layout}
-        name={key}
-        loadValue={load(key, value, loads)}
-        defaultValue={shown?.includes(key) ? value : null}
-      />
+      <SecretValueMockup name={key} loadValue={load(value, loads)} />
     );
   const actionsOf = ({ key }: Variable) => (
     <TableCell data-cell="actions" className="w-12 text-end">
-      <span data-dim="control" className="inline-flex">
-        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${key}`}>
-          <EllipsisIcon />
-        </Button>
-      </span>
+      <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${key}`}>
+        <EllipsisIcon />
+      </Button>
     </TableCell>
   );
   const keyOf = ({ key, badge }: Variable) => (
-    <span data-key className="inline-flex items-center gap-2">
-      <span className="text-style-code font-medium">{key}</span>
-      {badge ? <Badge>{badge}</Badge> : null}
+    <span data-key className={KEY_CLASS}>
+      <KeyName name={key} />
+      {badge ? <Badge className="shrink-0">{badge}</Badge> : null}
     </span>
   );
 
   if (layout === 'narrow') {
     // Below 960px the value has its own line under the key.
     return (
-      <Card className="w-[420px]" data-testid={`${variant}-narrow`}>
+      <Card className={width} data-testid={testId}>
         <CardTable>
           <Table>
             <TableBody>
-              {VARIABLES.map((variable) => (
+              {variables.map((variable) => (
                 <TableRow key={variable.key} className="[&>td]:align-top">
                   <TableCell className="w-full">
                     <div className="flex flex-col items-start gap-1.5 py-1">
                       {keyOf(variable)}
-                      {valueOf(variable)}
-                      <span data-dim className="text-foreground-secondary text-xs">
+                      <span className="flex h-6 items-center">{valueOf(variable)}</span>
+                      <span className="text-foreground-secondary text-xs">
                         {variable.usedBy} · Updated {variable.updated}
                       </span>
                     </div>
@@ -170,15 +199,13 @@ function VariablesTable({
   }
 
   return (
-    <Card className="w-[1328px]" data-testid={`${variant}-wide`}>
+    <Card className={width} data-testid={testId}>
       <CardTable>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-full">Key</TableHead>
-              <TableHead>
-                <span className="inline-block w-44">Value</span>
-              </TableHead>
+              <TableHead className={KEY_SPACE}>Key</TableHead>
+              <TableHead className="w-full">Value</TableHead>
               <TableHead>
                 <span className="inline-block w-36">Used by</span>
               </TableHead>
@@ -191,20 +218,12 @@ function VariablesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {VARIABLES.map((variable) => (
+            {variables.map((variable) => (
               <TableRow key={variable.key}>
-                <TableCell>{keyOf(variable)}</TableCell>
+                <TableCell className={KEY_SPACE}>{keyOf(variable)}</TableCell>
                 <TableCell>{valueOf(variable)}</TableCell>
-                <TableCell>
-                  <span data-dim className="text-foreground-secondary inline-block">
-                    {variable.usedBy}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span data-dim className="text-foreground-secondary inline-block">
-                    {variable.updated}
-                  </span>
-                </TableCell>
+                <TableCell className="text-foreground-secondary">{variable.usedBy}</TableCell>
+                <TableCell className="text-foreground-secondary">{variable.updated}</TableCell>
                 {actionsOf(variable)}
               </TableRow>
             ))}
@@ -215,88 +234,88 @@ function VariablesTable({
   );
 }
 
-const MOCKUPS: Record<RevealVariant, { title: string; layout: string; motion: string; long: string }> = {
-  e: {
-    title: 'E. Fade edge, opens right',
-    layout:
-      'The chip gets longer over the next cells and its far end fades out. The buttons are at the front of the chip, so they keep their place.',
-    motion:
-      'The dots blur into the text while the chip grows. While the value loads, the eye blinks.',
-    long: 'Two lines up to the actions, then an ellipsis. Copy always gives the full value.',
-  },
-  a: {
-    title: 'A. Fade edge',
-    layout:
-      'The value opens towards the key, into the free part of the row. Its far edge fades out. The buttons keep their place after the value.',
-    motion: 'A soft edge sweeps from the buttons and turns the dots into text.',
-    long: 'One line up to the key, then an ellipsis.',
-  },
-  b: {
-    title: 'B. Blur halo',
-    layout:
-      'The chip gets longer over the next cells. A soft blur around it hides the cut words. The buttons are at the front of the chip, so they keep their place.',
-    motion: 'The dots blur into the text while the chip grows.',
-    long: 'Two lines up to the actions, then it scrolls.',
-  },
-  c: {
-    title: 'C. Row focus',
-    layout:
-      'The chip gets longer over the next cells, and the rest of the row blurs and steps back. The key stays sharp. The buttons are at the front of the chip.',
-    motion: 'The dots run out to the full length, then each dot becomes its character.',
-    long: 'One line up to the actions, then it scrolls sideways.',
-  },
-  d: {
-    title: 'D. Lifted pill',
-    layout:
-      'The value lifts into a floating pill over the rows below. The buttons stay outside it, after the value. Escape or a click outside closes it.',
-    motion: 'The pill grows out of the dots. The dots leave upwards and the text comes in from below.',
-    long: 'Wraps up to six lines (three in a narrow table), then it scrolls.',
-  },
-};
+const note = 'max-w-[80ch] text-sm text-foreground-secondary';
 
-function Section({ variant, layout, shown }: { variant: RevealVariant; layout?: RevealLayout; shown?: string[] }) {
-  const { title, layout: place, motion, long } = MOCKUPS[variant];
-  const [chosen, setChosen] = useState<Load>('typical');
-  const loads = variant === 'e' ? chosen : undefined;
+function Mockup() {
+  const [loads, setLoads] = useState<Load>('typical');
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex max-w-[80ch] flex-col gap-1 text-sm">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-foreground-secondary">{place}</p>
-        <p className="text-foreground-secondary">Motion: {motion}</p>
-        <p className="text-foreground-secondary">Long value: {long}</p>
+      <header className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold">E. Fade edge, opens right</h2>
+        <p className={note}>
+          A value is always one line. If it fits in its column, the chip is as long as the value. If
+          not, the chip covers the next cells and its end fades out.
+        </p>
+        <p className={note}>
+          A value that is still too long scrolls sideways in the chip: swipe, or focus it and use
+          the arrow keys. Copy gives the full value.
+        </p>
       </header>
-      {loads ? (
-        <ToggleGroup
-          aria-label="Simulated load"
-          variant="outline"
-          value={[loads]}
-          onValueChange={(value) => {
-            const next = value[0] as Load | undefined;
-            if (next) setChosen(next);
-          }}
-        >
-          {Object.entries(LOADS).map(([key, { label }]) => (
-            <ToggleGroupItem key={key} value={key}>
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      ) : null}
-      {layout !== 'narrow' ? <VariablesTable variant={variant} layout="wide" shown={shown} loads={loads} /> : null}
-      {layout !== 'wide' ? <VariablesTable variant={variant} layout="narrow" shown={shown} loads={loads} /> : null}
+      <ToggleGroup
+        aria-label="Simulated load"
+        variant="outline"
+        value={[loads]}
+        onValueChange={(value) => {
+          const next = value[0] as Load | undefined;
+          if (next) setLoads(next);
+        }}
+      >
+        {Object.entries(LOADS).map(([key, { label }]) => (
+          <ToggleGroupItem key={key} value={key}>
+            {label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <VariablesTable layout="wide" loads={loads} width="w-[1328px]" testId="wide" />
+      <VariablesTable layout="narrow" loads={loads} width="w-[420px]" testId="narrow" />
     </section>
   );
 }
 
-const VARIANTS = ['e', 'a', 'b', 'c', 'd'] as const;
+export const FadeEdgeOpensRight: Story = { render: () => <Mockup /> };
 
-/** E first, then the earlier four, at the 1440 layout. Two values are already shown; click any eye. */
-export const Overview: Story = {
+const pick = (...keys: string[]) => VARIABLES.filter(({ key }) => keys.includes(key));
+const LONG_KEY: Variable = {
+  key: 'STOREFRONT_CHECKOUT_PAYMENT_PROVIDER_WEBHOOK_SIGNING_KEY',
+  value: 'example-signing-key-mirabel-ceramics',
+  usedBy: 'Build & Runtime',
+  updated: '59 minutes ago',
+};
+const KEY_TABLES = [
+  {
+    id: 'short',
+    title: 'Only short keys: the column has its minimum width, 160px.',
+    variables: pick('API_URL', 'LOG_LEVEL'),
+    width: 'w-[1328px]',
+  },
+  {
+    id: 'badge',
+    title: 'A key with a badge: the column is as wide as both, and 24px of space.',
+    variables: pick('LOG_LEVEL', 'VENDURE_LICENSE_KEY', 'DATABASE_URL'),
+    width: 'w-[1328px]',
+  },
+  {
+    id: 'long',
+    title: 'One very long key: it is cut at 288px. Hover or focus it to read all of it.',
+    variables: [LONG_KEY, { ...LONG_KEY, key: `${LONG_KEY.key}_2`, badge: 'Vendure Platform' }, ...pick('LOG_LEVEL', 'JWT_PUBLIC_KEY')],
+    width: 'w-[1328px]',
+  },
+  {
+    id: 'tight',
+    title: 'The same at 960px, the narrowest table with columns.',
+    variables: [LONG_KEY, ...pick('LOG_LEVEL', 'API_URL', 'JWT_PUBLIC_KEY')],
+    width: 'w-[960px]',
+  },
+];
+
+export const KeyColumn: Story = {
   render: () => (
-    <div className="flex flex-col gap-14">
-      {VARIANTS.map((variant) => (
-        <Section key={variant} variant={variant} layout="wide" shown={['API_URL', 'DATABASE_URL']} />
+    <div className="flex flex-col gap-10">
+      {KEY_TABLES.map(({ id, title, variables, width }) => (
+        <section key={id} className="flex flex-col gap-3">
+          <p className={note}>{title}</p>
+          <VariablesTable layout="wide" variables={variables} width={width} testId={id} />
+        </section>
       ))}
     </div>
   ),
@@ -384,7 +403,7 @@ async function checkReveal(card: HTMLElement) {
     }
     await settled(card);
     for (const { key, value } of readable) {
-      await expect(group(key).textContent).toContain(value);
+      await expect(group(key).textContent).toContain(value!.replaceAll('\n', ' '));
       eye(key).scrollIntoView({ block: 'nearest' });
       await expectReachable(eye(key));
       await expectReachable(
@@ -392,6 +411,7 @@ async function checkReveal(card: HTMLElement) {
       );
     }
   });
+  await checkCover(card);
 
   // A click during the motion turns it around from where it is.
   const progress = () => Number(getComputedStyle(group('DATABASE_URL')).getPropertyValue('--p'));
@@ -460,16 +480,15 @@ function scrollState(boxes: HTMLElement[]) {
 }
 
 /**
- * Showing the last row and the widest values never gives the table, the card or
+ * Showing the last row and the long values never gives the table, the card or
  * the page something to scroll. A zoom puts the edges on parts of a pixel, which
  * is where a halo once reached past the last row.
  */
 async function checkNoScroll(cards: HTMLElement[]) {
   const page = document.documentElement;
-  const keys = ['WORKER_CONCURRENCY', 'DATABASE_URL', 'JWT_PUBLIC_KEY', 'VENDURE_LICENSE_KEY'];
-  const buttons = cards.flatMap((card) =>
-    keys.map((key) => card.querySelector<HTMLElement>(`[aria-label="Show the value of ${key}"]`)!),
-  );
+  const buttons = cards.flatMap((card) => [
+    ...card.querySelectorAll<HTMLElement>('[aria-label^="Show the value of"]'),
+  ]);
   const boxes = [
     page,
     ...cards,
@@ -478,12 +497,15 @@ async function checkNoScroll(cards: HTMLElement[]) {
   const press = () => {
     for (const button of buttons) button.click();
   };
-  const open = () => cards.flatMap((card) => [...card.querySelectorAll('[data-open]')]).length;
+  const within = (selector: string) =>
+    cards.flatMap((card) => [...card.querySelectorAll<HTMLElement>(selector)]);
   for (const zoom of ['1', '1.1']) {
     page.style.zoom = zoom;
     await frame();
     await frame();
     const rest = scrollState(boxes);
+    const heights = () => cards.map((card) => rowHeights(card));
+    const restHeights = heights();
     const seen = new Set<string>();
     let running = true;
     const sampling = (async () => {
@@ -493,12 +515,19 @@ async function checkNoScroll(cards: HTMLElement[]) {
       }
     })();
     press();
-    await waitFor(() => expect(open()).toBe(cards.length * keys.length));
+    await waitFor(() => expect(within('[data-open]')).toHaveLength(buttons.length));
     for (const card of cards) await settled(card);
+    // A long value scrolls in its chip, only sideways, and moves nothing else.
+    for (const text of within('.reveal-text[data-scrolls]')) {
+      text.scrollTo(1e6, 1e6);
+      await expect(text.scrollLeft).toBeGreaterThan(0);
+      await expect(text.scrollTop).toBe(0);
+      await expect(text.offsetHeight).toBe(text.clientHeight);
+    }
+    await frame();
+    await expect(heights()).toEqual(restHeights);
     press();
-    await waitFor(() =>
-      expect(cards.some((card) => card.querySelector('.reveal-layer'))).toBe(false),
-    );
+    await waitFor(() => expect(within('.reveal-layer')).toHaveLength(0));
     running = false;
     await sampling;
     await expect([...seen]).toEqual([rest]);
@@ -506,7 +535,44 @@ async function checkNoScroll(cards: HTMLElement[]) {
   page.style.zoom = '';
 }
 
-/** The eye of E during fast, slow, cancelled and failed loads, in the last row. */
+const rowHeights = (card: HTMLElement) =>
+  [...card.querySelectorAll('tbody tr')].map((row) => row.getBoundingClientRect().height);
+
+const contentsOf = (element: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+};
+
+/** Every shown value is one line, and the chip covers the text of a cell fully or not at all. */
+async function checkCover(card: HTMLElement) {
+  // The last row has no bottom line, which is half a pixel of its height.
+  const heights = rowHeights(card);
+  await expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(0.5);
+  for (const group of card.querySelectorAll<HTMLElement>('[data-reveal][data-open]')) {
+    const text = group.querySelector<HTMLElement>('.reveal-text')!;
+    const layer = group.querySelector('.reveal-layer')!.getBoundingClientRect();
+    const fade = Number.parseFloat(group.style.getPropertyValue('--fade'));
+    await expect(layer.height).toBe(group.getBoundingClientRect().height);
+    await expect(text.clientHeight).toBeLessThan(20);
+    let cell = group.closest('td')!.nextElementSibling;
+    let covers = false;
+    for (; cell; cell = cell.nextElementSibling) {
+      const { left, right } = contentsOf(cell);
+      const covered = right <= layer.right - fade + 0.5;
+      covers ||= covered;
+      await expect(covered || left >= layer.right).toBe(true);
+    }
+    // The end is soft only where the chip covers a cell or has more text.
+    await expect(fade > 0).toBe(covers || text.hasAttribute('data-scrolls'));
+    // Scrolled to the end, the last character is in front of the soft end.
+    text.scrollLeft = 1e6;
+    await expect(contentsOf(text).right).toBeLessThanOrEqual(layer.right - fade);
+    text.scrollLeft = 0;
+  }
+}
+
+/** The eye during fast, slow, cancelled and failed loads, in the last row. */
 async function checkLoading(canvas: ReturnType<typeof within>, card: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const key = 'WORKER_CONCURRENCY';
@@ -586,61 +652,66 @@ async function checkLoading(canvas: ReturnType<typeof within>, card: HTMLElement
   opening.disconnect();
 }
 
-const mockupStory = (variant: RevealVariant): Story => ({
-  render: () => <Section variant={variant} />,
-});
+const checkTags = ['!dev', '!autodocs'];
 
-export const FadeEdgeOpensRight = mockupStory('e');
-export const FadeEdge = mockupStory('a');
-export const BlurHalo = mockupStory('b');
-export const RowFocus = mockupStory('c');
-export const LiftedPill = mockupStory('d');
-
-/** The checks run in stories of their own, so opening a mockup does not play them. */
-const checkStory = (variant: RevealVariant): Story => ({
-  ...mockupStory(variant),
-  tags: ['!dev', '!autodocs'],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await document.fonts.ready;
-    if (variant === 'e') await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
-    for (const layout of ['wide', 'narrow']) {
-      await checkReveal(canvas.getByTestId(`${variant}-${layout}`));
-    }
-    canvasElement.ownerDocument.defaultView?.scrollTo(0, 0);
-  },
-});
-
-export const FadeEdgeOpensRightCheck = checkStory('e');
-export const FadeEdgeCheck = checkStory('a');
-export const BlurHaloCheck = checkStory('b');
-export const RowFocusCheck = checkStory('c');
-export const LiftedPillCheck = checkStory('d');
-
-const noScrollStory = (layout: RevealLayout): Story => ({
-  tags: ['!dev', '!autodocs'],
-  render: () => (
-    <div className="flex flex-col gap-14">
-      {VARIANTS.map((variant) => (
-        <Section key={variant} variant={variant} layout={layout} />
-      ))}
-    </div>
-  ),
+/** The checks run in stories of their own, so opening the mockup does not play them. */
+const revealCheck = (layout: 'wide' | 'narrow'): Story => ({
+  ...FadeEdgeOpensRight,
+  tags: checkTags,
   play: async ({ canvas }) => {
     await document.fonts.ready;
-    await checkNoScroll(VARIANTS.map((variant) => canvas.getByTestId(`${variant}-${layout}`)));
+    await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
+    await checkReveal(canvas.getByTestId(layout));
   },
 });
+export const RevealCheck = revealCheck('wide');
+export const RevealNarrowCheck = revealCheck('narrow');
 
-export const NoScrollbarCheck = noScrollStory('wide');
-export const NoScrollbarNarrowCheck = noScrollStory('narrow');
+export const NoScrollbarCheck: Story = {
+  ...FadeEdgeOpensRight,
+  tags: checkTags,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
+    await checkNoScroll([canvas.getByTestId('wide'), canvas.getByTestId('narrow')]);
+  },
+};
 
 export const LoadingCheck: Story = {
-  ...mockupStory('e'),
-  tags: ['!dev', '!autodocs'],
+  ...FadeEdgeOpensRight,
+  tags: checkTags,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await document.fonts.ready;
-    await checkLoading(canvas, canvas.getByTestId('e-wide'));
+    await checkLoading(canvas, canvas.getByTestId('wide'));
+  },
+};
+
+export const KeyColumnCheck: Story = {
+  ...KeyColumn,
+  tags: checkTags,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const key = (id: string, row = 0) =>
+      canvas.getByTestId(id).querySelectorAll<HTMLElement>('[data-key]')[row]!;
+    await expect(key('short').offsetWidth).toBe(160);
+    await expect(key('long').offsetWidth).toBe(288);
+    await expect(key('badge', 2).offsetWidth).toBeLessThanOrEqual(288);
+    const cards = KEY_TABLES.map(({ id }) => canvas.getByTestId(id));
+    await checkNoScroll(cards);
+    for (const card of cards) {
+      for (const button of card.querySelectorAll<HTMLElement>('[aria-label^="Show the value of"]')) {
+        button.click();
+      }
+      await waitFor(() => expect(card.querySelector('[data-reveal]:not([data-open])')).toBeNull());
+      await settled(card);
+      await checkCover(card);
+    }
+    // The full key is there on focus.
+    const cut = key('long').querySelector<HTMLElement>('[tabindex="0"]')!;
+    cut.focus();
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot=tooltip-content]')).toHaveTextContent(LONG_KEY.key),
+    );
   },
 };
