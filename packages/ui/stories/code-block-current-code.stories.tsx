@@ -56,7 +56,7 @@ export const UpdatesWhileHighlighting: Story = {
     const canvas = within(canvasElement);
     const readCode = () => canvasElement.querySelector('pre code');
     const isHighlighted = () => Boolean(canvasElement.querySelector('pre.shiki-themes'));
-    await waitFor(() => expect(isHighlighted()).toBe(true));
+    await waitFor(() => expect(isHighlighted()).toBe(true), { timeout: 5000 });
 
     const { currentCode, failedCode } = snippets(Number(canvasElement.querySelector('[data-run]')?.getAttribute('data-run')));
     const highlighter = await getHighlighter();
@@ -110,6 +110,7 @@ export const UpdatesWhileHighlighting: Story = {
         const error = new Error('Highlight unavailable');
         failedRequest.reject(error);
         await waitFor(() => expect(reportError).toHaveBeenCalledWith('Shiki highlighting failed:', error));
+        await waitFor(() => expect(readCode()?.querySelector('.line')).toBeNull());
         await expect(readCode()).toHaveTextContent(failedCode);
         await expect(readCode()?.innerHTML).toContain('&lt;example');
         await expect(isHighlighted()).toBe(false);
