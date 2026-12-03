@@ -7,6 +7,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldReset,
   FieldSet,
   fieldDescribedBy,
   mergeFieldControlProps,
@@ -116,6 +117,22 @@ describe('Field markup', () => {
     );
     expect(attr(html, 'input', 'aria-invalid')).toBe('false');
     expect(attr(html, 'input', 'aria-describedby')).toBe('own-hint');
+  });
+
+  test('a reset isolates helper controls and preserves their own validation', () => {
+    const html = renderToStaticMarkup(
+      <Field data-invalid>
+        <Textarea />
+        <FieldReset>
+          <Input />
+          <Checkbox aria-invalid aria-describedby="choice-error" />
+        </FieldReset>
+      </Field>,
+    );
+    expect(attr(html, 'textarea', 'aria-invalid')).toBe('true');
+    expect(attr(html, 'input', 'aria-invalid')).toBeUndefined();
+    expect(attr(html, 'checkbox', 'aria-invalid')).toBe('true');
+    expect(attr(html, 'checkbox', 'aria-describedby')).toBe('choice-error');
   });
 
   test('an empty FieldError renders nothing', () => {

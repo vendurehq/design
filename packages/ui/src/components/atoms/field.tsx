@@ -148,6 +148,19 @@ function Field({
   )
 }
 
+/**
+ * Keeps helper controls independent of the enclosing Field. Context also
+ * follows children into portals. The contents wrapper resets inherited text
+ * color for inline tools without adding a layout box.
+ */
+function FieldReset({ children }: { children: React.ReactNode }) {
+  return (
+    <FieldContext.Provider value={null}>
+      <div className="contents text-foreground">{children}</div>
+    </FieldContext.Provider>
+  )
+}
+
 /** Gives a message a stable id and registers it with the enclosing Field. */
 function useFieldMessageId(id: string | undefined, kind: FieldMessageKind) {
   const generatedId = useId()
@@ -375,6 +388,7 @@ function FieldErrorMessage({
 export {
   Field,
   FieldLabel,
+  FieldReset,
   FieldDescription,
   FieldError,
   FieldGroup,
