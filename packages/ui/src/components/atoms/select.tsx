@@ -232,7 +232,7 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
 // CSS transitions reverse from their current values when an open or close is interrupted.
 const growFromTriggerMotion = cn(
   "peer/select group/select motion-safe:data-[side=none]:not-data-select-placed:[clip-path:inset(50%)]",
-  "motion-safe:data-[side=none]:data-[select-placed=starting]:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-[select-placed=starting]:duration-instant",
+  "motion-safe:data-[side=none]:data-[select-placed=starting]:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-[select-placed=starting]:duration-instant motion-safe:data-[side=none]:data-starting-style:duration-instant",
   "motion-safe:data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] motion-safe:data-[side=none]:duration-fold-open motion-safe:data-[side=none]:ease-soft motion-safe:data-[side=none]:data-ending-style:duration-fold-close motion-safe:data-[side=none]:data-ending-style:ease-soft",
   "motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-2xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)]",
   "motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0",
@@ -347,7 +347,7 @@ function SelectContent({
         // the list over the trigger; `fitOnScreen` then moves it into view.
         className={cn(
           "isolate z-50 min-h-px [--select-fold:0] [--select-time:var(--transition-duration-fold-open)]",
-          "has-[>[data-ending-style]]:[--select-time:var(--transition-duration-fold-close)] has-[>[data-select-placed=starting]]:[--select-time:var(--transition-duration-instant)]",
+          "has-[>[data-ending-style]]:[--select-time:var(--transition-duration-fold-close)] has-[>:is([data-select-placed=starting],[data-starting-style])]:[--select-time:var(--transition-duration-instant)]",
           "has-[>:is([data-select-placed=starting],[data-starting-style],[data-ending-style])]:[--select-fold:1]"
         )}
       >
