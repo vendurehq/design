@@ -49,13 +49,11 @@ describe('Collapsible', () => {
     expect(panel).toContain('motion-safe:data-ending-style:[transition-delay:0s]');
   });
 
-  test('reduced motion snaps the height and fades the panel', () => {
+  test('reduced motion only fades the panel while opening', () => {
     const panel = slotTokens(render(true), 'collapsible-content');
-    expect(panel).toContain('motion-reduce:transition-opacity');
-    expect(panel).toContain('motion-reduce:duration-fast');
+    expect(panel).toContain('motion-reduce:data-open:transition-opacity');
+    expect(panel).toContain('motion-reduce:data-open:duration-fast');
     expect(panel).toContain('motion-reduce:data-starting-style:opacity-0');
-    expect(panel).toContain('motion-reduce:data-ending-style:opacity-0');
-    expect(panel).toContain('motion-reduce:data-ending-style:h-(--collapsible-panel-height)');
   });
 
   test('a className is merged onto the panel', () => {
