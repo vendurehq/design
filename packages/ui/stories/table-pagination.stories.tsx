@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { TablePagination } from '../src/components/molecules/data-table/table-pagination.tsx';
 
 const meta = {
@@ -29,7 +29,7 @@ export const ServerMode: Story = {
     const [page, setPage] = useState(args.page);
     const [pageSize, setPageSize] = useState(args.pageSize);
     return (
-      <div className="w-[720px]">
+      <div className="w-[720px] max-w-full">
         <TablePagination
           {...args}
           page={page}
@@ -42,6 +42,25 @@ export const ServerMode: Story = {
         />
       </div>
     );
+  },
+};
+
+export const ChangePageSize: Story = {
+  ...ServerMode,
+  args: { pageSize: 10, pageSizeOptions: [10, 20, 100] },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox');
+    const body = within(canvasElement.ownerDocument.body);
+    const controls = trigger.closest('[data-slot="table-pagination"]')?.children[1];
+    if (!controls) throw new Error('Pagination controls are missing');
+    await canvasElement.ownerDocument.fonts.ready;
+    const bounds = controls.getBoundingClientRect().toJSON();
+    for (const size of ['20', '100', '10']) {
+      await userEvent.click(trigger);
+      await userEvent.click(await body.findByRole('option', { name: size, exact: true }));
+      await expect(trigger.querySelector('[data-slot=select-value]')).toHaveTextContent(size);
+      await expect(controls.getBoundingClientRect().toJSON()).toEqual(bounds);
+    }
   },
 };
 

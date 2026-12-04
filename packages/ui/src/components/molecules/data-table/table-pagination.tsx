@@ -227,7 +227,19 @@ function TablePagination({
               </span>
               <Select value={pageSize} onValueChange={(value) => onPageSizeChange(Number(value))}>
                 <SelectTrigger aria-label={t.pageSize} className="w-fit">
-                  <SelectValue />
+                  {/* Size the trigger to its widest option in the current font. */}
+                  <span className="grid">
+                    <SelectValue className="col-start-1 row-start-1" />
+                    {pageSizeOptions.map((size) => (
+                      <span
+                        key={size}
+                        aria-hidden="true"
+                        className="invisible col-start-1 row-start-1"
+                      >
+                        {size}
+                      </span>
+                    ))}
+                  </span>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
