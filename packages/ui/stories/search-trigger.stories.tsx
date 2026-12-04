@@ -29,6 +29,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function labelTextRect(label: HTMLElement) {
+  const range = label.ownerDocument.createRange();
+  range.selectNodeContents(label);
+  return range.getBoundingClientRect();
+}
+
 // The consumer binds the shortcut and opens the palette; the trigger only
 // shows the shortcut and calls `onClick`.
 function usePaletteShortcut(open: () => void) {
@@ -81,6 +87,9 @@ export const Default: Story = {
     await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     const apple = /mac|iphone|ipad/i.test(navigator.platform);
     await expect(trigger).toHaveTextContent(apple ? '⌘K' : 'Ctrl K');
+    const icon = trigger.querySelector('svg')?.getBoundingClientRect();
+    const label = labelTextRect(canvas.getByText('Search'));
+    await expectPx(icon && label.left - icon.right, 8, 'icon to label');
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(body.getByRole('dialog')).toBeVisible());
@@ -250,11 +259,14 @@ export const RightToLeft: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const trigger = within(canvasElement).getByRole('button', { name: 'Search (command palette)' });
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: 'Search (command palette)' });
     const box = trigger.getBoundingClientRect();
     const icon = trigger.querySelector('svg')?.getBoundingClientRect();
     const kbd = trigger.querySelector('[data-slot="kbd"]')?.getBoundingClientRect();
+    const label = labelTextRect(canvas.getByText('Search'));
     await expect(icon && Math.round(box.right - icon.right)).toBe(10);
     await expect(kbd && Math.round(kbd.left - box.left)).toBe(6);
+    await expectPx(icon && icon.left - label.right, 8, 'icon to label');
   },
 };

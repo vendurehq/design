@@ -96,7 +96,7 @@ function SearchTrigger({
           aria-hidden
           className="size-3.5 opacity-55 transition-opacity duration-quick ease-soft group-hover/search-trigger:opacity-85"
         />
-        <span className={cn('min-w-0 flex-1 truncate', hidden)}>{label}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-start', hidden)}>{label}</span>
       </span>
       {shortcutKey ? (
         <Kbd
