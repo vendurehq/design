@@ -129,6 +129,7 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
   if (!popup?.parentElement) return () => {}
   const positioner = popup.parentElement
   let origin: HTMLElement | null = null
+  let triggerCenter = 0
   let placed = ""
   const place = () => {
     if (popup.dataset.side !== "none") {
@@ -145,8 +146,9 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
     if (popup.hasAttribute("data-ending-style") || popup.hasAttribute("data-closed")) {
       const picked = popup.querySelector<HTMLElement>("[data-slot=select-item][data-selected]")
       if (origin && picked && picked !== origin && !popup.hasAttribute("data-picking")) {
-        // Use the two actual rows: groups, separators and wrapped labels can change their spacing.
-        popup.style.setProperty("--select-pick-shift", `${origin.getBoundingClientRect().top - picked.getBoundingClientRect().top}px`)
+        // The list may have scrolled since opening. Return the picked label to the field.
+        const row = picked.getBoundingClientRect()
+        popup.style.setProperty("--select-pick-shift", `${triggerCenter - (row.top + row.height / 2)}px`)
         popup.setAttribute("data-picking", "")
       }
       return
@@ -179,6 +181,7 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
     if (popup.style.minWidth !== minWidth) popup.style.minWidth = minWidth
     popupBox = popup.getBoundingClientRect()
     const radius = getComputedStyle(trigger).borderTopLeftRadius
+    triggerCenter = box.top + box.height / 2
     const inset = [
       box.top - popupBox.top,
       popupBox.right - box.right,
@@ -233,6 +236,7 @@ const growFromTriggerMotion = cn(
   "motion-safe:data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] motion-safe:data-[side=none]:duration-fold-open motion-safe:data-[side=none]:ease-soft motion-safe:data-[side=none]:data-ending-style:duration-fold-close motion-safe:data-[side=none]:data-ending-style:ease-soft",
   "motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-2xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)]",
   "motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0",
+  "motion-safe:data-[side=none]:before:pointer-events-none motion-safe:data-[side=none]:before:absolute motion-safe:data-[side=none]:before:inset-0 motion-safe:data-[side=none]:before:-z-10 motion-safe:data-[side=none]:before:bg-field motion-safe:data-[side=none]:before:opacity-(--select-fold) motion-safe:data-[side=none]:before:transition-opacity motion-safe:data-[side=none]:before:duration-(--select-time) motion-safe:data-[side=none]:before:ease-soft",
   "motion-safe:data-[side=none]:data-picking:[&_[data-select-origin]:not([data-selected])]:opacity-0",
   "motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:z-10 motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]>*]:translate-y-(--select-pick-shift)"
 )

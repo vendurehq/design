@@ -299,6 +299,8 @@ function trackSelectedLabel(trigger: HTMLElement) {
   let fading = 0;
   let growing = 0;
   let uncovered = 0;
+  let shadowOffset = 0;
+  let shadowFrames = 0;
   const tick = () => {
     const popup = document.querySelector('[data-slot=select-content]') as HTMLElement | null;
     const label = popup?.querySelector('[data-selected]')?.firstElementChild;
@@ -319,6 +321,16 @@ function trackSelectedLabel(trigger: HTMLElement) {
       if ([top, right, bottom, left].some((inset) => inset > 0.5)) growing += 1;
       const box = popup.getBoundingClientRect();
       const visible = { top: box.top + top, right: box.right - right, bottom: box.bottom - bottom, left: box.left + left };
+      const cap = popup.parentElement?.querySelector('[data-slice="top"]');
+      const base = popup.parentElement?.querySelector('[data-slice="bottom"]');
+      if (cap && base && popup.hasAttribute('data-select-placed')) {
+        const upper = cap.getBoundingClientRect();
+        const lower = base.getBoundingClientRect();
+        shadowOffset = Math.max(shadowOffset,
+          Math.abs(upper.top - visible.top), Math.abs(lower.bottom - visible.bottom),
+          Math.abs(upper.left - visible.left), Math.abs(upper.right - visible.right));
+        shadowFrames++;
+      }
       const target = trigger.getBoundingClientRect();
       uncovered = Math.max(
         uncovered,
@@ -334,7 +346,7 @@ function trackSelectedLabel(trigger: HTMLElement) {
   return {
     stop() {
       running = false;
-      return { offset, frames, fading, growing, uncovered };
+      return { offset, frames, fading, growing, uncovered, shadowFrames, shadowOffset };
     },
   };
 }
@@ -381,12 +393,14 @@ export const SelectAlignedLook: Story = {
     // Keyboard close animates too.
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(popup.parentElement?.hidden || !popup.isConnected).toBe(true));
-    const { offset, frames, fading, growing, uncovered } = track.stop();
+    const { offset, frames, fading, growing, uncovered, shadowFrames, shadowOffset } = track.stop();
     // The list was on screen for the whole motion, not for one frame.
     await expect(frames).toBeGreaterThan(8);
     await expect(growing).toBeGreaterThan(4);
     await expect(fading).toBe(0);
     await expect(uncovered).toBeLessThan(0.5);
+    await expect(shadowFrames).toBeGreaterThan(4);
+    await expect(shadowOffset, 'Shadow caps follow the visible panel').toBeLessThan(1);
     // The label never left the trigger label.
     await expect(offset).toBeLessThan(0.5);
   },
