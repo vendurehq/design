@@ -204,6 +204,70 @@ export const WithRadioItems: Story = {
   },
 };
 
+export const WithItemShortcuts: Story = {
+  render: () => (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>
+        Order options
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>
+          Search orders
+          <DropdownMenuShortcut>Ctrl+K</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuRadioGroup defaultValue="newest">
+          <DropdownMenuRadioItem value="newest">
+            Newest first
+            <DropdownMenuShortcut>Ctrl+1</DropdownMenuShortcut>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="oldest">
+            Oldest first
+            <DropdownMenuShortcut>Ctrl+2</DropdownMenuShortcut>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="total" disabled>
+            Order total
+            <DropdownMenuShortcut>Ctrl+3</DropdownMenuShortcut>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuCheckboxItem defaultChecked>
+          Show archived
+          <DropdownMenuShortcut>Ctrl+4</DropdownMenuShortcut>
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'Order options' });
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const menu = await within(document.body).findByRole('menu');
+    const items = within(menu);
+    const plainShortcut = items.getByText('Ctrl+K');
+    const disabledShortcut = items.getByText('Ctrl+3');
+    const shortcuts = [
+      plainShortcut,
+      items.getByText('Ctrl+1'),
+      items.getByText('Ctrl+2'),
+      disabledShortcut,
+      items.getByText('Ctrl+4'),
+    ];
+    const mutedColor = getComputedStyle(plainShortcut).color;
+
+    await expect(items.getByRole('menuitem')).toHaveFocus();
+    await checkCheckedRowLook(menu);
+    for (const [index, shortcut] of shortcuts.entries()) {
+      if (index > 0) await userEvent.keyboard('{ArrowDown}');
+      await expect(shortcut.parentElement).toHaveFocus();
+      await expect(getComputedStyle(shortcut).fontWeight).toBe('400');
+      await expect(getComputedStyle(shortcut).color).toBe(mutedColor);
+    }
+
+    await expect(getComputedStyle(disabledShortcut).filter).toBe('opacity(0.5)');
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 function SideMenu({ label, align }: { label: string; align?: 'start' | 'end' }) {
   return (
     <DropdownMenu>
