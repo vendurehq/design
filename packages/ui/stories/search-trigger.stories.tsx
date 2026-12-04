@@ -89,6 +89,58 @@ export const Default: Story = {
   },
 };
 
+function visibleFraction(element: Element) {
+  return new Promise<number>((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+      observer.disconnect();
+      resolve(entry.intersectionRatio);
+    });
+    observer.observe(element);
+  });
+}
+
+/** The shortcut leaves the field when its container narrows and returns when it grows. */
+export const NarrowContainer: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-4">
+      <div className="w-13.5">
+        <SearchTrigger {...args} className="w-full" />
+      </div>
+      <div className="w-55" dir="rtl">
+        <SearchTrigger {...args} className="w-full" label="بحث" shortcutKey="ض" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const narrow = canvas.getByRole('button', { name: 'Search (command palette)' });
+    const expanded = canvas.getByRole('button', { name: 'بحث (command palette)' });
+    const narrowShortcut = narrow.querySelector('kbd');
+    const expandedShortcut = expanded.querySelector('kbd');
+    if (!narrowShortcut || !expandedShortcut) throw new Error('Expected both shortcut hints');
+    await expect(await visibleFraction(narrowShortcut)).toBe(0);
+    await expect(await visibleFraction(expandedShortcut)).toBe(1);
+    await expect(expandedShortcut).toHaveTextContent('ض');
+    await expect(within(narrow).getByText('Search')).toBeVisible();
+
+    await userEvent.tab();
+    await expect(narrow).toHaveFocus();
+    const apple = /mac|iphone|ipad/i.test(navigator.platform);
+    await expect(narrow).toHaveAttribute('aria-keyshortcuts', apple ? 'Meta+K' : 'Control+K');
+    try {
+      narrow.style.width = '220px';
+      await expect(await visibleFraction(narrowShortcut)).toBe(1);
+      expanded.style.width = '54px';
+      await expect(await visibleFraction(expandedShortcut)).toBe(0);
+    } finally {
+      narrow.style.removeProperty('width');
+      expanded.style.removeProperty('width');
+      narrow.blur();
+    }
+  },
+};
+
 // `collapse="always"`: the 28px icon button of a narrow top bar. The default
 // `collapse="md"` turns into it below 768px.
 /**
