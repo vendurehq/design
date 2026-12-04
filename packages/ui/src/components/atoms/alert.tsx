@@ -119,7 +119,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-title"
       className={cn(
-        "[&_a]:hover:text-foreground col-start-1 font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3",
+        "[&_a:where(:not([data-slot=text-link]))]:hover:text-foreground col-start-1 font-semibold group-has-[>svg]/alert:col-start-2 [&_a:where(:not([data-slot=text-link]))]:underline [&_a:where(:not([data-slot=text-link]))]:underline-offset-3",
         className
       )}
       {...props}
@@ -135,7 +135,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-foreground-secondary [&_a]:hover:text-foreground col-start-1 text-sm text-balance wrap-anywhere group-has-[>svg]/alert:col-start-2 md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        "text-foreground-secondary [&_a:where(:not([data-slot=text-link]))]:hover:text-foreground col-start-1 text-sm text-balance wrap-anywhere group-has-[>svg]/alert:col-start-2 md:text-pretty [&_a:where(:not([data-slot=text-link]))]:underline [&_a:where(:not([data-slot=text-link]))]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
         className
       )}
       {...props}
