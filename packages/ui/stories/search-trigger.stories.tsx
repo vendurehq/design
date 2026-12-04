@@ -137,15 +137,20 @@ export const NarrowContainer: Story = {
         [narrow, narrowShortcut, within(narrow).getByText('Search')],
         [expanded, expandedShortcut, within(expanded).getByText('بحث')],
       ] as const) {
-        const labelWidthsWithShortcut = [];
+        const truncatedWidths = [];
+        let fullLabelHasFit = false;
+        let visibleShortcutCount = 0;
         for (let width = 54; width <= 150; width += 1) {
           trigger.style.width = `${width}px`;
-          if (shortcut.getBoundingClientRect().top < trigger.getBoundingClientRect().bottom) {
-            labelWidthsWithShortcut.push(label.getBoundingClientRect().width);
-          }
+          const labelFits = label.clientWidth === label.scrollWidth;
+          const shortcutVisible =
+            shortcut.getBoundingClientRect().top < trigger.getBoundingClientRect().bottom;
+          if (shortcutVisible) visibleShortcutCount += 1;
+          if (!labelFits && (fullLabelHasFit || shortcutVisible)) truncatedWidths.push(width);
+          fullLabelHasFit ||= labelFits;
         }
-        await expect(labelWidthsWithShortcut.length).toBeGreaterThan(0);
-        await expect(Math.min(...labelWidthsWithShortcut)).toBeGreaterThan(30);
+        await expect(visibleShortcutCount).toBeGreaterThan(0);
+        await expect(truncatedWidths).toEqual([]);
       }
     } finally {
       narrow.style.removeProperty('width');
@@ -166,7 +171,7 @@ export const LongLabel: Story = {
     const label = canvas.getByText(longLabel);
     const shortcut = trigger.querySelector('kbd');
     if (!shortcut) throw new Error('Expected the shortcut hint');
-    await expect(await visibleFraction(shortcut)).toBe(1);
+    await expect(await visibleFraction(shortcut)).toBe(0);
     await expect(label.clientWidth).toBeGreaterThan(30);
     await expect(label.clientWidth).toBeLessThan(label.scrollWidth);
     try {

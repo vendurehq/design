@@ -89,9 +89,9 @@ function SearchTrigger({
       className={cn(fieldClass, box, className)}
       {...props}
     >
-      {/* Reserve the icon, gap and 5ch of label space before fitting the shortcut.
+      {/* Fit the label at its natural width before fitting the shortcut.
           The full-height row keeps a wrapped shortcut entirely outside the clip. */}
-      <span className="flex h-full min-w-[min(100%,calc(var(--spacing)*5.5+5ch))] flex-1 items-center justify-center gap-2">
+      <span className="flex h-full min-w-0 flex-auto items-center justify-center gap-2">
         <SearchIcon
           aria-hidden
           className="size-3.5 opacity-55 transition-opacity duration-quick ease-soft group-hover/search-trigger:opacity-85"
