@@ -99,6 +99,61 @@ export const External: Story = {
   },
 };
 
+/** Punctuation follows the arrow in both writing directions, including at the end of a line. */
+export const ExternalPunctuation: Story = {
+  render: () => (
+    <div className="text-foreground flex max-w-md flex-col gap-6 text-sm">
+      <div dir="ltr" className="flex flex-col gap-2">
+        <p>
+          Read the <TextLink href="#terms" external>terms of service</TextLink>, then continue.
+        </p>
+        <p>
+          See <TextLink href="#licensing" external>how licensing works</TextLink>.
+        </p>
+        <p>
+          Check the <TextLink href="#status" external>status page</TextLink> for updates.
+        </p>
+        <p>
+          Read the <TextLink href="#refunds">refund policy</TextLink>.
+        </p>
+      </div>
+      <div dir="rtl" lang="ar" className="flex flex-col gap-2">
+        <p>
+          اقرأ <TextLink href="#terms" external>شروط الخدمة</TextLink>، ثم تابع.
+        </p>
+        <p>
+          راجع <TextLink href="#licensing" external>طريقة الترخيص</TextLink>.
+        </p>
+        <p>
+          تحقق من <TextLink href="#status" external>صفحة الحالة</TextLink> لمعرفة المستجدات.
+        </p>
+        <p>
+          اقرأ <TextLink href="#refunds">سياسة الاسترداد</TextLink>.
+        </p>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const paragraph of canvasElement.querySelectorAll('p')) {
+      const arrow = paragraph.querySelector<SVGSVGElement>('svg');
+      const punctuation = arrow?.closest('a')?.nextSibling;
+      if (!arrow || !punctuation?.textContent?.match(/^[.,،]/)) continue;
+
+      const range = document.createRange();
+      range.setStart(punctuation, 0);
+      range.setEnd(punctuation, 1);
+      const glyph = range.getBoundingClientRect();
+      const bounds = arrow.getBBox();
+      const matrix = arrow.getScreenCTM()!;
+      const tip = new DOMPoint(bounds.x + bounds.width, 0).matrixTransform(matrix);
+      const gap = matrix.a < 0 ? tip.x - glyph.right : glyph.left - tip.x;
+      await expect(gap).toBeLessThan(2);
+      await expect(glyph.top).toBeLessThan(tip.y + arrow.getBoundingClientRect().height);
+      await expect(glyph.bottom).toBeGreaterThan(tip.y);
+    }
+  },
+};
+
 /** Stands in for a router's link component, such as TanStack Router's `Link`. */
 function RouterLink({ to, ...props }: React.ComponentProps<'a'> & { to: string }) {
   return <a data-router-link="" href={`#${to}`} {...props} />;
