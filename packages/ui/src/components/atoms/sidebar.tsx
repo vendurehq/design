@@ -223,10 +223,12 @@ function Sidebar({
           }
           side={side}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t.mobileTitle}</SheetTitle>
-            <SheetDescription>{t.mobileDescription}</SheetDescription>
-          </SheetHeader>
+          <div className="sr-only">
+            <SheetHeader>
+              <SheetTitle>{t.mobileTitle}</SheetTitle>
+              <SheetDescription>{t.mobileDescription}</SheetDescription>
+            </SheetHeader>
+          </div>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
