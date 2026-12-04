@@ -57,8 +57,8 @@ export const ChangePageSize: Story = {
     const bounds = controls.getBoundingClientRect().toJSON();
     for (const size of ['20', '100', '10']) {
       await userEvent.click(trigger);
-      await userEvent.click(await body.findByRole('option', { name: size, exact: true }));
-      await expect(trigger.querySelector('[data-slot=select-value]')).toHaveTextContent(size);
+      await userEvent.click(await body.findByRole('option', { name: size }));
+      await expect(trigger.querySelector('[data-slot=select-value]')?.textContent).toBe(size);
       await expect(controls.getBoundingClientRect().toJSON()).toEqual(bounds);
     }
   },
