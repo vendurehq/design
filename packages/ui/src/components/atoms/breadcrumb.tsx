@@ -361,6 +361,8 @@ function useCrumbTrigger({
         truncate
         activeKey={currentLabel}
         className="justify-items-start overflow-x-clip whitespace-nowrap"
+        // The visible label supplies the grid baseline, even if the first slot is empty.
+        labelClassName="data-[swap=in]:self-baseline"
       />
       <ChevronsUpDownIcon
         aria-hidden

@@ -1154,3 +1154,69 @@ export const SearchMenuPendingRenamed: Story = {
   render: () => <PendingProject known="Northwind EU" />,
   play: ({ canvasElement }) => checkKnownThenConfirmed(canvasElement, 'Projects', 'Northwind EU', northwind),
 };
+
+const baselineCases = ['items-center', 'items-baseline'].flatMap(alignment =>
+  ['text-sm', 'text-base'].flatMap(size =>
+    [undefined, 'Products'].map(placeholder => ({ alignment, size, placeholder })),
+  ),
+);
+
+function textBaseline(element: HTMLElement) {
+  // A zero-size inline box sits on the same baseline as the text.
+  const probe = element.ownerDocument.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  element.append(probe);
+  const baseline = probe.getBoundingClientRect().top;
+  probe.remove();
+  return baseline;
+}
+
+export const MenuBaseline: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <div className="grid gap-6">
+      {baselineCases.map(({ alignment, size, placeholder }) => (
+        <section
+          key={alignment + size + placeholder}
+          data-alignment={alignment}
+          data-baseline-case={size}
+          data-placeholder={placeholder !== undefined}
+        >
+          <p className="text-muted-foreground text-xs">
+            {alignment} · {size} · {placeholder ? 'With placeholder' : 'Without placeholder'}
+          </p>
+          <Breadcrumb aria-label={`Breadcrumb ${alignment} ${size} ${placeholder ? 'with' : 'without'} placeholder`}>
+            <BreadcrumbList className={`${size} ${alignment}`}>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#">Products</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbMenu
+                  label="Section"
+                  value="products"
+                  options={[
+                    { value: 'products', label: 'Products' },
+                    { value: 'collections', label: 'Collections' },
+                  ]}
+                  placeholder={placeholder}
+                  className={size}
+                />
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    const cases = canvasElement.querySelectorAll<HTMLElement>('[data-baseline-case]');
+    for (const row of cases) {
+      const link = within(row).getByRole('link', { name: 'Products' });
+      const trigger = within(row).getByRole('button', { name: 'Section: Products' });
+      const label = within(trigger).getByText('Products', { selector: '[data-swap="in"]' });
+      await expectPx(textBaseline(label) - textBaseline(link), 0);
+    }
+  },
+};
