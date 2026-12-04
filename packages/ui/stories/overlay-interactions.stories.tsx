@@ -374,7 +374,7 @@ export const SelectAlignedLook: Story = {
     await waitFor(() => {
       const style = getComputedStyle(popup);
       expect(style.transitionProperty).toBe('opacity, clip-path');
-      expect(style.transitionDuration).toBe('0.16s, 0.2s');
+      expect(style.transitionDuration).toBe('0.24s');
     });
     await waitFor(() => expect(popup.hasAttribute('data-starting-style')).toBe(false));
     await Promise.all(popup.getAnimations().map((animation) => animation.finished));

@@ -80,65 +80,13 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 stroke-2" />
+          <ChevronDownIcon data-slot="select-chevron" className="text-muted-foreground pointer-events-none size-4 stroke-2" />
         }
       />
     </SelectPrimitive.Trigger>
   )
 }
 
-/**
- * Turns a `box-shadow` value into `drop-shadow()` filters. A 1px ring (no
- * offset, no blur, a spread) becomes four 1px drop shadows, one per side.
- * A drop shadow's blur is a standard deviation, half a box-shadow blur, and it
- * has no spread: a soft shadow with a negative spread takes 0.4 of its blur
- * and 60% of its colour instead, which matches `shadow-overlay` in light and
- * dark within a few levels of grey.
- */
-function shadowToFilter(shadow: string) {
-  const outside = /[,\s]+(?![^(]*\))/
-  return shadow
-    .split(/,(?![^(]*\))/)
-    .flatMap((layer) => {
-      const parts = layer.trim().split(outside).filter((part) => part && part !== "inset")
-      const isLength = (part: string) => /^-?[\d.]+(px)?$/.test(part)
-      const [x = 0, y = 0, blur = 0, spread = 0] = parts.filter(isLength).map(parseFloat)
-      const color = parts.filter((part) => !isLength(part)).join(" ")
-      if (!color) return []
-      if (!x && !y && !blur && spread > 0) {
-        return [`${spread}px 0`, `-${spread}px 0`, `0 ${spread}px`, `0 -${spread}px`].map(
-          (offset) => `drop-shadow(${offset} 0 ${color})`
-        )
-      }
-      if (spread < 0) {
-        const lighter = `color-mix(in oklab, ${color} 60%, transparent)`
-        return [`drop-shadow(${x}px ${y}px ${blur * 0.4}px ${lighter})`]
-      }
-      return [`drop-shadow(${x}px ${y}px ${blur / 2}px ${color})`]
-    })
-    .join(" ")
-}
-
-/**
- * A list that Base UI places over its trigger (`data-side="none"`) covers the
- * trigger and grows out of it.
- *
- * Base UI moves the list so the selected item's text sits on the trigger's
- * text. The item text is further in than the trigger text, so the list starts
- * left of the trigger by the difference; at the trigger's width it then ends
- * inside the trigger, and the trigger's edge and chevron show beside it. The
- * list is made wider by that difference on both sides, so it overhangs the
- * trigger evenly.
- *
- * `--select-trigger-box` is the trigger's box as a `clip-path` inset of the
- * list. The list starts and ends clipped to it, so it opens out of the
- * trigger and closes back into it. A `clip-path` also clips the list's own
- * shadow, so the positioner draws the edge and the shadow as `drop-shadow`
- * filters, which follow the clip.
- *
- * Base UI positions the list on each open, so this runs on every style
- * change of the popup.
- */
 /**
  * Base UI puts the selected item on the trigger and cuts the list at the edge
  * of the screen, so a short list near an edge shows a few items and scrolls
@@ -177,43 +125,56 @@ function fitOnScreen(positioner: HTMLElement, list: HTMLElement) {
   list.dispatchEvent(new Event("scroll"))
 }
 
-function growFromTrigger(popup: HTMLElement | null) {
-  if (!popup) return () => {}
+function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLElement | null) {
+  if (!popup?.parentElement) return () => {}
   const positioner = popup.parentElement
+  let origin: HTMLElement | null = null
   let placed = ""
   const place = () => {
     if (popup.dataset.side !== "none") {
+      origin?.removeAttribute("data-select-origin")
+      origin = null
       placed = ""
       popup.style.removeProperty("min-width")
       popup.style.removeProperty("--select-trigger-box")
-      positioner?.style.removeProperty("filter")
+      delete popup.dataset.selectPlaced
       return
     }
     // A closing list keeps the box it opened from: a new box would turn the
     // closing transition towards it.
-    if (popup.hasAttribute("data-ending-style") || popup.hasAttribute("data-closed")) return
+    if (popup.hasAttribute("data-ending-style") || popup.hasAttribute("data-closed")) {
+      const picked = popup.querySelector<HTMLElement>("[data-slot=select-item][data-selected]")
+      if (origin && picked && picked !== origin && !popup.hasAttribute("data-picking")) {
+        // Use the two actual rows: groups, separators and wrapped labels can change their spacing.
+        popup.style.setProperty("--select-pick-shift", `${origin.getBoundingClientRect().top - picked.getBoundingClientRect().top}px`)
+        popup.setAttribute("data-picking", "")
+      }
+      return
+    }
+    popup.removeAttribute("data-picking")
     const list = popup.querySelector<HTMLElement>("[role=listbox]")
-    const trigger = list?.id
-      ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(list.id)}"]`)
-      : null
-    const value = trigger?.querySelector<HTMLElement>("[data-slot=select-value]")
+    // Base UI writes this height after placing the aligned list.
+    const trigger = registeredTrigger ?? (list?.id
+      ? popup.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(list.id)}"]`)
+      : null)
+    if (!popup.style.height || !popup.offsetWidth || !trigger) return
+    const value = trigger.querySelector<HTMLElement>("[data-slot=select-value]")
     const item =
       popup.querySelector<HTMLElement>("[data-slot=select-item][data-selected]") ??
       popup.querySelector<HTMLElement>("[data-slot=select-item]")
     const text = item?.firstElementChild
-    if (!trigger || !value || !text || !popup.offsetWidth) return
-    if (positioner && list) fitOnScreen(positioner, list)
+    if (list) fitOnScreen(positioner, list)
     const rtl = getComputedStyle(popup).direction === "rtl"
     const box = trigger.getBoundingClientRect()
-    const valueBox = value.getBoundingClientRect()
-    const textBox = text.getBoundingClientRect()
+    const valueBox = value?.getBoundingClientRect()
+    const textBox = text?.getBoundingClientRect()
     let popupBox = popup.getBoundingClientRect()
-    const overhang = Math.max(
+    const overhang = valueBox && textBox ? Math.max(
       0,
       rtl
         ? popupBox.right - textBox.right - (box.right - valueBox.right)
         : textBox.left - popupBox.left - (valueBox.left - box.left)
-    )
+    ) : 0
     const minWidth = `calc(var(--anchor-width) + ${2 * overhang}px)`
     if (popup.style.minWidth !== minWidth) popup.style.minWidth = minWidth
     popupBox = popup.getBoundingClientRect()
@@ -230,31 +191,78 @@ function growFromTrigger(popup: HTMLElement | null) {
     // Writing a style is a style change, which runs this again: skip a write
     // that would only repeat the last one.
     if (clip === placed) return
+    const firstPlacement = !placed
     placed = clip
     popup.style.setProperty("--select-trigger-box", clip)
-    if (positioner) {
-      positioner.style.filter = shadowToFilter(
-        getComputedStyle(popup).getPropertyValue("--shadow-overlay")
-      )
+    positioner.style.setProperty("--select-cap", `${box.height / 2}px`)
+    positioner.style.setProperty("--select-top", `${box.top - popupBox.top}px`)
+    positioner.style.setProperty("--select-bottom", `${popupBox.bottom - box.bottom}px`)
+    positioner.style.setProperty("--select-left", `${box.left - popupBox.left}px`)
+    positioner.style.setProperty("--select-right", `${popupBox.right - box.right}px`)
+    const chevron = trigger.querySelector("[data-slot=select-chevron]")?.getBoundingClientRect()
+    const mark = item?.querySelector("[data-slot=select-mark]")?.getBoundingClientRect()
+    if (chevron && mark) {
+      positioner.style.setProperty("--select-mark-shift", `${chevron.left - mark.left}px`)
+    }
+    if (firstPlacement && list?.getAttribute("aria-multiselectable") !== "true") {
+      origin = item
+      origin?.setAttribute("data-select-origin", "")
+    }
+    if (firstPlacement) {
+      // Placement can finish after Base UI clears data-starting-style. Commit
+      // both collapsed styles together before letting their transitions run.
+      popup.dataset.selectPlaced = "starting"
+      void positioner.offsetWidth
+      popup.dataset.selectPlaced = ""
     }
   }
   const observer = new MutationObserver(place)
-  observer.observe(popup, { attributes: true, attributeFilter: ["style", "data-side", "data-closed"] })
+  observer.observe(popup, { attributes: true, attributeFilter: ["style", "data-side", "data-closed", "data-ending-style"] })
   place()
-  return () => observer.disconnect()
+  return () => {
+    observer.disconnect()
+    origin?.removeAttribute("data-select-origin")
+  }
 }
 
-/**
- * The motion of a list over its trigger. It has no side, so it drops the
- * popup's 2px slide and its scale, and keeps its opacity at 1: from the first
- * frame it covers the trigger. Its `clip-path` grows from the trigger's box
- * (`--select-trigger-box`) to its own, with the popup's timings: `normal` on
- * the strong ease-out to open, `quick` on `ease-soft` to close. A transition
- * starts from where the last one stopped, so a list closed while it opens
- * turns back from there. Reduced motion keeps only the popup's fade.
- */
-const growFromTriggerMotion =
-  "data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] data-[side=none]:[transition-duration:var(--transition-duration-popup-fade),var(--transition-duration-normal)] data-[side=none]:data-ending-style:duration-quick motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0"
+// The popup and the three shadow slices use the same inset distances and timing.
+// CSS transitions reverse from their current values when an open or close is interrupted.
+const growFromTriggerMotion = cn(
+  "peer/select group/select motion-safe:data-[side=none]:not-data-select-placed:[clip-path:inset(50%)]",
+  "motion-safe:data-[side=none]:data-[select-placed=starting]:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-[select-placed=starting]:duration-instant",
+  "motion-safe:data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] motion-safe:data-[side=none]:duration-fold-open motion-safe:data-[side=none]:ease-soft motion-safe:data-[side=none]:data-ending-style:duration-fold-close motion-safe:data-[side=none]:data-ending-style:ease-soft",
+  "motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-2xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)]",
+  "motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0",
+  "motion-safe:data-[side=none]:data-picking:[&_[data-select-origin]:not([data-selected])]:opacity-0",
+  "motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:z-10 motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]>*]:translate-y-(--select-pick-shift)"
+)
+
+// The caps keep their blur and corner radius as they move. The middle slice
+// supplies the straight edges between them. The bleed leaves the shadow visible outside the panel.
+const shadowSlices = {
+  top: "[clip-path:inset(-4rem_-4rem_calc(100%_-_var(--select-cap))_-4rem)] translate-y-(--slice-top) transition-transform",
+  middle: "[clip-path:inset(calc(var(--slice-top)_+_var(--select-cap))_-4rem_calc(var(--slice-bottom)_+_var(--select-cap))_-4rem)] transition-[clip-path]",
+  bottom: "[clip-path:inset(calc(100%_-_var(--select-cap))_-4rem_-4rem_-4rem)] translate-y-[calc(-1*var(--slice-bottom))] transition-transform",
+}
+
+function SelectShadow() {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="select-shadow"
+      className={cn(
+        "pointer-events-none absolute inset-y-0 hidden motion-safe:peer-data-select-placed/select:block",
+        "[--slice-top:calc(var(--select-fold)*var(--select-top))] [--slice-bottom:calc(var(--select-fold)*var(--select-bottom))]",
+        "left-[calc(var(--select-fold)*var(--select-left))] right-[calc(var(--select-fold)*var(--select-right))] opacity-[calc(1-var(--select-fold))]",
+        "transition-[left,right,opacity] duration-(--select-time) ease-soft"
+      )}
+    >
+      {Object.entries(shadowSlices).map(([edge, motion]) => (
+        <div key={edge} data-slice={edge} className={cn("absolute inset-0 rounded-2xl shadow-overlay duration-(--select-time) ease-soft", motion)} />
+      ))}
+    </div>
+  )
+}
 
 // min-w-(--anchor-width) rather than w-(--anchor-width) so the popup can expand beyond the trigger to fit content
 /**
@@ -306,16 +314,17 @@ function SelectContent({
   const popupRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       alignRef(node)
-      const stop = growFromTrigger(node)
-      if (typeof ref === "function") ref(node)
-      else if (ref) ref.current = node
+      const stop = growFromTrigger(node, trigger)
+      const cleanup = typeof ref === "function" ? ref(node) : undefined
+      if (ref && typeof ref !== "function") ref.current = node
       return () => {
         stop()
-        if (typeof ref === "function") ref(null)
+        if (typeof cleanup === "function") cleanup()
+        else if (typeof ref === "function") ref(null)
         else if (ref) ref.current = null
       }
     },
-    [ref, alignRef]
+    [ref, alignRef, trigger]
   )
 
   const dir = usePopupDir()
@@ -332,7 +341,11 @@ function SelectContent({
         // than its min-height (100px by default) fits between the trigger
         // and the edge, and opens it beside the trigger instead. 1px keeps
         // the list over the trigger; `fitOnScreen` then moves it into view.
-        className="isolate z-50 min-h-px"
+        className={cn(
+          "isolate z-50 min-h-px [--select-fold:0] [--select-time:var(--transition-duration-fold-open)]",
+          "has-[>[data-ending-style]]:[--select-time:var(--transition-duration-fold-close)] has-[>[data-select-placed=starting]]:[--select-time:var(--transition-duration-instant)]",
+          "has-[>:is([data-select-placed=starting],[data-starting-style],[data-ending-style])]:[--select-fold:1]"
+        )}
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
@@ -352,6 +365,7 @@ function SelectContent({
           </SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
+        {alignItemWithTrigger && <SelectShadow />}
       </SelectPrimitive.Positioner>
     </SelectPrimitive.Portal>
   )
@@ -370,6 +384,24 @@ function SelectLabel({
   )
 }
 
+// The two strokes share their vertex in the closed chevron. As the list
+// unfolds, the first shortens and the second lengthens to form the check.
+function SelectFoldMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2"
+      className={cn(
+        "hidden size-4 text-muted-foreground opacity-0 group-data-selected/menu-check:opacity-100 motion-safe:group-data-select-placed/select:block",
+        "[--mark-open:calc(1_-_var(--select-fold))] [translate:calc(var(--select-fold)*var(--select-mark-shift,0px))_0]",
+        "transition-transform duration-(--select-time) ease-soft **:transition-transform **:duration-(--select-time) **:ease-soft"
+      )}>
+      <g className="[translate:calc(-2px*var(--mark-open))_calc(1px*var(--mark-open))]">
+        <line x1="12" y1="15" x2="3.515" y2="15" className="origin-[12px_15px] [transform:rotate(45deg)_scaleX(calc(1_-_.33*var(--mark-open)))]" />
+        <line x1="12" y1="15" x2="20.485" y2="15" className="origin-[12px_15px] [transform:rotate(-45deg)_scaleX(calc(1_+_.33*var(--mark-open)))]" />
+      </g>
+    </svg>
+  )
+}
+
 function SelectItem({
   className,
   children,
@@ -381,6 +413,7 @@ function SelectItem({
       className={cn(
         menuItemDisabled,
         menuCheckItem,
+        "motion-safe:group-data-select-placed/select:transition-opacity motion-safe:group-data-select-placed/select:*:transition-transform motion-safe:group-data-select-placed/select:duration-fold-close motion-safe:group-data-select-placed/select:*:duration-fold-close motion-safe:group-data-select-placed/select:ease-soft motion-safe:group-data-select-placed/select:*:ease-soft",
         "not-data-disabled:focus:bg-muted not-data-disabled:focus:text-accent-foreground not-data-[variant=destructive]:not-data-disabled:focus:**:text-accent-foreground relative flex min-h-8.5 w-full cursor-default items-center gap-2 rounded-[calc(var(--radius-2xl)-5px)] py-1.5 pe-8 ps-2 text-sm text-foreground-secondary data-selected:text-foreground outline-hidden select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&>:first-child>svg:not([class*='opacity-'])]:opacity-55 [&>:first-child>svg:not([class*='opacity-'])]:transition-opacity [&>:first-child>svg:not([class*='opacity-'])]:duration-moderate not-data-disabled:focus:[&>:first-child>svg:not([class*='opacity-'])]:opacity-85 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
@@ -389,8 +422,9 @@ function SelectItem({
       <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
-      <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
-        <MenuCheck />
+      <span data-slot="select-mark" className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
+        <span className="flex motion-safe:group-data-select-placed/select:hidden"><MenuCheck /></span>
+        <SelectFoldMark />
       </span>
     </SelectPrimitive.Item>
   )
