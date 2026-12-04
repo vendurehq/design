@@ -243,10 +243,16 @@ export const WithItemShortcuts: Story = {
     await userEvent.keyboard('{Enter}');
     const menu = await within(document.body).findByRole('menu');
     const items = within(menu);
-    const shortcuts = ['Ctrl+K', 'Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4'].map((text) =>
-      items.getByText(text),
-    );
-    const mutedColor = getComputedStyle(shortcuts[0]).color;
+    const plainShortcut = items.getByText('Ctrl+K');
+    const disabledShortcut = items.getByText('Ctrl+3');
+    const shortcuts = [
+      plainShortcut,
+      items.getByText('Ctrl+1'),
+      items.getByText('Ctrl+2'),
+      disabledShortcut,
+      items.getByText('Ctrl+4'),
+    ];
+    const mutedColor = getComputedStyle(plainShortcut).color;
 
     await expect(items.getByRole('menuitem')).toHaveFocus();
     await checkCheckedRowLook(menu);
@@ -257,7 +263,7 @@ export const WithItemShortcuts: Story = {
       await expect(getComputedStyle(shortcut).color).toBe(mutedColor);
     }
 
-    await expect(getComputedStyle(shortcuts[3]).filter).toBe('opacity(0.5)');
+    await expect(getComputedStyle(disabledShortcut).filter).toBe('opacity(0.5)');
     await userEvent.keyboard('{Escape}');
   },
 };
