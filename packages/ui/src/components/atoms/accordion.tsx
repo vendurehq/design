@@ -76,7 +76,7 @@ function AccordionContent({
     >
       <div
         className={cn(
-          "[&_a]:hover:text-foreground px-3 pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+          "[&_a:where(:not([data-slot=text-link]))]:hover:text-foreground px-3 pt-0 pb-4 [&_a:where(:not([data-slot=text-link]))]:underline [&_a:where(:not([data-slot=text-link]))]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
           className
         )}
       >
