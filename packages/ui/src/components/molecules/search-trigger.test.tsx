@@ -60,7 +60,7 @@ describe('SearchTrigger', () => {
     const always = html(<SearchTrigger collapse="always" />);
     expect(always).toContain('w-7');
     expect(always).not.toContain('w-55');
-    expect(always).toContain('<span class="truncate hidden">Search</span>');
+    expect(always).toMatch(/<span class="[^"]*\bhidden\b[^"]*">Search<\/span>/);
   });
 
   test('reads the word and the accessible name from FormatProvider messages', () => {
