@@ -62,8 +62,8 @@ interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'child
 
 /**
  * The search field in a top bar. It is a button: a click opens the command
- * palette (the consumer's `onClick`), and the shortcut that also opens it
- * shows at the end.
+ * palette (the consumer's `onClick`). The shortcut hint shows at the end
+ * when there is room beside the label.
  */
 function SearchTrigger({
   className,
@@ -89,13 +89,14 @@ function SearchTrigger({
       className={cn(fieldClass, box, className)}
       {...props}
     >
-      {/* Give the first row the full height so a shortcut that wraps is clipped in full. */}
-      <span className="flex h-full flex-1 items-center justify-center gap-2">
+      {/* Reserve the icon, gap and 5ch of label space before fitting the shortcut.
+          The full-height row keeps a wrapped shortcut entirely outside the clip. */}
+      <span className="flex h-full min-w-[min(100%,calc(var(--spacing)*5.5+5ch))] flex-1 items-center justify-center gap-2">
         <SearchIcon
           aria-hidden
           className="size-3.5 opacity-55 transition-opacity duration-quick ease-soft group-hover/search-trigger:opacity-85"
         />
-        <span className={cn('w-0 flex-1 truncate', hidden)}>{label}</span>
+        <span className={cn('min-w-0 flex-1 truncate', hidden)}>{label}</span>
       </span>
       {shortcutKey ? (
         <Kbd

@@ -122,7 +122,7 @@ export const NarrowContainer: Story = {
     await expect(await visibleFraction(narrowShortcut)).toBe(0);
     await expect(await visibleFraction(expandedShortcut)).toBe(1);
     await expect(expandedShortcut).toHaveTextContent('ض');
-    await expect(within(narrow).getByText('Search')).toBeVisible();
+    await expect(within(narrow).getByText('Search').getBoundingClientRect().width).toBeGreaterThan(0);
 
     await userEvent.tab();
     await expect(narrow).toHaveFocus();
@@ -133,10 +133,50 @@ export const NarrowContainer: Story = {
       await expect(await visibleFraction(narrowShortcut)).toBe(1);
       expanded.style.width = '54px';
       await expect(await visibleFraction(expandedShortcut)).toBe(0);
+      for (const [trigger, shortcut, label] of [
+        [narrow, narrowShortcut, within(narrow).getByText('Search')],
+        [expanded, expandedShortcut, within(expanded).getByText('بحث')],
+      ] as const) {
+        const labelWidthsWithShortcut = [];
+        for (let width = 54; width <= 150; width += 1) {
+          trigger.style.width = `${width}px`;
+          if (shortcut.getBoundingClientRect().top < trigger.getBoundingClientRect().bottom) {
+            labelWidthsWithShortcut.push(label.getBoundingClientRect().width);
+          }
+        }
+        await expect(labelWidthsWithShortcut.length).toBeGreaterThan(0);
+        await expect(Math.min(...labelWidthsWithShortcut)).toBeGreaterThan(30);
+      }
     } finally {
       narrow.style.removeProperty('width');
       expanded.style.removeProperty('width');
       narrow.blur();
+    }
+  },
+};
+
+const longLabel = 'Search products, collections and customers';
+
+/** A long label can truncate in a fixed field and fill an intrinsically sized field. */
+export const LongLabel: Story = {
+  args: { label: longLabel, shortcutKey: 'PageDown' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: `${longLabel} (command palette)` });
+    const label = canvas.getByText(longLabel);
+    const shortcut = trigger.querySelector('kbd');
+    if (!shortcut) throw new Error('Expected the shortcut hint');
+    await expect(await visibleFraction(shortcut)).toBe(1);
+    await expect(label.clientWidth).toBeGreaterThan(30);
+    await expect(label.clientWidth).toBeLessThan(label.scrollWidth);
+    try {
+      for (const width of ['fit-content', 'auto']) {
+        trigger.style.width = width;
+        await expect(label.clientWidth).toBe(label.scrollWidth);
+        await expect(await visibleFraction(shortcut)).toBe(1);
+      }
+    } finally {
+      trigger.style.removeProperty('width');
     }
   },
 };
