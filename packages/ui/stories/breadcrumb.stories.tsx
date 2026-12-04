@@ -1185,7 +1185,7 @@ export const MenuBaseline: Story = {
           <p className="text-muted-foreground text-xs">
             {alignment} · {size} · {placeholder ? 'With placeholder' : 'Without placeholder'}
           </p>
-          <Breadcrumb>
+          <Breadcrumb aria-label={`Breadcrumb ${alignment} ${size} ${placeholder ? 'with' : 'without'} placeholder`}>
             <BreadcrumbList className={`${size} ${alignment}`}>
               <BreadcrumbItem>
                 <BreadcrumbLink href="#">Products</BreadcrumbLink>
