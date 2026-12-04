@@ -134,21 +134,50 @@ export const ExternalPunctuation: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    for (const paragraph of canvasElement.querySelectorAll('p')) {
-      const arrow = paragraph.querySelector<SVGSVGElement>('svg');
-      const punctuation = arrow?.closest('a')?.nextSibling;
-      if (!arrow || !punctuation?.textContent?.match(/^[.,،]/)) continue;
-
-      const range = document.createRange();
-      range.setStart(punctuation, 0);
-      range.setEnd(punctuation, 1);
-      const glyph = range.getBoundingClientRect();
+    const links = Array.from(canvasElement.querySelectorAll('a')).filter((link) =>
+      /^[.,،]/.test(link.nextSibling?.textContent ?? ''),
+    );
+    const externalLinks = links.filter((link) => link.hasAttribute('target'));
+    await expect(externalLinks).toHaveLength(4);
+    for (const link of externalLinks) {
+      const arrow = link.querySelector<SVGSVGElement>('[data-slot=text-link-external-icon]')!;
+      const rtl = getComputedStyle(link).direction === 'rtl';
+      const punctuation = document.createRange();
+      punctuation.setStart(link.nextSibling!, 0);
+      punctuation.setEnd(link.nextSibling!, 1);
+      const glyph = punctuation.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(link.firstChild!);
+      const labelRects = label.getClientRects();
+      const labelEnd = labelRects[labelRects.length - 1];
       const bounds = arrow.getBBox();
       const matrix = arrow.getScreenCTM()!;
-      const tip = new DOMPoint(bounds.x + bounds.width, 0).matrixTransform(matrix);
-      const gap = matrix.a < 0 ? tip.x - glyph.right : glyph.left - tip.x;
-      await expect(gap).toBeLessThan(2);
-      await expect(glyph.top).toBeLessThan(tip.y + arrow.getBoundingClientRect().height);
+      const tip = new DOMPoint(bounds.x + bounds.width, bounds.y).matrixTransform(matrix);
+      const tail = new DOMPoint(bounds.x, bounds.y).matrixTransform(matrix);
+      const stroke = (Number.parseFloat(getComputedStyle(arrow).strokeWidth) * Math.abs(matrix.a)) / 2;
+      const punctuationGap = (rtl ? tip.x - glyph.right : glyph.left - tip.x) - stroke;
+      const labelGap = (rtl ? labelEnd.left - tail.x : tail.x - labelEnd.right) - stroke;
+
+      link.focus();
+      await expect(link.matches(':focus-visible')).toBe(true);
+      const style = getComputedStyle(link);
+      await expect(style.outlineStyle).toBe('solid');
+      const outlineWidth = Number.parseFloat(style.outlineWidth);
+      await expect(outlineWidth).toBe(2);
+      const outlineReach = Math.max(0, outlineWidth + Number.parseFloat(style.outlineOffset));
+      const iconBox = arrow.getBoundingClientRect();
+      const linkBox = link.getBoundingClientRect();
+      const focusedEdge = rtl
+        ? Math.min(linkBox.left, iconBox.left)
+        : Math.max(linkBox.right, iconBox.right);
+      const clearance = (rtl ? focusedEdge - glyph.right : glyph.left - focusedEdge) - outlineReach;
+      await expect(clearance).toBeGreaterThanOrEqual(-0.1);
+      link.blur();
+
+      await expect(punctuationGap).toBeGreaterThan(1.5);
+      await expect(punctuationGap).toBeLessThan(2.5);
+      await expect(labelGap).toBeCloseTo(5.13, 1);
+      await expect(glyph.top).toBeLessThan(tip.y);
       await expect(glyph.bottom).toBeGreaterThan(tip.y);
     }
   },

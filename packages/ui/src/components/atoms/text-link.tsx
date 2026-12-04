@@ -19,6 +19,8 @@ import { cn } from "@vendure-io/ui/lib/utils"
 // would touch the next word, and the ring of one line would touch the next
 // line. While the ring shows, the underline is hidden: at offset 0 it would
 // run into the ring's lower edge, and the ring already marks the link.
+// The external link draws the ring inside its box to clear the punctuation
+// immediately after the arrow.
 // `box-decoration-clone` closes the ring on each line of a wrapped link.
 //
 // `default`: `primary` text, always underlined in `brand-indicator`. The text
@@ -95,7 +97,11 @@ function TextLink({
     render,
     props: mergeProps<"a">(
       {
-        className: cn(textLinkVariants({ tone }), className),
+        className: cn(
+          textLinkVariants({ tone }),
+          external && "focus-visible:-outline-offset-2",
+          className
+        ),
         ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}),
         children: external ? (
           <>
@@ -106,8 +112,10 @@ function TextLink({
               <ArrowUpRight
                 aria-hidden="true"
                 data-slot="text-link-external-icon"
-                // Give back some of the SVG's empty space after the arrow.
-                className="ms-0.5 -me-[0.125em] inline-block size-[0.875em] align-[-0.0625em] opacity-60 transition-opacity duration-moderate ease-soft group-hover/text-link:opacity-100 group-focus-visible/text-link:opacity-100 rtl:-scale-x-100"
+                // Crop two empty units at the inline end. Match the box to the
+                // viewBox so the arrow keeps its size and its gap from the label.
+                viewBox="0 0 22 24"
+                className="ms-0.5 inline-block h-[0.875em] w-[calc(0.875em*22/24)] align-[-0.0625em] opacity-60 transition-opacity duration-moderate ease-soft group-hover/text-link:opacity-100 group-focus-visible/text-link:opacity-100 rtl:-scale-x-100"
               />
             </span>
           </>
