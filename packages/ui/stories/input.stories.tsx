@@ -1,4 +1,3 @@
-import './read-only-alternatives.css';
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, userEvent, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
@@ -124,6 +123,12 @@ export const ReadOnly: Story = {
     const readOnly = within(canvas.getByRole('region', { name: 'Read-only' }));
     const disabled = within(canvas.getByRole('region', { name: 'Disabled' }));
 
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = 'var(--secondary)';
+    canvasElement.append(sample);
+    const readOnlyFill = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+
     for (const name of ['SKU', 'Note', 'Slug', 'Summary']) {
       const field = readOnly.getByRole<HTMLInputElement | HTMLTextAreaElement>('textbox', { name });
       const editableField = editable.getByRole('textbox', { name });
@@ -133,6 +138,7 @@ export const ReadOnly: Story = {
       const paintedEditable = editableField.closest('[data-slot=input-group]') ?? editableField;
       const paintedDisabled = disabledField.closest('[data-slot=input-group]') ?? disabledField;
 
+      await expect(getComputedStyle(paintedField).backgroundColor).toBe(readOnlyFill);
       await expect(getComputedStyle(paintedField).backgroundColor).not.toBe(
         getComputedStyle(paintedEditable).backgroundColor,
       );
@@ -202,66 +208,4 @@ export const Invalid: Story = {
       )}
     </LightAndDark>
   ),
-};
-
-function SlugComparison({ option }: { option: 'fill' | 'border' }) {
-  const [locked, setLocked] = useState(true);
-  return (
-    <section data-readonly-option={option} className="grid gap-3">
-      <h3 className="text-sm font-semibold">{option === 'fill' ? 'A · Subtle fill' : 'B · Dashed border'}</h3>
-      {(['Editable', 'Slug', 'Disabled'] as const).map((label) => (
-        <label key={label} className="grid gap-1 text-sm">
-          {label}
-          <InputGroup>
-            <InputGroupInput defaultValue="laptop" readOnly={label === 'Slug' && locked} disabled={label === 'Disabled'} />
-          </InputGroup>
-        </label>
-      ))}
-      <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setLocked(!locked)}>
-        {locked ? 'Unlock slug' : 'Lock slug'}
-      </Button>
-    </section>
-  );
-}
-
-export const ReadOnlyAlternatives: Story = {
-  globals: { theme: 'light' },
-  render: () => (
-    <div className="mx-auto grid max-w-6xl gap-6">
-      <figure className="grid gap-2">
-        <figcaption className="text-sm font-semibold">Product slug in the Dashboard</figcaption>
-        <img
-          src={new URL('./assets/read-only-slug-comparison.png', import.meta.url).href}
-          alt="Locked and unlocked Laptop slugs in light and dark themes. Option A changes the fill. Option B adds a dashed border. Editable and disabled references appear below."
-          width={1100}
-          height={587}
-          className="h-auto w-full"
-        />
-      </figure>
-      <LightAndDark>
-        {() => (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <SlugComparison option="fill" />
-            <SlugComparison option="border" />
-          </div>
-        )}
-      </LightAndDark>
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    for (const section of canvasElement.querySelectorAll<HTMLElement>('[data-readonly-option]')) {
-      const canvas = within(section);
-      const slug = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Slug' });
-      await expect(canvas.getByRole('textbox', { name: 'Disabled' })).toBeDisabled();
-      await userEvent.click(slug);
-      await expect(slug).toHaveFocus();
-      await userEvent.keyboard('x');
-      await expect(slug).toHaveValue('laptop');
-      await userEvent.click(canvas.getByRole('button', { name: 'Unlock slug' }));
-      await expect(slug).not.toHaveAttribute('readonly');
-      await userEvent.click(canvas.getByRole('button', { name: 'Lock slug' }));
-      await expect(slug).toHaveAttribute('readonly');
-    }
-    (document.activeElement as HTMLElement).blur();
-  },
 };
