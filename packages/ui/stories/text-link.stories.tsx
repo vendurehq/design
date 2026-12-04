@@ -139,49 +139,107 @@ export const ExternalPunctuation: Story = {
     );
     const externalLinks = links.filter((link) => link.hasAttribute('target'));
     await expect(externalLinks).toHaveLength(4);
-    for (const link of externalLinks) {
-      const arrow = link.querySelector<SVGSVGElement>('[data-slot=text-link-external-icon]')!;
-      const rtl = getComputedStyle(link).direction === 'rtl';
-      const punctuation = document.createRange();
-      punctuation.setStart(link.nextSibling!, 0);
-      punctuation.setEnd(link.nextSibling!, 1);
-      const glyph = punctuation.getBoundingClientRect();
-      const label = document.createRange();
-      label.selectNodeContents(link.firstChild!);
-      const labelRects = label.getClientRects();
-      const labelEnd = labelRects[labelRects.length - 1];
-      const bounds = arrow.getBBox();
-      const matrix = arrow.getScreenCTM()!;
-      const tip = new DOMPoint(bounds.x + bounds.width, bounds.y).matrixTransform(matrix);
-      const tail = new DOMPoint(bounds.x, bounds.y).matrixTransform(matrix);
-      const stroke = (Number.parseFloat(getComputedStyle(arrow).strokeWidth) * Math.abs(matrix.a)) / 2;
-      const punctuationGap = (rtl ? tip.x - glyph.right : glyph.left - tip.x) - stroke;
-      const labelGap = (rtl ? labelEnd.left - tail.x : tail.x - labelEnd.right) - stroke;
-
-      link.focus();
-      await expect(link.matches(':focus-visible')).toBe(true);
-      const style = getComputedStyle(link);
-      await expect(style.outlineStyle).toBe('solid');
-      const outlineWidth = Number.parseFloat(style.outlineWidth);
-      await expect(outlineWidth).toBe(2);
-      const outlineReach = Math.max(0, outlineWidth + Number.parseFloat(style.outlineOffset));
-      const iconBox = arrow.getBoundingClientRect();
-      const linkBox = link.getBoundingClientRect();
-      const focusedEdge = rtl
-        ? Math.min(linkBox.left, iconBox.left)
-        : Math.max(linkBox.right, iconBox.right);
-      const clearance = (rtl ? focusedEdge - glyph.right : glyph.left - focusedEdge) - outlineReach;
-      await expect(clearance).toBeGreaterThanOrEqual(-0.1);
-      link.blur();
-
-      await expect(punctuationGap).toBeGreaterThan(1.5);
-      await expect(punctuationGap).toBeLessThan(2.5);
-      await expect(labelGap).toBeCloseTo(5.13, 1);
-      await expect(glyph.top).toBeLessThan(tip.y);
-      await expect(glyph.bottom).toBeGreaterThan(tip.y);
+    const fixture = canvasElement.querySelector<HTMLElement>('div')!;
+    const rtlFixture = fixture.querySelector<HTMLElement>('[dir=rtl]')!;
+    await document.fonts.ready;
+    try {
+      for (const { fontSize, maxWidth } of [
+        { fontSize: 14, maxWidth: '' },
+        { fontSize: 12, maxWidth: '' },
+        { fontSize: 14, maxWidth: '158px' },
+      ]) {
+        fixture.style.fontSize = `${fontSize}px`;
+        fixture.style.maxWidth = maxWidth;
+        rtlFixture.style.maxWidth = maxWidth ? '85px' : '';
+        for (const link of externalLinks) {
+          await checkExternalPunctuation(link, fontSize);
+        }
+        if (maxWidth) {
+          const wrappedDirections = externalLinks
+            .filter((link) => link.getClientRects().length > 1)
+            .map((link) => getComputedStyle(link).direction);
+          await expect(wrappedDirections).toContain('ltr');
+          await expect(wrappedDirections).toContain('rtl');
+        }
+      }
+    } finally {
+      fixture.style.fontSize = '';
+      fixture.style.maxWidth = '';
+      rtlFixture.style.maxWidth = '';
     }
   },
 };
+
+async function checkExternalPunctuation(link: HTMLAnchorElement, fontSize: number) {
+  link.scrollIntoView({ block: 'nearest' });
+  const arrow = link.querySelector<SVGSVGElement>('[data-slot=text-link-external-icon]')!;
+  const rtl = getComputedStyle(link).direction === 'rtl';
+  const punctuation = document.createRange();
+  punctuation.setStart(link.nextSibling!, 0);
+  punctuation.setEnd(link.nextSibling!, 1);
+  const glyph = punctuation.getBoundingClientRect();
+  const label = document.createRange();
+  label.selectNodeContents(link.firstChild!);
+  const labelRects = Array.from(label.getClientRects());
+  const labelEnd = labelRects.at(-1)!;
+  const bounds = arrow.getBBox();
+  const matrix = arrow.getScreenCTM()!;
+  const tip = new DOMPoint(bounds.x + bounds.width, bounds.y).matrixTransform(matrix);
+  const tail = new DOMPoint(bounds.x, bounds.y).matrixTransform(matrix);
+  const stroke = (Number.parseFloat(getComputedStyle(arrow).strokeWidth) * Math.abs(matrix.a)) / 2;
+  const punctuationGap = (rtl ? tip.x - glyph.right : glyph.left - tip.x) - stroke;
+  const labelGap = (rtl ? labelEnd.left - tail.x : tail.x - labelEnd.right) - stroke;
+  const restingFragments = Array.from(link.getClientRects());
+  const arrowIsClickable = () => link.contains(document.elementFromPoint(tip.x, tip.y));
+  const punctuationIsClickable = () =>
+    link.contains(document.elementFromPoint(glyph.x + glyph.width / 2, tip.y));
+  await expect(arrowIsClickable()).toBe(true);
+  await expect(punctuationIsClickable()).toBe(false);
+
+  link.focus({ preventScroll: true });
+  try {
+    await expect(link.matches(':focus-visible')).toBe(true);
+    const style = getComputedStyle(link);
+    await expect(style.outlineStyle).toBe('solid');
+    const outlineWidth = Number.parseFloat(style.outlineWidth);
+    const outlineOffset = Number.parseFloat(style.outlineOffset);
+    await expect(outlineWidth).toBe(2);
+    // The outline must stay outside the label's line boxes.
+    await expect(outlineOffset).toBeGreaterThanOrEqual(0);
+    const focusedFragments = Array.from(link.getClientRects());
+    await expect(focusedFragments.map((rect) => rect.toJSON())).toEqual(
+      restingFragments.map((rect) => rect.toJSON()),
+    );
+    for (const rect of labelRects) {
+      await expect(
+        focusedFragments.some(
+          (fragment) =>
+            fragment.left <= rect.left &&
+            fragment.right >= rect.right &&
+            fragment.top <= rect.top &&
+            fragment.bottom >= rect.bottom,
+        ),
+      ).toBe(true);
+    }
+
+    const lastFragment = focusedFragments.at(-1)!;
+    const arrowClearance = (rtl ? tip.x - lastFragment.left : lastFragment.right - tip.x) - stroke;
+    const punctuationClearance = rtl
+      ? lastFragment.left - glyph.right
+      : glyph.left - lastFragment.right;
+    await expect(arrowClearance).toBeGreaterThan(0.3);
+    await expect(punctuationClearance).toBeGreaterThanOrEqual(outlineWidth + outlineOffset - 0.1);
+    await expect(arrowIsClickable()).toBe(true);
+    await expect(punctuationIsClickable()).toBe(false);
+  } finally {
+    link.blur();
+  }
+
+  await expect(punctuationGap).toBeLessThan(fontSize === 14 ? 2.65 : 2.55);
+  await expect(labelGap).toBeCloseTo(fontSize === 14 ? 5.13 : 4.68, 1);
+  await expect(glyph.top).toBeLessThan(tip.y);
+  await expect(glyph.bottom).toBeGreaterThan(tip.y);
+}
 
 /** Stands in for a router's link component, such as TanStack Router's `Link`. */
 function RouterLink({ to, ...props }: React.ComponentProps<'a'> & { to: string }) {
