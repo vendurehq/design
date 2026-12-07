@@ -923,15 +923,17 @@ export const RowSelection: Story = {
     const [selection, setSelection] = useState<RowSelectionState>({});
     const [view, setView] = useState<string>('all');
     const [query, setQuery] = useState('');
-    const states = orderViews.find((option) => option.value === view)?.states;
-    const needle = query.trim().toLowerCase();
-    const shown = orders.filter(
-      (order) =>
-        (states == null || (states as readonly string[]).includes(order.state)) &&
-        (needle === '' ||
-          order.customer.toLowerCase().includes(needle) ||
-          order.code.toLowerCase().includes(needle)),
-    );
+    const shown = useMemo(() => {
+      const states = orderViews.find((option) => option.value === view)?.states;
+      const needle = query.trim().toLowerCase();
+      return orders.filter(
+        (order) =>
+          (states == null || (states as readonly string[]).includes(order.state)) &&
+          (needle === '' ||
+            order.customer.toLowerCase().includes(needle) ||
+            order.code.toLowerCase().includes(needle)),
+      );
+    }, [view, query]);
     return (
       <DataTable<Order>
         rows={shown}
@@ -4377,6 +4379,46 @@ export const HeaderRowStaysWithToolbar: Story = {
   name: 'Bulk bar · first selection, toolbar: header row stays',
   render: RowSelection.render,
   play: playHeaderRowStays,
+};
+
+// Search alone (`toolbarEnd`, no `toolbar`): the bar covers the column header
+// row, and search stays where it is.
+export const HeaderRowStaysWithToolbarEnd: Story = {
+  name: 'Bulk bar · first selection, toolbarEnd only: header row stays',
+  render: () => {
+    const [selection, setSelection] = useState<RowSelectionState>({});
+    return (
+      <DataTable<Order>
+        rows={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        rowSelection={{ value: selection, onValueChange: setSelection }}
+        toolbarEnd={
+          <InputGroup className="w-64">
+            <InputGroupAddon align="inline-start">
+              <InputGroupText>
+                <SearchIcon />
+              </InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput placeholder="Search orders" aria-label="Search orders" />
+          </InputGroup>
+        }
+        bulkActions={({ selectedCount, clearSelection }) => (
+          <>
+            <span className="text-sm font-medium">{selectedCount} selected</span>
+            <Button variant="outline" size="sm" onClick={clearSelection}>
+              Clear
+            </Button>
+          </>
+        )}
+      />
+    );
+  },
+  play: async (context) => {
+    await playHeaderRowStays(context);
+    const search = within(context.canvasElement).getByRole('textbox', { name: 'Search orders' });
+    await expect(search.closest('[inert]')).toBeNull();
+  },
 };
 
 function LowToolbarTable({ initialSelection = {} }: { initialSelection?: RowSelectionState }) {
