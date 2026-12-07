@@ -63,6 +63,25 @@ describe('SearchTrigger', () => {
     expect(always).toMatch(/<span class="[^"]*\bhidden\b[^"]*">Search<\/span>/);
   });
 
+  test('width: 220px by default, or the container with width="full"', () => {
+    const tokens = (markup: string) =>
+      markup.match(/data-slot="search-trigger"[^>]*class="([^"]*)"/)?.[1]?.split(' ') ?? [];
+    const fixed = tokens(html(<SearchTrigger />));
+    expect(fixed).toContain('w-55');
+    expect(fixed).toContain('shrink-0');
+    const full = tokens(html(<SearchTrigger width="full" />));
+    expect(full).toContain('w-full');
+    expect(full).toContain('min-w-0');
+    expect(full).toContain('shrink');
+    expect(full).not.toContain('w-55');
+    expect(full).not.toContain('shrink-0');
+    // Collapsed, it is still the 28px icon button.
+    expect(full).toContain('max-md:w-7');
+    const always = tokens(html(<SearchTrigger width="full" collapse="always" />));
+    expect(always).toContain('w-7');
+    expect(always).not.toContain('w-full');
+  });
+
   test('reads the word and the accessible name from FormatProvider messages', () => {
     const markup = html(
       <FormatProvider

@@ -114,10 +114,10 @@ export const NarrowContainer: Story = {
   render: (args) => (
     <div className="flex items-start gap-4">
       <div className="w-13.5">
-        <SearchTrigger {...args} className="w-full" />
+        <SearchTrigger {...args} width="full" />
       </div>
       <div className="w-55" dir="rtl">
-        <SearchTrigger {...args} className="w-full" label="بحث" shortcutKey="ض" />
+        <SearchTrigger {...args} width="full" label="بحث" shortcutKey="ض" />
       </div>
     </div>
   ),
@@ -166,6 +166,60 @@ export const NarrowContainer: Story = {
       expanded.style.removeProperty('width');
       narrow.blur();
     }
+  },
+};
+
+/**
+ * `width="full"` fills its container, such as the top of a sidebar. While the
+ * sidebar opens from its 48px icon rail to 256px, the field follows, and the
+ * shortcut hint shows only once the label and the hint both fit.
+ */
+export const FillContainer: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(true);
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <Button variant="outline" size="sm" onClick={() => setOpen((last) => !last)}>
+          {open ? 'Close the sidebar' : 'Open the sidebar'}
+        </Button>
+        <div
+          data-testid="sidebar"
+          className={`bg-sidebar border-sidebar-border overflow-hidden border p-2 transition-[width] duration-200 ease-linear ${open ? 'w-64' : 'w-12'}`}
+        >
+          <SearchTrigger {...args} width="full" />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const sidebar = canvas.getByTestId('sidebar');
+    const trigger = canvas.getByRole('button', { name: 'Search (command palette)' });
+    const shortcut = trigger.querySelector('kbd');
+    if (!shortcut) throw new Error('Expected the shortcut hint');
+    // Open: the field fills the sidebar, less its 8px padding and 1px border.
+    await expectPx(trigger.getBoundingClientRect().width, 256 - 18);
+    await expect(await visibleFraction(shortcut)).toBe(1);
+    // Every width from the rail to the open sidebar: the hint is either
+    // fully inside the field or wrapped below it, out of sight.
+    const sticksOut: number[] = [];
+    let shownFrom: number | undefined;
+    try {
+      for (let width = 48; width <= 256; width += 1) {
+        sidebar.style.width = `${width}px`;
+        sidebar.style.transition = 'none';
+        const field = trigger.getBoundingClientRect();
+        const hint = shortcut.getBoundingClientRect();
+        const shown = hint.top < field.bottom;
+        if (shown && (hint.right > field.right || hint.left < field.left)) sticksOut.push(width);
+        if (shown) shownFrom ??= Math.round(field.width);
+      }
+    } finally {
+      sidebar.style.removeProperty('width');
+      sidebar.style.removeProperty('transition');
+    }
+    await expect(sticksOut).toEqual([]);
+    await expect(shownFrom).toBeDefined();
   },
 };
 
