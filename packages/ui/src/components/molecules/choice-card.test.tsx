@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { RadioGroup, RadioGroupItem } from '../atoms/radio-group.tsx';
 import {
   ChoiceCard,
   ChoiceCardBadge,
@@ -12,7 +13,6 @@ import {
   ChoiceCardTitle,
 } from './choice-card.tsx';
 import { interactiveCardVariants } from './interactive-card.tsx';
-import { RadioGroup, RadioGroupItem } from '../atoms/radio-group.tsx';
 
 const plans = (props: { value?: string; disabled?: boolean } = {}) => (
   <ChoiceCardGroup aria-label="Plan" value={props.value}>
@@ -186,7 +186,10 @@ describe('ChoiceCard look', () => {
       const after = html.slice(html.indexOf(`data-slot="${slot}"`));
       return after.match(/<span class="([^"]*rounded-full[^"]*)"/)?.[1]?.split(' ') ?? [];
     };
-    const card = dotTokens(renderToStaticMarkup(plans({ value: 'starter' })), 'choice-card-indicator');
+    const card = dotTokens(
+      renderToStaticMarkup(plans({ value: 'starter' })),
+      'choice-card-indicator',
+    );
     const radio = dotTokens(
       renderToStaticMarkup(
         <RadioGroup defaultValue="a">
