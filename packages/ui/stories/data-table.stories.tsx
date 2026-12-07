@@ -23,6 +23,7 @@ import {
 import { Input } from '../src/components/atoms/input.tsx';
 import { Popover, PopoverContent } from '../src/components/atoms/popover.tsx';
 import { TableCell, TableRow } from '../src/components/atoms/table.tsx';
+import { Tabs, TabsList, TabsTrigger } from '../src/components/atoms/tabs.tsx';
 import {
   type ColumnDef,
   type DataTableColumnMeta,
@@ -906,25 +907,61 @@ export const RowActionsWithContextMenu: Story = {
 
 // Row selection + bulk actions — a controlled `RowSelectionState`, a leading
 // checkbox column, and replace-on-select: while rows are selected the bulk bar
-// takes the controls row's place in the header band (select a row to watch the
-// search input and Columns trigger swap out); clearing the selection restores them.
+// takes the place of `toolbar` (the views); `toolbarEnd` (search, Columns)
+// stays, so you can search for another order and add it to the selection.
+// Clearing the selection brings the views back. Rows are filtered outside the
+// table, as a server would: a selected order the query hides stays selected
+// and counted.
+const orderViews = [
+  { value: 'all', label: 'All', states: null },
+  { value: 'open', label: 'Open', states: ['PaymentAuthorized', 'PaymentSettled', 'PartiallyShipped'] },
+  { value: 'done', label: 'Done', states: ['Shipped', 'Delivered'] },
+] as const;
+
 export const RowSelection: Story = {
   render: () => {
     const [selection, setSelection] = useState<RowSelectionState>({});
+    const [view, setView] = useState<string>('all');
+    const [query, setQuery] = useState('');
+    const states = orderViews.find((option) => option.value === view)?.states;
+    const needle = query.trim().toLowerCase();
+    const shown = orders.filter(
+      (order) =>
+        (states == null || (states as readonly string[]).includes(order.state)) &&
+        (needle === '' ||
+          order.customer.toLowerCase().includes(needle) ||
+          order.code.toLowerCase().includes(needle)),
+    );
     return (
       <DataTable<Order>
-        rows={orders}
+        rows={shown}
         columns={columns}
         getRowId={(order) => order.id}
         rowSelection={{ value: selection, onValueChange: setSelection }}
         toolbar={
-          <InputGroup className="flex-1">
+          <Tabs value={view} onValueChange={(next) => setView(String(next))}>
+            <TabsList>
+              {orderViews.map((option) => (
+                <TabsTrigger key={option.value} value={option.value}>
+                  {option.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        }
+        toolbarEnd={
+          <InputGroup className="w-full @sm/table:w-64">
             <InputGroupAddon align="inline-start">
               <InputGroupText>
                 <SearchIcon />
               </InputGroupText>
             </InputGroupAddon>
-            <InputGroupInput placeholder="Search orders" />
+            <InputGroupInput
+              placeholder="Search orders"
+              aria-label="Search orders"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
           </InputGroup>
         }
         columnVisibility={{ defaultValue: {} }}
@@ -939,8 +976,54 @@ export const RowSelection: Story = {
             </Button>
           </>
         )}
+        className="@container/table"
       />
     );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const search = canvas.getByRole('textbox', { name: 'Search orders' });
+    const rowOf = (name: string) =>
+      canvas.getByText(name).closest('tr') as HTMLTableRowElement;
+    const checkboxOf = (name: string) => within(rowOf(name)).getByRole('checkbox');
+    const bulkBar = () => canvasElement.querySelector('[data-slot=data-table-bulk-actions]');
+    const searchBox = search.getBoundingClientRect();
+    const firstRowTop = rowOf('Ada Lovelace').getBoundingClientRect().top;
+
+    await step('selecting a row keeps search in place and usable', async () => {
+      await userEvent.click(checkboxOf('Ada Lovelace'));
+      await waitFor(() => expect(bulkBar()).toHaveTextContent('1 selected'));
+      await expect(search.closest('[inert]')).toBeNull();
+      await expectPx(search.getBoundingClientRect().top, searchBox.top);
+      await expectPx(search.getBoundingClientRect().left, searchBox.left);
+      await expectPx(rowOf('Ada Lovelace').getBoundingClientRect().top, firstRowTop);
+    });
+
+    await step('Tab reaches search after the bulk actions', async () => {
+      const clear = within(bulkBar() as HTMLElement).getByRole('button', { name: 'Clear' });
+      clear.focus();
+      await userEvent.tab();
+      await expect(search).toHaveFocus();
+    });
+
+    await step('a query keeps the selection, and another row adds to it', async () => {
+      await userEvent.type(search, 'Grace');
+      await waitFor(() => expect(canvas.queryByText('Ada Lovelace')).toBeNull());
+      await expect(bulkBar()).toHaveTextContent('1 selected');
+      await userEvent.click(checkboxOf('Grace Hopper'));
+      await waitFor(() => expect(bulkBar()).toHaveTextContent('2 selected'));
+      await userEvent.clear(search);
+      await waitFor(() => expect(checkboxOf('Ada Lovelace')).toHaveAttribute('aria-checked', 'true'));
+      await expect(checkboxOf('Grace Hopper')).toHaveAttribute('aria-checked', 'true');
+    });
+
+    await step('clearing the selection brings the views back; search stays put', async () => {
+      await userEvent.click(within(bulkBar() as HTMLElement).getByRole('button', { name: 'Clear' }));
+      await waitFor(() => expect(bulkBar()).toBeNull());
+      await expect(canvas.getByRole('tab', { name: 'All' }).closest('[inert]')).toBeNull();
+      await expectPx(search.getBoundingClientRect().top, searchBox.top);
+      await expectPx(search.getBoundingClientRect().left, searchBox.left);
+    });
   },
 };
 
