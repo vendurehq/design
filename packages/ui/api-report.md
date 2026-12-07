@@ -1765,7 +1765,7 @@ import type { DataTableProps } from '@vendure-io/ui/components/molecules/data-ta
 import { SkeletonLine } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
 import { useRememberedListTotal } from './data-table-row-count-storage.tsx';
 declare function DataTableRowLink({ className, render, children, ...props }: useRender.ComponentProps<'a'>): import("react/jsx-runtime").JSX.Element;
-declare function DataTable<TData>({ rows, columns, getRowId, isLoading, skeletonRowCount, skeletonCells, expectedTotal, pagination, sorting, filters, columnVisibility, rowSelection, selectionStorageKey, header, toolbar, bulkActions, rowActions, contextActions, emptyState, renderRow, setTableOptions, onTableReady, frame, pinFirstColumn, rowLinks, footerRows, labels, className, }: DataTableProps<TData>): import("react/jsx-runtime").JSX.Element;
+declare function DataTable<TData>({ rows, columns, getRowId, isLoading, skeletonRowCount, skeletonCells, expectedTotal, pagination, sorting, filters, columnVisibility, rowSelection, selectionStorageKey, header, toolbar, toolbarEnd, bulkActions, rowActions, contextActions, emptyState, renderRow, setTableOptions, onTableReady, frame, pinFirstColumn, rowLinks, footerRows, labels, className, }: DataTableProps<TData>): import("react/jsx-runtime").JSX.Element;
 export { DataTable, DataTableRowLink, SkeletonLine as DataTableSkeletonLine, useRememberedListTotal, };
 export type { CellContext, ColumnDef, ColumnFiltersState, HeaderContext, OnChangeFn, Row, RowSelectionState, SortingState, Table as TableInstance, TableOptions, VisibilityState, } from '@tanstack/react-table';
 export type * from '@vendure-io/ui/components/molecules/data-table/data-table-types';
@@ -1963,6 +1963,7 @@ export interface DataTableProps<TData> {
     selectionStorageKey?: string;
     header?: React.ReactNode;
     toolbar?: React.ReactNode | ((table: Table<TData>) => React.ReactNode);
+    toolbarEnd?: React.ReactNode | ((table: Table<TData>) => React.ReactNode);
     bulkActions?: (ctx: DataTableBulkActionContext<TData>) => React.ReactNode;
     rowActions?: (row: TData, ctx: {
         row: Row<TData>;
