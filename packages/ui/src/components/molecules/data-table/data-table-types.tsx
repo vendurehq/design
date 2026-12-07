@@ -461,7 +461,10 @@ export interface DataTableProps<TData> {
    * gives way to the bulk bar. A user can then search for another row and add
    * it to the selection. With this slot the built-in Add filter and Columns
    * triggers sit here too, after it. On a narrow card it wraps below `toolbar`
-   * in both states, so selecting a row does not move it.
+   * in both states, so selecting a row does not move it. The bulk bar then has
+   * at least 15rem beside it: keep the bar within that (a count and two short
+   * buttons), or it can wrap and move the table. Without `toolbar` the
+   * bulk bar covers the column header row instead.
    */
   toolbarEnd?: React.ReactNode | ((table: Table<TData>) => React.ReactNode);
   /**

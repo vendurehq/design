@@ -72,8 +72,9 @@ function DataTableBulkActions<TData>({
     selection: loaded,
     selectedRowIds,
     selectedCount: selectedRowIds.length,
-    // The cache holds a row once the table has shown it, so an id it lacks is on
-    // a page not seen yet, still loading, or no longer exists.
+    // The cache holds every row the table has been given, also rows a
+    // client-side filter or page hides, so an id it lacks is on a server page
+    // not loaded yet, still loading, or no longer exists.
     missingRowIds:
       loaded.length === selectedRowIds.length ? [] : selectedRowIds.filter((id) => !cache.has(id)),
     table,

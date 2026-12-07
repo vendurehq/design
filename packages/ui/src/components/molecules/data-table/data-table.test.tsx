@@ -2043,6 +2043,21 @@ describe('DataTable card frame', () => {
       expect(markup).toContain('data-slot="card-header"');
       expect(markup).toContain('data-slot="data-table-toolbar-end"');
     });
+
+    test('with toolbarEnd alone the bulk bar covers the column header row; search stays', async () => {
+      const selected = html(
+        <DataTable
+          {...props}
+          toolbar={undefined}
+          rowSelection={{ value: { '1': true }, onValueChange: () => {} }}
+        />,
+      );
+      expect(selected).toContain('data-bulk-over-header=""');
+      expect(selected).toMatch(
+        /data-slot="card-table"[^>]*>[\s\S]*data-slot="data-table-bulk-actions"[\s\S]*<table/,
+      );
+      expect((await inertAncestry(selected)).search).toEqual({ present: true, underInert: false });
+    });
   });
 
   test('frame="plain" renders a chrome-less stack, not a nested card', () => {

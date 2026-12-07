@@ -1307,7 +1307,12 @@ function DataTable<TData>({
   });
 
   // No controls row for the bulk bar to replace: it covers the column header row.
-  const bulkOverHeader = !showControls && rowSelection != null && bulkActions != null;
+  // `toolbarEnd` alone: nothing in the controls row gives way, so the bar
+  // covers the column header row too. A cell of its own would be empty until a
+  // row is selected, and on a narrow card, where it has a line to itself, it
+  // would push the table down.
+  const endOnly = toolbar == null && toolbarEnd != null;
+  const bulkOverHeader = (!showControls || endOnly) && rowSelection != null && bulkActions != null;
   const bulkRender = showBulk ? bulkActions : undefined;
 
   // The built-in Add filter and Columns triggers. With `toolbarEnd` they stay
@@ -1395,18 +1400,20 @@ function DataTable<TData>({
                 // the card's width only, never on what the cell shows: the
                 // end group wraps below on a narrow card in both states, so
                 // selecting a row never moves search. Alone on its line, the
-                // end group fills it. 24rem fits a bulk bar of a count and
-                // two buttons.
+                // end group fills it. The cell is never narrower than 15rem
+                // (a count and two short buttons): a wider bar can wrap and
+                // push the table.
                 <ListHeaderControls>
-                  {controlsSwapCell(
-                    <div
-                      data-slot="data-table-toolbar"
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      {toolbarNode}
-                    </div>,
-                    'min-w-0 flex-[999_1_24rem]',
-                  )}
+                  {!endOnly &&
+                    controlsSwapCell(
+                      <div
+                        data-slot="data-table-toolbar"
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        {toolbarNode}
+                      </div>,
+                      'min-w-0 flex-[999_1_15rem]',
+                    )}
                   <div
                     data-slot="data-table-toolbar-end"
                     className="flex flex-auto flex-wrap items-center justify-end gap-2"
