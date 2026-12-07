@@ -330,6 +330,73 @@ export const InTopBar: Story = {
   },
 };
 
+/**
+ * A menu crumb that is the current page, at the page title size, and then a
+ * parent after a navigation in the app: the same crumb, without a remount,
+ * at the normal size. Its label takes the line height of each size, so the
+ * crumbs beside it stay on one baseline.
+ */
+function SizeChangeCrumbs() {
+  const [current, setCurrent] = React.useState(true);
+  const [value, setValue] = React.useState('production');
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Button variant="outline" size="sm" onClick={() => setCurrent((last) => !last)}>
+        {current ? 'Open a child page' : 'Back to the menu page'}
+      </Button>
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#">Settings</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbMenu
+              label="Environment"
+              options={environments}
+              value={value}
+              onValueChange={setValue}
+              aria-current={current ? 'page' : undefined}
+              className={current ? 'text-base' : undefined}
+            />
+          </BreadcrumbItem>
+          {!current && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-base font-semibold">Variables</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+  );
+}
+
+export const WithMenuSizeChange: Story = {
+  render: () => <SizeChangeCrumbs />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const crumb = canvas.getByRole('button', { name: 'Environment: Production' });
+    const label = crumb.querySelector('[data-slot="breadcrumb-menu-label"]') as HTMLElement;
+    const shown = () => label.querySelector('[data-swap="in"]') as HTMLElement;
+    const link = canvas.getByRole('link', { name: 'Settings' });
+    // The current page: the trigger says so, at the text-base line height.
+    await expect(crumb).toHaveAttribute('aria-current', 'page');
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 24));
+    await userEvent.click(canvas.getByRole('button', { name: 'Open a child page' }));
+    // A parent now, at the text-sm line height, on the baseline of the
+    // link beside it. The same trigger: no remount.
+    await expect(canvas.getByRole('button', { name: 'Environment: Production' })).toBe(crumb);
+    await expect(crumb).not.toHaveAttribute('aria-current');
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 20));
+    await expectPx(textBaseline(shown()) - textBaseline(link), 0);
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to the menu page' }));
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 24));
+  },
+};
+
 const longEnvironments: BreadcrumbMenuOption[] = [
   { value: 'feature', label: 'Feature: checkout redesign with saved payment methods', leading: <Dot tone="success" />, status: 'Healthy' },
   { value: 'production', label: 'Production', leading: <Dot tone="success" />, status: 'Healthy' },
