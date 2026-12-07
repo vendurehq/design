@@ -12,6 +12,7 @@ import {
   ChoiceCardTitle,
 } from './choice-card.tsx';
 import { interactiveCardVariants } from './interactive-card.tsx';
+import { RadioGroup, RadioGroupItem } from '../atoms/radio-group.tsx';
 
 const plans = (props: { value?: string; disabled?: boolean } = {}) => (
   <ChoiceCardGroup aria-label="Plan" value={props.value}>
@@ -180,11 +181,25 @@ describe('ChoiceCard look', () => {
     expect(tag).toContain('[&amp;_img]:rounded-[calc(var(--radius-2xl)-1px)]');
   });
 
-  test('the radio dot grows from half size, never from 0, and only fades with reduced motion', () => {
-    const html = renderToStaticMarkup(plans());
-    expect(html).toContain('scale-50');
-    expect(html).not.toContain('scale-0 ');
-    expect(html).toContain('motion-reduce:scale-100');
+  test('the radio dot is 8px like RadioGroupItem, and fades in without a scale', () => {
+    const dotTokens = (html: string, slot: string) => {
+      const after = html.slice(html.indexOf(`data-slot="${slot}"`));
+      return after.match(/<span class="([^"]*rounded-full[^"]*)"/)?.[1]?.split(' ') ?? [];
+    };
+    const card = dotTokens(renderToStaticMarkup(plans({ value: 'starter' })), 'choice-card-indicator');
+    const radio = dotTokens(
+      renderToStaticMarkup(
+        <RadioGroup defaultValue="a">
+          <RadioGroupItem value="a" />
+        </RadioGroup>,
+      ),
+      'radio-group-indicator',
+    );
+    for (const dot of [card, radio]) {
+      expect(dot).toContain('size-2');
+      expect(dot.filter((token) => token.includes('scale'))).toEqual([]);
+    }
+    expect(card).toContain('group-data-checked/choice-card:opacity-100');
   });
 
   test('the media variant fills the card with its image', () => {
