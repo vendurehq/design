@@ -66,6 +66,32 @@ const columns: ColumnDef<Country>[] = [
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 const count = (markup: string, needle: RegExp) => markup.match(needle)?.length ?? 0;
 
+/** For the probe elements `data-probe="search"` and `data-probe="views"`: present, and inside an `inert` element. */
+async function inertAncestry(markup: string) {
+  const found = {
+    search: { present: false, underInert: false },
+    views: { present: false, underInert: false },
+  };
+  let depth = 0;
+  const rewriter = new HTMLRewriter()
+    .on('[inert]', {
+      element(element) {
+        depth++;
+        element.onEndTag(() => {
+          depth--;
+        });
+      },
+    })
+    .on('[data-probe]', {
+      element(element) {
+        const probe = element.getAttribute('data-probe') as 'search' | 'views';
+        found[probe] = { present: true, underInert: depth > 0 };
+      },
+    });
+  await rewriter.transform(new Response(markup)).text();
+  return found;
+}
+
 afterEach(() => {
   mock.restore();
 });
@@ -1974,6 +2000,51 @@ describe('DataTable card frame', () => {
     expect(idle).not.toContain('data-slot="data-table-bulk-actions"');
   });
 
+  describe('toolbarEnd stays while rows are selected', () => {
+    const props = {
+      rows,
+      columns,
+      getRowId: (row: Country) => row.id,
+      toolbar: (
+        <button type="button" data-probe="views">
+          Views
+        </button>
+      ),
+      toolbarEnd: <input aria-label="Search" data-probe="search" />,
+      bulkActions: () => <span>Archive</span>,
+    };
+
+    test('search is outside the inert part while the bulk bar shows', async () => {
+      const selected = html(
+        <DataTable {...props} rowSelection={{ value: { '1': true }, onValueChange: () => {} }} />,
+      );
+      expect(selected).toContain('data-slot="data-table-bulk-actions"');
+      const found = await inertAncestry(selected);
+      expect(found.search).toEqual({ present: true, underInert: false });
+      expect(found.views).toEqual({ present: true, underInert: true });
+    });
+
+    test('with no selection nothing is inert and search sits in the same row', async () => {
+      const idle = html(
+        <DataTable {...props} rowSelection={{ value: {}, onValueChange: () => {} }} />,
+      );
+      const found = await inertAncestry(idle);
+      expect(found.search).toEqual({ present: true, underInert: false });
+      expect(found.views).toEqual({ present: true, underInert: false });
+      expect(idle).toMatch(
+        /data-slot="list-header-controls"[\s\S]*Views[\s\S]*data-slot="data-table-toolbar-end"[\s\S]*aria-label="Search"/,
+      );
+    });
+
+    test('toolbarEnd alone opens the controls row', () => {
+      const markup = html(
+        <DataTable rows={rows} columns={columns} toolbarEnd={<input aria-label="Search" />} />,
+      );
+      expect(markup).toContain('data-slot="card-header"');
+      expect(markup).toContain('data-slot="data-table-toolbar-end"');
+    });
+  });
+
   test('frame="plain" renders a chrome-less stack, not a nested card', () => {
     const markup = html(<DataTable rows={rows} columns={columns} frame="plain" />);
     const rootClass = markup.match(/data-slot="data-table"[^>]*class="([^"]*)"/)?.[1] ?? '';
@@ -2108,6 +2179,21 @@ describe('DataTable bulk action context', () => {
         rowSelection: { value: { '1': true, '2': true, '404': true }, onValueChange: () => {} },
       }),
     ).toEqual({ ids: ['1', '2', '404'], count: 3, loaded: 2, missing: ['404'] });
+  });
+
+  test('a selected row a client-side query hides stays loaded, with its count', () => {
+    // Brazil does not match the query, so it is not on screen. It is still
+    // selected and still in `rows`, so the bulk actions get it.
+    expect(
+      contextOf({
+        filters: {
+          mode: 'client',
+          value: [{ id: 'name', value: 'Aland' }],
+          onValueChange: () => {},
+        },
+        rowSelection: { value: { '1': true, '2': true }, onValueChange: () => {} },
+      }),
+    ).toEqual({ ids: ['1', '2'], count: 2, loaded: 2, missing: [] });
   });
 
   test('nothing is missing when every selected row is loaded', () => {

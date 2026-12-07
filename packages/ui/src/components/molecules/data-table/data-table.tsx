@@ -720,6 +720,7 @@ function DataTable<TData>({
   selectionStorageKey,
   header,
   toolbar,
+  toolbarEnd,
   bulkActions,
   rowActions,
   contextActions,
@@ -1212,11 +1213,12 @@ function DataTable<TData>({
   }
 
   const toolbarNode = toolbar != null ? resolveSlot(toolbar, table) : undefined;
+  const toolbarEndNode = toolbarEnd != null ? resolveSlot(toolbarEnd, table) : undefined;
   const showViewOptions = columnVisibility != null && columnVisibility.showViewOptions !== false;
   const hasFilterMenu = Boolean(
     filters?.showAddFilter !== false && filters?.columns && filters.columns.length > 0,
   );
-  const showControls = toolbar != null || showViewOptions || hasFilterMenu;
+  const showControls = toolbar != null || toolbarEnd != null || showViewOptions || hasFilterMenu;
   const showChips =
     filters != null &&
     filters.showAppliedFilters !== false &&
@@ -1308,6 +1310,66 @@ function DataTable<TData>({
   const bulkOverHeader = !showControls && rowSelection != null && bulkActions != null;
   const bulkRender = showBulk ? bulkActions : undefined;
 
+  // The built-in Add filter and Columns triggers. With `toolbarEnd` they stay
+  // with it while rows are selected; without it they swap with `toolbar`.
+  const builtInControls = (
+    <>
+      {hasFilterMenu && filters?.columns && (
+        <DataTableAddFilter
+          table={table}
+          columns={filters.columns}
+          label={labels?.addFilter}
+          valueLabel={labels?.filterValue}
+        />
+      )}
+      {showViewOptions && (
+        <DataTableViewOptions
+          table={table}
+          triggerLabel={labels?.columnsTrigger}
+          heading={labels?.columnsHeading}
+        />
+      )}
+    </>
+  );
+  // The cell where the bulk bar takes the place of `swapped`. Both share one
+  // grid cell, and `swapped` stays mounted (faded, hidden and inert), so the
+  // cell keeps its height from the first frame, with nothing to measure. The
+  // bar is centred in it; -my-1 lets a bar up to 8px taller (a 32px bar over a
+  // 28px row) overhang the band's padding instead of growing the band. Only a
+  // bar that wraps grows it. The swap fades out then in, one
+  // --transition-duration-fast (100ms) per phase. Under reduced motion
+  // MotionConfig drops the 4px rise and keeps the fade.
+  const controlsSwapCell = (swapped: React.ReactNode, className?: string) => (
+    <MotionConfig reducedMotion="user">
+      <div className={cn('grid', className)}>
+        <motion.div
+          className="[grid-area:1/1]"
+          initial={false}
+          animate={bulkRender ? controlsSwap.hidden : controlsSwap.shown}
+          inert={bulkRender ? true : undefined}
+        >
+          {swapped}
+        </motion.div>
+        <AnimatePresence initial={false}>
+          {bulkRender && (
+            <motion.div
+              key="bulk-actions"
+              {...bulkBarFade}
+              className="-my-1 self-center [grid-area:1/1]"
+            >
+              <DataTableBulkActions
+                table={table}
+                cache={selectionCache}
+                render={bulkRender}
+                className="min-h-0"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+
   const bands = (
     <>
       {showHeader && (
@@ -1315,63 +1377,45 @@ function DataTable<TData>({
           <ListHeader>
             {header}
             {/* Replace-on-select: while rows are selected the bulk bar takes
-                the controls row's place (title and applied-filter chips stay).
-                Both share one grid cell, and the controls row stays mounted
-                (faded, hidden and inert), so the cell keeps the row's height
-                from the first frame, with nothing to measure. The bar is
-                centred in it; -my-1 lets a bar up to 8px taller (a 32px bar
-                over a 28px row) overhang the band's padding instead of growing
-                the band. Only a bar that wraps grows it. The swap fades out
-                then in, one --transition-duration-fast (100ms) per phase.
-                Under reduced motion MotionConfig drops the 4px rise and keeps
-                the fade. */}
-            {showControls && (
-              <MotionConfig reducedMotion="user">
-                <div className="grid">
-                  <motion.div
-                    className="[grid-area:1/1]"
-                    initial={false}
-                    animate={bulkRender ? controlsSwap.hidden : controlsSwap.shown}
-                    inert={bulkRender ? true : undefined}
-                  >
-                    <ListHeaderControls>
+                the place of the controls row, or of `toolbar` alone when
+                `toolbarEnd` is set (title, `toolbarEnd` and applied-filter
+                chips stay). See `controlsSwapCell`. */}
+            {showControls &&
+              (toolbarEnd == null ? (
+                controlsSwapCell(
+                  <ListHeaderControls>
+                    {toolbarNode}
+                    {builtInControls}
+                  </ListHeaderControls>,
+                )
+              ) : (
+                // The swap cell grows much faster than the end group, so on
+                // one line the end group keeps its own width at the end. Its
+                // fixed basis (and min-w-0) makes the line break depend on
+                // the card's width only, never on what the cell shows: the
+                // end group wraps below on a narrow card in both states, so
+                // selecting a row never moves search. Alone on its line, the
+                // end group fills it. 24rem fits a bulk bar of a count and
+                // two buttons.
+                <ListHeaderControls>
+                  {controlsSwapCell(
+                    <div
+                      data-slot="data-table-toolbar"
+                      className="flex flex-wrap items-center gap-2"
+                    >
                       {toolbarNode}
-                      {hasFilterMenu && filters?.columns && (
-                        <DataTableAddFilter
-                          table={table}
-                          columns={filters.columns}
-                          label={labels?.addFilter}
-                          valueLabel={labels?.filterValue}
-                        />
-                      )}
-                      {showViewOptions && (
-                        <DataTableViewOptions
-                          table={table}
-                          triggerLabel={labels?.columnsTrigger}
-                          heading={labels?.columnsHeading}
-                        />
-                      )}
-                    </ListHeaderControls>
-                  </motion.div>
-                  <AnimatePresence initial={false}>
-                    {bulkRender && (
-                      <motion.div
-                        key="bulk-actions"
-                        {...bulkBarFade}
-                        className="-my-1 self-center [grid-area:1/1]"
-                      >
-                        <DataTableBulkActions
-                          table={table}
-                          cache={selectionCache}
-                          render={bulkRender}
-                          className="min-h-0"
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </MotionConfig>
-            )}
+                    </div>,
+                    'min-w-0 flex-[999_1_24rem]',
+                  )}
+                  <div
+                    data-slot="data-table-toolbar-end"
+                    className="flex flex-auto flex-wrap items-center justify-end gap-2"
+                  >
+                    {toolbarEndNode}
+                    {builtInControls}
+                  </div>
+                </ListHeaderControls>
+              ))}
             {showChips && (
               // With "Clear filters" on, the line keeps the button's height
               // (Button sm, h-7; a Chip is h-6), so the table does not move

@@ -36,13 +36,15 @@ function useHeldHeight(): [React.RefCallback<HTMLElement>, number | undefined] {
 }
 
 /**
- * Accumulate `row.original` keyed by row id across page changes. Populated during
- * render (idempotent map writes) so the current render's `bulkActions` can
- * resolve the full selection synchronously.
+ * Accumulate `row.original` keyed by row id across page changes and queries.
+ * Populated during render (idempotent map writes) so the current render's
+ * `bulkActions` can resolve the full selection synchronously. It reads every
+ * row the table holds, not only the shown ones, so a selected row that a
+ * client-side filter or page hides still resolves.
  */
 function useSelectionCache<TData>(table: Table<TData>): Map<string, TData> {
   const cacheRef = React.useRef<Map<string, TData>>(new Map());
-  for (const row of table.getRowModel().rows) {
+  for (const row of table.getCoreRowModel().flatRows) {
     cacheRef.current.set(row.id, row.original);
   }
   return cacheRef.current;
