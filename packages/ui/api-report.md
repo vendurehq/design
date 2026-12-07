@@ -279,6 +279,7 @@ type BreadcrumbMenuBaseProps = {
     label: string;
     placeholder?: string;
     pending?: boolean;
+    "aria-current"?: React.AriaAttributes["aria-current"];
     loadingLabel?: string;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -286,11 +287,11 @@ type BreadcrumbMenuBaseProps = {
     className?: string;
     contentClassName?: string;
 };
-declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
+declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
     options: readonly BreadcrumbMenuOption[] | undefined;
     children?: React.ReactNode;
 }): import("react/jsx-runtime").JSX.Element;
-declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
+declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
     searchPlaceholder?: string;
     emptyText?: React.ReactNode;
     error?: React.ReactNode;
