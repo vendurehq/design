@@ -537,7 +537,8 @@ const STRIKE = 'M2 2l20 20';
 // Waits and pauses of the blink. Its motion runs on the motion tokens.
 const BLINK_AFTER = 150; // a faster load shows no loading state
 const BLINK_CLOSED = 140; // the lids take 120ms to close, then rest for 20ms
-const BLINK_EVERY = 900;
+// A looping indicator runs at about 0.7s a cycle: slower reads as slow software.
+const BLINK_EVERY = 700;
 
 // The strike line is drawn, not swapped, as in `VisibilityIcon`.
 const LINE =
@@ -545,7 +546,7 @@ const LINE =
 
 /**
  * The eye of the reveal button. While `loading` it blinks: the lids close and
- * open once every 900ms. When the load ends the lids open from where they are
+ * open once every 700ms. When the load ends the lids open from where they are
  * and the strike line draws. Reduced motion: no blink; after the same wait the
  * eye is half closed and still until the value arrives.
  */

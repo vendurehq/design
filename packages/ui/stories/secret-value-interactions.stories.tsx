@@ -585,7 +585,13 @@ async function checkLoading(canvas: ReturnType<typeof within>, card: HTMLElement
     await open(true);
     await landed();
   });
-  await expect(blinks).toBe(reduced ? 1 : 2);
+  // A blink starts 150ms after the press and every 700ms after that, so the
+  // 1.5s load sees two, or three when the timers drift on a slow runner.
+  if (reduced) await expect(blinks).toBe(1);
+  else {
+    await expect(blinks).toBeGreaterThanOrEqual(2);
+    await expect(blinks).toBeLessThanOrEqual(3);
+  }
   await expect(icon.hasAttribute('data-struck')).toBe(true);
   await hide();
 
