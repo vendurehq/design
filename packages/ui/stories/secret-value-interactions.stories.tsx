@@ -702,7 +702,8 @@ export const InTableTooltips: Story = {
   play: async ({ canvas }) => {
     await document.fonts.ready;
     await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
-    await checkTooltips(canvas.getByTestId('wide'));
+    // In the narrow table a long value always scrolls, whatever the font.
+    await checkTooltips(canvas.getByTestId('narrow'));
   },
 };
 
