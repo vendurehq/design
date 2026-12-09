@@ -427,30 +427,38 @@ export const SelectPickOverTrigger: Story = {
       await expect(getComputedStyle(picked, '::before').content).not.toBe('none');
       await expect(getComputedStyle(picked, '::before').backgroundColor).toBe(fill);
 
-      const lastFrame = new Promise<[DOMRect, DOMRect, DOMRect]>((resolve) => {
+      const mark = popup.querySelector<SVGElement>('[data-slot=select-fold-mark]')!;
+      const chevron = trigger.querySelector('[data-slot=select-chevron]')!;
+      const markOffset = () => {
+        const icon = mark.getBoundingClientRect();
+        const fieldIcon = chevron.getBoundingClientRect();
+        return Math.max(Math.abs(icon.left - fieldIcon.left), Math.abs(icon.top - fieldIcon.top));
+      };
+      await expect(markOffset(), 'Open checkmark stays on the field icon').toBeLessThan(1);
+
+      const lastFrame = new Promise<[DOMRect, DOMRect, number]>((resolve) => {
         const observer = new MutationObserver(() => {
           if (!popup.hasAttribute('data-picking')) return;
           observer.disconnect();
-          for (const animation of popup.getAnimations({ subtree: true })) {
-            const duration = Number(animation.effect?.getTiming().duration);
-            if (duration > 0) animation.currentTime = duration - 0.1;
+          const animations = popup.getAnimations({ subtree: true });
+          let maxOffset = 0;
+          for (const fraction of [0, 0.25, 0.5, 0.75, 0.999]) {
+            for (const animation of animations) {
+              const duration = Number(animation.effect?.getTiming().duration);
+              if (duration > 0) animation.currentTime = duration * fraction;
+            }
+            maxOffset = Math.max(maxOffset, markOffset());
           }
-          resolve([
-            picked.getBoundingClientRect(),
-            picked.firstElementChild!.getBoundingClientRect(),
-            picked.querySelector('[data-slot=select-mark] > svg')!.getBoundingClientRect(),
-          ]);
+          resolve([picked.getBoundingClientRect(), picked.firstElementChild!.getBoundingClientRect(), maxOffset]);
         });
         observer.observe(popup, { attributes: true, attributeFilter: ['data-picking'] });
       });
       await userEvent.click(picked);
-      const [row, label, mark] = await lastFrame;
+      const [row, label, maxOffset] = await lastFrame;
       const field = trigger.getBoundingClientRect();
-      const chevron = trigger.querySelector('[data-slot=select-chevron]')!.getBoundingClientRect();
       await expect(Math.abs(row.top + row.height / 2 - (field.top + field.height / 2)), 'row centre at handoff').toBeLessThan(1);
       await expect(Math.abs(label.top + label.height / 2 - (row.top + row.height / 2)), 'label centre at handoff').toBeLessThan(1);
-      await expect(Math.abs(mark.top - chevron.top), 'mark y at handoff').toBeLessThan(1);
-      await expect(Math.abs(mark.left - chevron.left), 'mark x at handoff').toBeLessThan(1);
+      await expect(maxOffset, 'The icon stays on the chevron throughout the pick').toBeLessThan(1);
       await waitFor(() => expect(popup.parentElement?.hidden || !popup.isConnected).toBe(true));
       await expect(trigger).toHaveTextContent(name);
     }
