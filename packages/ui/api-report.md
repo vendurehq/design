@@ -2751,14 +2751,16 @@ export { RelativeTime, type RelativeTimeProps, deprecatedFormatRelative as forma
 ```ts
 import type * as React from 'react';
 type SearchTriggerCollapse = 'md' | 'never' | 'always';
+type SearchTriggerWidth = 'default' | 'full';
 interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'children'> {
     label?: string;
     shortcutKey?: string | null;
     collapse?: SearchTriggerCollapse;
+    width?: SearchTriggerWidth;
 }
-declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
+declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, width, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
 export { SearchTrigger };
-export type { SearchTriggerCollapse, SearchTriggerProps };
+export type { SearchTriggerCollapse, SearchTriggerProps, SearchTriggerWidth };
 ```
 
 ## `@vendure-io/ui/components/molecules/secret-value`

@@ -8,6 +8,7 @@ import type * as React from 'react';
 import { useMessages } from '../../lib/format-messages.ts';
 
 type SearchTriggerCollapse = 'md' | 'never' | 'always';
+type SearchTriggerWidth = 'default' | 'full';
 
 // The v3 look: a button that looks like a field. 28px high, 220px wide, on
 // the muted fill with a 1px inset hairline and the lg radius. The 14px text
@@ -29,6 +30,14 @@ const fieldClass = [
 const collapsed = {
   box: 'w-7 bg-transparent ps-0 pe-0 inset-ring-0 hover:bg-muted',
   hidden: 'hidden',
+};
+
+// `full` fills the container and may shrink with it, such as a sidebar that
+// opens from its icon rail. The shortcut hint then shows only while the label
+// and the hint both fit (see the row below).
+const widthClasses: Record<SearchTriggerWidth, string> = {
+  default: '',
+  full: 'w-full min-w-0 shrink',
 };
 
 const collapseClasses: Record<SearchTriggerCollapse, { box: string; hidden: string }> = {
@@ -58,6 +67,14 @@ interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'child
    * @default 'md'
    */
   collapse?: SearchTriggerCollapse;
+  /**
+   * How wide the field is.
+   * - `default`: 220px.
+   * - `full`: the width of its container, such as the top of a sidebar.
+   * The collapsed icon button stays 28px either way.
+   * @default 'default'
+   */
+  width?: SearchTriggerWidth;
 }
 
 /**
@@ -70,6 +87,7 @@ function SearchTrigger({
   label: labelProp,
   shortcutKey = 'K',
   collapse = 'md',
+  width = 'default',
   'aria-label': ariaLabel,
   ...props
 }: SearchTriggerProps) {
@@ -86,7 +104,7 @@ function SearchTrigger({
       aria-keyshortcuts={
         shortcutKey ? `${apple ? 'Meta' : 'Control'}+${shortcutKey.toUpperCase()}` : undefined
       }
-      className={cn(fieldClass, box, className)}
+      className={cn(fieldClass, widthClasses[width], box, className)}
       {...props}
     >
       {/* Fit the label at its natural width before fitting the shortcut.
@@ -114,4 +132,4 @@ function SearchTrigger({
 }
 
 export { SearchTrigger };
-export type { SearchTriggerCollapse, SearchTriggerProps };
+export type { SearchTriggerCollapse, SearchTriggerProps, SearchTriggerWidth };
