@@ -198,3 +198,30 @@ describe('FieldSet', () => {
     expect(tag).toContain('gap-2');
   });
 });
+
+describe('FieldDescription size', () => {
+  const classes = (orientation: 'vertical' | 'horizontal') =>
+    attr(
+      renderToStaticMarkup(
+        <Field orientation={orientation}>
+          <FieldLabel htmlFor="threshold">Out-of-stock threshold</FieldLabel>
+          <Input id="threshold" />
+          <FieldDescription>Sets the stock level at which this variant counts as out of stock.</FieldDescription>
+        </Field>,
+      ),
+      'field',
+      'class',
+    )?.split(' ') ?? [];
+
+  test('a vertical field sets its description to 12px, like its label', () => {
+    expect(classes('vertical')).toContain('*:data-[slot=field-label]:text-xs');
+    expect(classes('vertical')).toContain('*:data-[slot=field-description]:text-xs');
+    expect(classes('vertical')).toContain(
+      '*:data-[slot=field-content]:*:data-[slot=field-description]:text-xs',
+    );
+  });
+
+  test('a horizontal field keeps the 14px description', () => {
+    expect(classes('horizontal').filter((token) => token.includes('field-description'))).toEqual([]);
+  });
+});

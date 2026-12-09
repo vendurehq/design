@@ -68,8 +68,9 @@ const fieldVariants = cva(
     variants: {
       orientation: {
         // A label above its field: 12px, muted, 6px above it. An invalid
-        // field keeps its label red.
-        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground",
+        // field keeps its label red. The description under it, also inside
+        // a FieldContent, is 12px too: never larger than the label.
+        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground *:data-[slot=field-description]:text-xs *:data-[slot=field-content]:*:data-[slot=field-description]:text-xs",
         horizontal:
           "flex-row items-center gap-3 *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
         responsive:

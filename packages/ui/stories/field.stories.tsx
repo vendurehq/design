@@ -232,6 +232,49 @@ export const LabelLook: Story = {
   },
 };
 
+const thresholdHelp =
+  'Sets the stock level at which this variant counts as out of stock. With a negative value, customers can order it as a back-order.';
+
+/**
+ * The description is never larger than the label. Above its field the label
+ * is 12px, and so is the description, also inside a FieldContent. Beside its
+ * field (horizontal) the label is 14px, and the description stays 14px.
+ */
+export const DescriptionSize: Story = {
+  render: () => (
+    <div className="grid w-96 gap-6">
+      <Field>
+        <FieldLabel htmlFor="description-size-threshold">Out-of-stock threshold</FieldLabel>
+        <Input id="description-size-threshold" defaultValue="0" />
+        <FieldDescription>{thresholdHelp}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="description-size-sku">SKU</FieldLabel>
+        <FieldContent>
+          <Input id="description-size-sku" defaultValue="WSH-01" />
+          <FieldDescription>Unique within the channel.</FieldDescription>
+        </FieldContent>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="description-size-track" defaultChecked />
+        <FieldContent>
+          <FieldLabel htmlFor="description-size-track">Track inventory</FieldLabel>
+          <FieldDescription>Count stock for this variant.</FieldDescription>
+        </FieldContent>
+      </Field>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const size = (text: string) => getComputedStyle(canvas.getByText(text)).fontSize;
+    await expect(size('Out-of-stock threshold')).toBe('12px');
+    await expect(size(thresholdHelp)).toBe('12px');
+    await expect(size('Unique within the channel.')).toBe('12px');
+    await expect(size('Track inventory')).toBe('14px');
+    await expect(size('Count stock for this variant.')).toBe('14px');
+  },
+};
+
 /**
  * Every field in the v3 look, side by side: the field fill, a 1px inset
  * hairline, the 6px radius, 34px tall, and a 2px ring inside the field on
