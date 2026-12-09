@@ -158,6 +158,7 @@ export const ReadOnly: Story = {
       field.select();
       await expect(field.selectionStart).toBe(0);
       await expect(field.selectionEnd).toBe(value.length);
+      field.setSelectionRange(0, 0);
     }
 
     const group = readOnly.getByRole('textbox', { name: 'Slug' }).closest<HTMLElement>('[data-slot=input-group]')!;
