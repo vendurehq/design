@@ -133,7 +133,8 @@ function fieldBackdrop(trigger: HTMLElement) {
   for (let element = trigger.parentElement; element; element = element.parentElement) {
     const color = getComputedStyle(element).backgroundColor
     if (color.endsWith(", 0)") || color.endsWith(" / 0)")) continue
-    if (!color.startsWith("rgba(") && !color.includes("/")) {
+    // Computed sRGB colours with alpha use rgba(). Other colour spaces use a slash.
+    if (!color.startsWith("rgba") && !color.includes("/")) {
       base = color
       break
     }
