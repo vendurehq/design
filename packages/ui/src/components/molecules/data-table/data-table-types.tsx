@@ -456,8 +456,21 @@ export interface DataTableProps<TData> {
   /** Controls row (search, faceted filters, custom buttons). Render-prop gets the live table. */
   toolbar?: React.ReactNode | ((table: Table<TData>) => React.ReactNode);
   /**
+   * The end of the controls row: search and the tools that work on the whole
+   * list. It stays visible and usable while rows are selected; only `toolbar`
+   * gives way to the bulk bar. A user can then search for another row and add
+   * it to the selection. With this slot the built-in Add filter and Columns
+   * triggers sit here too, after it. On a narrow card it wraps below `toolbar`
+   * in both states, so selecting a row does not move it. The bulk bar then has
+   * at least 15rem beside it: keep the bar within that (a count and two short
+   * buttons), or it can wrap and move the table. Without `toolbar` the
+   * bulk bar covers the column header row instead.
+   */
+  toolbarEnd?: React.ReactNode | ((table: Table<TData>) => React.ReactNode);
+  /**
    * Replaces the controls row inside the header band while selection is
    * non-empty, at the row's height (title and applied-filter chips stay).
+   * With `toolbarEnd` it replaces only `toolbar`, and `toolbarEnd` stays.
    * Without a controls row it covers the column header row instead. Either
    * way the table does not move. Keep the bar one line of `h-8` or smaller
    * controls, so it fits the 40px header row. Only meaningful with

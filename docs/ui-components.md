@@ -1031,7 +1031,20 @@ import {
 
 ### DataTable bulk actions
 
-`bulkActions` renders the bar that replaces the controls while rows are selected. It takes the controls row's height; a table without a controls row shows it over the column header row. The table does not move either way, so keep the bar to one line of controls no taller than `h-8`. Its context describes the selection:
+`bulkActions` renders the bar that replaces the controls while rows are selected. It takes the controls row's height; a table without a controls row shows it over the column header row. The table does not move either way, so keep the bar to one line of controls no taller than `h-8`.
+
+Put search and the tools that act on the whole list in `toolbarEnd`, and saved views or tabs in `toolbar`. While rows are selected the bar replaces only `toolbar`, and `toolbarEnd` stays where it is, so a user can search for another row and add it to the selection. The built-in Add filter and Columns triggers stay with `toolbarEnd`. Without `toolbarEnd` the bar replaces the whole controls row; with `toolbarEnd` and no `toolbar` it covers the column header row. On one line the bar gets the space left of `toolbarEnd`, never less than 15rem; on a narrow card `toolbarEnd` wraps below `toolbar` in both states and the bar has the first line. Keep the bar within 15rem (a count and two short buttons), for example by hiding a button label on a narrow table, or it can wrap and move the table.
+
+```tsx
+<DataTable
+  toolbar={<ViewTabs />}
+  toolbarEnd={<SearchInput />}
+  rowSelection={{ value: selection, onValueChange: setSelection }}
+  bulkActions={…}
+/>
+```
+
+The bar's context describes the selection:
 
 ```tsx
 <DataTable

@@ -283,7 +283,7 @@ const DASHBOARD_MAP: DashboardRow[] = [
   {
     capability: 'Faceted filters, global search, saved views, refresh',
     lives: 'Layered via slot',
-    how: 'Rendered into `toolbar(table)`, a render-prop over the live table, driving `column.setFilterValue` and friends.',
+    how: 'Saved views go in `toolbar(table)`; search and the filter and refresh tools go in `toolbarEnd(table)`, render-props over the live table that drive `column.setFilterValue` and friends. While rows are selected the bulk bar replaces `toolbar` only, so search stays usable.',
   },
   {
     capability: 'Bulk actions (permissions, confirm, registry merge)',
