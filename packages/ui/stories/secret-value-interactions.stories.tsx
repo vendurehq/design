@@ -705,3 +705,40 @@ export const InTableTooltips: Story = {
     await checkTooltips(canvas.getByTestId('wide'));
   },
 };
+
+/** Copy of a shown value that the chip cuts gives all of it, line breaks too. */
+export const InTableCopyGivesFullValue: Story = {
+  render: () => <TableHarness />,
+  tags: checkTags,
+  beforeEach: () => {
+    copied.length = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copied.push(text);
+        },
+        write: async (items: ClipboardItem[]) => {
+          const blob = await items[0]?.getType('text/plain');
+          if (blob) copied.push(await blob.text());
+        },
+      },
+    });
+    return () => {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    };
+  },
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await userEvent.click(canvas.getByRole('button', { name: /^Fast/ }));
+    const card = canvas.getByTestId('wide');
+    const key = 'JWT_PUBLIC_KEY';
+    const value = VARIABLES.find((variable) => variable.key === key)!.value!;
+    await userEvent.click(within(card).getByRole('button', { name: showName(key) }));
+    await waitFor(() =>
+      expect(within(card).getByTestId(key).querySelector(TEXT)).toHaveAttribute('data-scrolls'),
+    );
+    await userEvent.click(within(card).getByRole('button', { name: copyName(key) }));
+    await waitFor(() => expect(copied).toEqual([value]));
+  },
+};
