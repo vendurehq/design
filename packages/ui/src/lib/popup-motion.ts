@@ -12,7 +12,7 @@
  *
  * A Select list placed over its trigger has `data-side="none"`: it has no
  * side, so `SelectContent` drops the slide, the scale and the fade, and grows
- * the list out of the trigger's box with a `clip-path` on the same timings.
+ * the list out of the trigger's box with its fold timings.
  * Reduced motion keeps the fade.
  */
 export const popupMotion =
