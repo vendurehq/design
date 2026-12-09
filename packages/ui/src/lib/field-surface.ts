@@ -17,7 +17,7 @@ export const fieldSurface = `${fieldBase} focus-visible:outline-solid focus-visi
 // Require the native attribute: :read-only also matches non-text controls.
 // InputGroup owns the fill when the control sits inside it.
 export const readOnlyField =
-  'enabled:[&[readonly]]:cursor-default enabled:[&[readonly]:not([data-slot=input-group-control])]:bg-secondary';
+  'enabled:[&[readonly]]:cursor-default enabled:[&[readonly]:not([data-slot=input-group-control])]:bg-field-readonly';
 
 /**
  * The field surface for a field whose focus and invalid state sit on an

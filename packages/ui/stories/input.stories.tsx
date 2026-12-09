@@ -123,28 +123,42 @@ export const ReadOnly: Story = {
     const readOnly = within(canvas.getByRole('region', { name: 'Read-only' }));
     const disabled = within(canvas.getByRole('region', { name: 'Disabled' }));
 
-    const sample = document.createElement('span');
-    sample.style.backgroundColor = 'var(--secondary)';
-    canvasElement.append(sample);
-    const readOnlyFill = getComputedStyle(sample).backgroundColor;
-    sample.remove();
+    // The fills are foreground tints; their alpha is the visible step.
+    const alphaOf = (element: Element) =>
+      Number(/\/\s*([\d.]+)\)$/.exec(getComputedStyle(element).backgroundColor)?.[1] ?? 1);
+    const painted = (element: Element) => element.closest('[data-slot=input-group]') ?? element;
+    const root = document.documentElement;
+    const wasDark = root.classList.contains('dark');
+
+    for (const dark of [false, true]) {
+      root.classList.toggle('dark', dark);
+      const sample = document.createElement('span');
+      sample.style.backgroundColor = 'var(--field-readonly)';
+      canvasElement.append(sample);
+      const readOnlyFill = getComputedStyle(sample).backgroundColor;
+      sample.remove();
+
+      for (const name of ['SKU', 'Note', 'Slug', 'Summary']) {
+        const field = painted(readOnly.getByRole('textbox', { name }));
+        const editableField = painted(editable.getByRole('textbox', { name }));
+        const disabledField = painted(disabled.getByRole('textbox', { name }));
+
+        await expect(getComputedStyle(field).backgroundColor).toBe(readOnlyFill);
+        // At least 4 points of foreground above the editable fill, in each theme.
+        await expect(alphaOf(field) - alphaOf(editableField)).toBeGreaterThanOrEqual(0.04);
+        await expect(getComputedStyle(disabledField).backgroundColor).toBe(
+          getComputedStyle(editableField).backgroundColor,
+        );
+      }
+    }
+    root.classList.toggle('dark', wasDark);
 
     for (const name of ['SKU', 'Note', 'Slug', 'Summary']) {
       const field = readOnly.getByRole<HTMLInputElement | HTMLTextAreaElement>('textbox', { name });
       const editableField = editable.getByRole('textbox', { name });
       const disabledField = disabled.getByRole('textbox', { name });
       const style = getComputedStyle(field);
-      const paintedField = field.closest('[data-slot=input-group]') ?? field;
-      const paintedEditable = editableField.closest('[data-slot=input-group]') ?? editableField;
-      const paintedDisabled = disabledField.closest('[data-slot=input-group]') ?? disabledField;
 
-      await expect(getComputedStyle(paintedField).backgroundColor).toBe(readOnlyFill);
-      await expect(getComputedStyle(paintedField).backgroundColor).not.toBe(
-        getComputedStyle(paintedEditable).backgroundColor,
-      );
-      await expect(getComputedStyle(paintedDisabled).backgroundColor).toBe(
-        getComputedStyle(paintedEditable).backgroundColor,
-      );
       await expect(style.color).toBe(getComputedStyle(editableField).color);
       await expect(style.opacity).toBe('1');
       await expect(style.cursor).toBe('default');
