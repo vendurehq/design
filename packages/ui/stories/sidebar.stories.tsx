@@ -1004,6 +1004,17 @@ export const IconRailWithAvatarAndWrappedIcon: Story = {
     await waitFor(() => expect(opacity('account-label')).toBe('0'));
     expect(opacity('switcher-icon')).toBe('1');
     expect(opacity('account-avatar')).toBe('1');
+    const home = canvas.getByRole('button', { name: 'Home' });
+    const navIcon = home.querySelector('svg')!.getBoundingClientRect();
+    for (const [mediaId, buttonId] of [
+      ['switcher-icon', 'switcher'],
+      ['account-avatar', 'account'],
+    ] as const) {
+      const media = canvas.getByTestId(mediaId).getBoundingClientRect();
+      const button = canvas.getByTestId(buttonId).getBoundingClientRect();
+      expect(media.left + media.width / 2).toBe(navIcon.left + navIcon.width / 2);
+      expect(media.top + media.height / 2).toBe(button.top + button.height / 2);
+    }
   },
   render: () => (
     <SidebarProvider defaultOpen={false}>
@@ -1450,5 +1461,42 @@ export const MobileLabels: Story = {
     const sheet = await within(document.body).findByRole('dialog', { name: 'Navigation' });
     await expect(sheet).toHaveAccessibleDescription('Die Navigation der App.');
     await userEvent.keyboard('{Escape}');
+  },
+};
+
+export const MobileFooter: Story = {
+  tags: ['!autodocs'],
+  beforeEach: narrowWindow,
+  render: () => (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>Collections</SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            {Array.from({ length: 32 }, (_, index) => (
+              <SidebarMenuItem key={index}>
+                <SidebarMenuButton>Collection {index + 1}</SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenuButton>Account settings</SidebarMenuButton>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <SidebarTrigger />
+      </SidebarInset>
+    </SidebarProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('[data-slot="sidebar-gap"]')).toBeNull());
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Toggle Sidebar' }));
+    const sheet = await within(document.body).findByRole('dialog', { name: 'Sidebar' });
+    await expect(sheet).toHaveAccessibleDescription('Displays the mobile sidebar.');
+    const header = within(sheet).getByText('Collections');
+    const footer = within(sheet).getByRole('button', { name: 'Account settings' }).parentElement!;
+    await expect(footer.getBoundingClientRect().bottom).toBe(sheet.getBoundingClientRect().bottom);
+    await expect(header.getBoundingClientRect().top).toBe(sheet.getBoundingClientRect().top);
   },
 };

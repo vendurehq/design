@@ -8,6 +8,7 @@ import type * as React from 'react';
 import { useMessages } from '../../lib/format-messages.ts';
 
 type SearchTriggerCollapse = 'md' | 'never' | 'always';
+type SearchTriggerWidth = 'default' | 'full';
 
 // The v3 look: a button that looks like a field. 28px high, 220px wide, on
 // the muted fill with a 1px inset hairline and the lg radius. The 14px text
@@ -16,7 +17,7 @@ type SearchTriggerCollapse = 'md' | 'never' | 'always';
 // to `accent` in 120ms. No press scale: it is a field, not a button, to
 // the eye. Focus is the system's 2px ring, 2px out.
 const fieldClass = [
-  'group/search-trigger inline-flex h-7 w-55 shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-muted ps-2.5 pe-1.5 text-sm text-foreground-secondary inset-ring inset-ring-border outline-none select-none',
+  'group/search-trigger inline-flex h-7 w-55 shrink-0 cursor-pointer flex-wrap content-start items-center gap-2 overflow-clip rounded-lg bg-muted ps-2.5 pe-1.5 text-sm text-foreground-secondary inset-ring inset-ring-border outline-none select-none',
   'transition-colors duration-quick ease-soft hover:bg-accent',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
   '[&_svg]:pointer-events-none [&_svg]:shrink-0',
@@ -27,13 +28,21 @@ const fieldClass = [
 // accessible name stays. `ps-0 pe-0`, not `px-0`: tailwind-merge does not
 // let `px-0` override the field's `ps-*`/`pe-*`.
 const collapsed = {
-  box: 'w-7 justify-center bg-transparent ps-0 pe-0 inset-ring-0 hover:bg-muted',
+  box: 'w-7 bg-transparent ps-0 pe-0 inset-ring-0 hover:bg-muted',
   hidden: 'hidden',
+};
+
+// `full` fills the container and may shrink with it, such as a sidebar that
+// opens from its icon rail. The shortcut hint then shows only while the label
+// and the hint both fit (see the row below).
+const widthClasses: Record<SearchTriggerWidth, string> = {
+  default: '',
+  full: 'w-full min-w-0 shrink',
 };
 
 const collapseClasses: Record<SearchTriggerCollapse, { box: string; hidden: string }> = {
   md: {
-    box: 'max-md:w-7 max-md:justify-center max-md:bg-transparent max-md:ps-0 max-md:pe-0 max-md:inset-ring-0 max-md:hover:bg-muted',
+    box: 'max-md:w-7 max-md:bg-transparent max-md:ps-0 max-md:pe-0 max-md:inset-ring-0 max-md:hover:bg-muted',
     hidden: 'max-md:hidden',
   },
   never: { box: '', hidden: '' },
@@ -58,18 +67,27 @@ interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'child
    * @default 'md'
    */
   collapse?: SearchTriggerCollapse;
+  /**
+   * How wide the field is.
+   * - `default`: 220px.
+   * - `full`: the width of its container, such as the top of a sidebar.
+   * The collapsed icon button stays 28px either way.
+   * @default 'default'
+   */
+  width?: SearchTriggerWidth;
 }
 
 /**
  * The search field in a top bar. It is a button: a click opens the command
- * palette (the consumer's `onClick`), and the shortcut that also opens it
- * shows at the end.
+ * palette (the consumer's `onClick`). The shortcut hint shows at the end
+ * when there is room beside the label.
  */
 function SearchTrigger({
   className,
   label: labelProp,
   shortcutKey = 'K',
   collapse = 'md',
+  width = 'default',
   'aria-label': ariaLabel,
   ...props
 }: SearchTriggerProps) {
@@ -86,19 +104,23 @@ function SearchTrigger({
       aria-keyshortcuts={
         shortcutKey ? `${apple ? 'Meta' : 'Control'}+${shortcutKey.toUpperCase()}` : undefined
       }
-      className={cn(fieldClass, box, className)}
+      className={cn(fieldClass, widthClasses[width], box, className)}
       {...props}
     >
-      <SearchIcon
-        aria-hidden
-        className="size-3.5 opacity-55 transition-opacity duration-quick ease-soft group-hover/search-trigger:opacity-85"
-      />
-      <span className={cn('truncate', hidden)}>{label}</span>
+      {/* Fit the label at its natural width before fitting the shortcut.
+          The full-height row keeps a wrapped shortcut entirely outside the clip. */}
+      <span className="flex h-full min-w-0 flex-auto items-center justify-center gap-2">
+        <SearchIcon
+          aria-hidden
+          className="size-3.5 opacity-55 transition-opacity duration-quick ease-soft group-hover/search-trigger:opacity-85"
+        />
+        <span className={cn('min-w-0 flex-1 truncate text-start', hidden)}>{label}</span>
+      </span>
       {shortcutKey ? (
         <Kbd
           aria-hidden
           className={cn(
-            'ms-auto h-4.5 bg-transparent text-foreground-secondary inset-ring-input',
+            'h-4.5 shrink-0 bg-transparent whitespace-nowrap text-foreground-secondary inset-ring-input',
             hidden,
           )}
         >
@@ -110,4 +132,4 @@ function SearchTrigger({
 }
 
 export { SearchTrigger };
-export type { SearchTriggerCollapse, SearchTriggerProps };
+export type { SearchTriggerCollapse, SearchTriggerProps, SearchTriggerWidth };

@@ -184,7 +184,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        menuItem, menuCheckItem, "not-data-disabled:focus:**:text-accent-foreground pe-8",
+        menuItem, menuCheckItem, "not-data-disabled:focus:**:not-data-[slot=dropdown-menu-shortcut]:text-accent-foreground pe-8",
         className
       )}
       checked={checked}
@@ -223,7 +223,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        menuItem, menuRadioItem, "not-data-disabled:focus:**:text-accent-foreground pe-8",
+        menuItem, menuRadioItem, "not-data-disabled:focus:**:not-data-[slot=dropdown-menu-shortcut]:text-accent-foreground pe-8",
         className
       )}
       {...props}
@@ -260,7 +260,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "text-muted-foreground ms-auto ps-4 text-xs",
+        "text-muted-foreground ms-auto ps-4 text-xs font-normal",
         className
       )}
       {...props}

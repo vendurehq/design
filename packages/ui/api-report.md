@@ -279,6 +279,7 @@ type BreadcrumbMenuBaseProps = {
     label: string;
     placeholder?: string;
     pending?: boolean;
+    "aria-current"?: React.AriaAttributes["aria-current"];
     loadingLabel?: string;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -286,11 +287,11 @@ type BreadcrumbMenuBaseProps = {
     className?: string;
     contentClassName?: string;
 };
-declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
+declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
     options: readonly BreadcrumbMenuOption[] | undefined;
     children?: React.ReactNode;
 }): import("react/jsx-runtime").JSX.Element;
-declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
+declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
     searchPlaceholder?: string;
     emptyText?: React.ReactNode;
     error?: React.ReactNode;
@@ -742,6 +743,9 @@ declare function fieldDescribedBy(messages: ReadonlyArray<{
 declare function Field({ className, orientation, children, ...props }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants> & {
     "data-invalid"?: boolean | "true" | "false";
 }): import("react/jsx-runtime").JSX.Element;
+declare function FieldReset({ children }: {
+    children: React.ReactNode;
+}): import("react/jsx-runtime").JSX.Element;
 type FieldControlAria = {
     "aria-describedby"?: string;
     "aria-invalid"?: React.AriaAttributes["aria-invalid"];
@@ -761,7 +765,7 @@ declare function FieldError({ className, children, errors, id, ...props }: React
         message?: string;
     } | undefined>;
 }): import("react/jsx-runtime").JSX.Element | null;
-export { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
+export { Field, FieldLabel, FieldReset, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
 ```
 
 ## `@vendure-io/ui/components/atoms/hover-card`
@@ -1556,6 +1560,7 @@ export { ChoiceCard, ChoiceCardBadge, ChoiceCardContent, ChoiceCardDescription, 
 
 ```ts
 import { type ComponentProps, type ReactNode } from 'react';
+import { type CodeBlockCopyOption } from './code-block/copy-options.tsx';
 import { type PackageManager } from './code-block/transform-command.tsx';
 interface CodeBlockLabels {
     copyCode?: string;
@@ -1564,6 +1569,9 @@ interface CodeBlockLabels {
     code?: string;
     showLess?: string;
     showMore?: string;
+    copyFor?: string;
+    copiedFor?: string;
+    copyOptions?: string;
 }
 type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     children?: string;
@@ -1574,6 +1582,7 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     actions?: ReactNode;
     onCopied?: () => void;
     onCopyError?: (error: Error) => void;
+    copyOptions?: readonly CodeBlockCopyOption[];
     labels?: CodeBlockLabels;
 };
 interface CodeBlockActionProps {
@@ -1583,9 +1592,9 @@ interface CodeBlockActionProps {
     disabled?: boolean;
 }
 declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps): import("react/jsx-runtime").JSX.Element;
-export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
+export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, copyOptions, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
-export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
+export type { CodeBlockProps, CodeBlockActionProps, CodeBlockCopyOption, CodeBlockLabels, PackageManager, };
 ```
 
 ## `@vendure-io/ui/components/molecules/collapsible-section`
@@ -2742,14 +2751,16 @@ export { RelativeTime, type RelativeTimeProps, deprecatedFormatRelative as forma
 ```ts
 import type * as React from 'react';
 type SearchTriggerCollapse = 'md' | 'never' | 'always';
+type SearchTriggerWidth = 'default' | 'full';
 interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'children'> {
     label?: string;
     shortcutKey?: string | null;
     collapse?: SearchTriggerCollapse;
+    width?: SearchTriggerWidth;
 }
-declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
+declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, width, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
 export { SearchTrigger };
-export type { SearchTriggerCollapse, SearchTriggerProps };
+export type { SearchTriggerCollapse, SearchTriggerProps, SearchTriggerWidth };
 ```
 
 ## `@vendure-io/ui/components/molecules/secret-value`
@@ -3129,6 +3140,38 @@ import { type ClassValue } from 'clsx';
 export declare function cn(...inputs: ClassValue[]): string;
 ```
 
+## Internal: `src/components/molecules/code-block/copy-options.tsx`
+
+```ts
+import { type ReactNode } from 'react';
+interface CodeBlockCopyOption {
+    label: string;
+    value: string;
+}
+declare function hiddenCopyOptions(options: readonly CodeBlockCopyOption[], shown: string): CodeBlockCopyOption[];
+declare function shownCopyOptionLabel(options: readonly CodeBlockCopyOption[], shown: string): string | undefined;
+interface CopyOptionsTexts {
+    copyCode: string;
+    copied: string;
+    copyFor: string;
+    copiedFor: string;
+    copyOptions: string;
+}
+interface CodeBlockCopyOptionsProps {
+    shown: string;
+    shownLabel?: string;
+    options: readonly CodeBlockCopyOption[];
+    actions?: ReactNode;
+    onChoose?: (option: CodeBlockCopyOption) => void;
+    onCopy: (value: string) => Promise<boolean>;
+    copied: boolean;
+    texts: CopyOptionsTexts;
+}
+declare function CodeBlockCopyOptions({ shown, shownLabel, options, actions, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
+export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
+export type { CodeBlockCopyOption, CopyOptionsTexts };
+```
+
 ## Internal: `src/components/molecules/code-block/transform-command.tsx`
 
 ```ts
@@ -3190,6 +3233,9 @@ declare const defaultMessages: {
         code: string;
         showLess: string;
         showMore: string;
+        copyFor: string;
+        copiedFor: string;
+        copyOptions: string;
     };
     combobox: {
         loading: string;

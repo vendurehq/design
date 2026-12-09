@@ -94,3 +94,20 @@ describe('options', () => {
     expect([known, missing]).toBeDefined();
   });
 });
+
+describe.each(Object.entries({ BreadcrumbMenu, BreadcrumbSearchMenu }))('%s aria-current', (_name, Menu) => {
+  const render = (current?: 'page') =>
+    slotTag(
+      renderToStaticMarkup(<Menu label="Project" options={options} value="p1" aria-current={current} />),
+      'breadcrumb-menu',
+    );
+
+  test('puts aria-current on the trigger', () => {
+    expect(render('page')).toStartWith('<button');
+    expect(render('page')).toContain('aria-current="page"');
+  });
+
+  test('leaves it off by default', () => {
+    expect(render()).not.toContain('aria-current');
+  });
+});

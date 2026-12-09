@@ -295,7 +295,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-foreground-secondary *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3",
+        "text-foreground-secondary *:[a:where(:not([data-slot=text-link]))]:hover:text-foreground text-sm *:[a:where(:not([data-slot=text-link]))]:underline *:[a:where(:not([data-slot=text-link]))]:underline-offset-3",
         className
       )}
       {...props}

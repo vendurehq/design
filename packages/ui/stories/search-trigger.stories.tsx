@@ -29,6 +29,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function labelTextRect(label: HTMLElement) {
+  const range = label.ownerDocument.createRange();
+  range.selectNodeContents(label);
+  return range.getBoundingClientRect();
+}
+
 // The consumer binds the shortcut and opens the palette; the trigger only
 // shows the shortcut and calls `onClick`.
 function usePaletteShortcut(open: () => void) {
@@ -81,11 +87,165 @@ export const Default: Story = {
     await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     const apple = /mac|iphone|ipad/i.test(navigator.platform);
     await expect(trigger).toHaveTextContent(apple ? '⌘K' : 'Ctrl K');
+    const icon = trigger.querySelector('svg')?.getBoundingClientRect();
+    const label = labelTextRect(canvas.getByText('Search'));
+    await expectPx(icon && label.left - icon.right, 8, 'icon to label');
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(body.getByRole('dialog')).toBeVisible());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+  },
+};
+
+function visibleFraction(element: Element) {
+  return new Promise<number>((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+      observer.disconnect();
+      resolve(entry.intersectionRatio);
+    });
+    observer.observe(element);
+  });
+}
+
+/** The shortcut leaves the field when its container narrows and returns when it grows. */
+export const NarrowContainer: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-4">
+      <div className="w-13.5">
+        <SearchTrigger {...args} width="full" />
+      </div>
+      <div className="w-55" dir="rtl">
+        <SearchTrigger {...args} width="full" label="بحث" shortcutKey="ض" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const narrow = canvas.getByRole('button', { name: 'Search (command palette)' });
+    const expanded = canvas.getByRole('button', { name: 'بحث (command palette)' });
+    const narrowShortcut = narrow.querySelector('kbd');
+    const expandedShortcut = expanded.querySelector('kbd');
+    if (!narrowShortcut || !expandedShortcut) throw new Error('Expected both shortcut hints');
+    await expect(await visibleFraction(narrowShortcut)).toBe(0);
+    await expect(await visibleFraction(expandedShortcut)).toBe(1);
+    await expect(expandedShortcut).toHaveTextContent('ض');
+    await expect(within(narrow).getByText('Search').getBoundingClientRect().width).toBeGreaterThan(0);
+
+    await userEvent.tab();
+    await expect(narrow).toHaveFocus();
+    const apple = /mac|iphone|ipad/i.test(navigator.platform);
+    await expect(narrow).toHaveAttribute('aria-keyshortcuts', apple ? 'Meta+K' : 'Control+K');
+    try {
+      narrow.style.width = '220px';
+      await expect(await visibleFraction(narrowShortcut)).toBe(1);
+      expanded.style.width = '54px';
+      await expect(await visibleFraction(expandedShortcut)).toBe(0);
+      for (const [trigger, shortcut, label] of [
+        [narrow, narrowShortcut, within(narrow).getByText('Search')],
+        [expanded, expandedShortcut, within(expanded).getByText('بحث')],
+      ] as const) {
+        const truncatedWidths = [];
+        let fullLabelHasFit = false;
+        let visibleShortcutCount = 0;
+        for (let width = 54; width <= 150; width += 1) {
+          trigger.style.width = `${width}px`;
+          const labelFits = label.clientWidth === label.scrollWidth;
+          const shortcutVisible =
+            shortcut.getBoundingClientRect().top < trigger.getBoundingClientRect().bottom;
+          if (shortcutVisible) visibleShortcutCount += 1;
+          if (!labelFits && (fullLabelHasFit || shortcutVisible)) truncatedWidths.push(width);
+          fullLabelHasFit ||= labelFits;
+        }
+        await expect(visibleShortcutCount).toBeGreaterThan(0);
+        await expect(truncatedWidths).toEqual([]);
+      }
+    } finally {
+      narrow.style.removeProperty('width');
+      expanded.style.removeProperty('width');
+      narrow.blur();
+    }
+  },
+};
+
+/**
+ * `width="full"` fills its container, such as the top of a sidebar. While the
+ * sidebar opens from its 48px icon rail to 256px, the field follows, and the
+ * shortcut hint shows only once the label and the hint both fit.
+ */
+export const FillContainer: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(true);
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <Button variant="outline" size="sm" onClick={() => setOpen((last) => !last)}>
+          {open ? 'Close the sidebar' : 'Open the sidebar'}
+        </Button>
+        <div
+          data-testid="sidebar"
+          className={`bg-sidebar border-sidebar-border overflow-hidden border p-2 transition-[width] duration-200 ease-linear ${open ? 'w-64' : 'w-12'}`}
+        >
+          <SearchTrigger {...args} width="full" />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const sidebar = canvas.getByTestId('sidebar');
+    const trigger = canvas.getByRole('button', { name: 'Search (command palette)' });
+    const shortcut = trigger.querySelector('kbd');
+    if (!shortcut) throw new Error('Expected the shortcut hint');
+    // Open: the field fills the sidebar, less its 8px padding and 1px border.
+    await expectPx(trigger.getBoundingClientRect().width, 256 - 18);
+    await expect(await visibleFraction(shortcut)).toBe(1);
+    // Every width from the rail to the open sidebar: the hint is either
+    // fully inside the field or wrapped below it, out of sight.
+    const sticksOut: number[] = [];
+    let shownFrom: number | undefined;
+    try {
+      for (let width = 48; width <= 256; width += 1) {
+        sidebar.style.width = `${width}px`;
+        sidebar.style.transition = 'none';
+        const field = trigger.getBoundingClientRect();
+        const hint = shortcut.getBoundingClientRect();
+        const shown = hint.top < field.bottom;
+        if (shown && (hint.right > field.right || hint.left < field.left)) sticksOut.push(width);
+        if (shown) shownFrom ??= Math.round(field.width);
+      }
+    } finally {
+      sidebar.style.removeProperty('width');
+      sidebar.style.removeProperty('transition');
+    }
+    await expect(sticksOut).toEqual([]);
+    await expect(shownFrom).toBeDefined();
+  },
+};
+
+const longLabel = 'Search products, collections and customers';
+
+/** A long label can truncate in a fixed field and fill an intrinsically sized field. */
+export const LongLabel: Story = {
+  args: { label: longLabel, shortcutKey: 'PageDown' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: `${longLabel} (command palette)` });
+    const label = canvas.getByText(longLabel);
+    const shortcut = trigger.querySelector('kbd');
+    if (!shortcut) throw new Error('Expected the shortcut hint');
+    await expect(await visibleFraction(shortcut)).toBe(0);
+    await expect(label.clientWidth).toBeGreaterThan(30);
+    await expect(label.clientWidth).toBeLessThan(label.scrollWidth);
+    try {
+      for (const width of ['fit-content', 'auto']) {
+        trigger.style.width = width;
+        await expect(label.clientWidth).toBe(label.scrollWidth);
+        await expect(await visibleFraction(shortcut)).toBe(1);
+      }
+    } finally {
+      trigger.style.removeProperty('width');
+    }
   },
 };
 
@@ -153,11 +313,14 @@ export const RightToLeft: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const trigger = within(canvasElement).getByRole('button', { name: 'Search (command palette)' });
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: 'Search (command palette)' });
     const box = trigger.getBoundingClientRect();
     const icon = trigger.querySelector('svg')?.getBoundingClientRect();
     const kbd = trigger.querySelector('[data-slot="kbd"]')?.getBoundingClientRect();
+    const label = labelTextRect(canvas.getByText('Search'));
     await expect(icon && Math.round(box.right - icon.right)).toBe(10);
     await expect(kbd && Math.round(kbd.left - box.left)).toBe(6);
+    await expectPx(icon && icon.left - label.right, 8, 'icon to label');
   },
 };

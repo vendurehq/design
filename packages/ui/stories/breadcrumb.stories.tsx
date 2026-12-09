@@ -330,6 +330,73 @@ export const InTopBar: Story = {
   },
 };
 
+/**
+ * A menu crumb that is the current page, at the page title size, and then a
+ * parent after a navigation in the app: the same crumb, without a remount,
+ * at the normal size. Its label takes the line height of each size, so the
+ * crumbs beside it stay on one baseline.
+ */
+function SizeChangeCrumbs() {
+  const [current, setCurrent] = React.useState(true);
+  const [value, setValue] = React.useState('production');
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Button variant="outline" size="sm" onClick={() => setCurrent((last) => !last)}>
+        {current ? 'Open a child page' : 'Back to the menu page'}
+      </Button>
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#">Settings</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbMenu
+              label="Environment"
+              options={environments}
+              value={value}
+              onValueChange={setValue}
+              aria-current={current ? 'page' : undefined}
+              className={current ? 'text-base' : undefined}
+            />
+          </BreadcrumbItem>
+          {!current && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-base font-semibold">Variables</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+  );
+}
+
+export const WithMenuSizeChange: Story = {
+  render: () => <SizeChangeCrumbs />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const crumb = canvas.getByRole('button', { name: 'Environment: Production' });
+    const label = crumb.querySelector('[data-slot="breadcrumb-menu-label"]') as HTMLElement;
+    const shown = () => label.querySelector('[data-swap="in"]') as HTMLElement;
+    const link = canvas.getByRole('link', { name: 'Settings' });
+    // The current page: the trigger says so, at the text-base line height.
+    await expect(crumb).toHaveAttribute('aria-current', 'page');
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 24));
+    await userEvent.click(canvas.getByRole('button', { name: 'Open a child page' }));
+    // A parent now, at the text-sm line height, on the baseline of the
+    // link beside it. The same trigger: no remount.
+    await expect(canvas.getByRole('button', { name: 'Environment: Production' })).toBe(crumb);
+    await expect(crumb).not.toHaveAttribute('aria-current');
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 20));
+    await expectPx(textBaseline(shown()) - textBaseline(link), 0);
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to the menu page' }));
+    await waitFor(() => expectPx(label.getBoundingClientRect().height, 24));
+  },
+};
+
 const longEnvironments: BreadcrumbMenuOption[] = [
   { value: 'feature', label: 'Feature: checkout redesign with saved payment methods', leading: <Dot tone="success" />, status: 'Healthy' },
   { value: 'production', label: 'Production', leading: <Dot tone="success" />, status: 'Healthy' },
@@ -1153,4 +1220,70 @@ export const SearchMenuPendingRenamed: Story = {
   tags: ['!autodocs'],
   render: () => <PendingProject known="Northwind EU" />,
   play: ({ canvasElement }) => checkKnownThenConfirmed(canvasElement, 'Projects', 'Northwind EU', northwind),
+};
+
+const baselineCases = ['items-center', 'items-baseline'].flatMap(alignment =>
+  ['text-sm', 'text-base'].flatMap(size =>
+    [undefined, 'Products'].map(placeholder => ({ alignment, size, placeholder })),
+  ),
+);
+
+function textBaseline(element: HTMLElement) {
+  // A zero-size inline box sits on the same baseline as the text.
+  const probe = element.ownerDocument.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  element.append(probe);
+  const baseline = probe.getBoundingClientRect().top;
+  probe.remove();
+  return baseline;
+}
+
+export const MenuBaseline: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <div className="grid gap-6">
+      {baselineCases.map(({ alignment, size, placeholder }) => (
+        <section
+          key={alignment + size + placeholder}
+          data-alignment={alignment}
+          data-baseline-case={size}
+          data-placeholder={placeholder !== undefined}
+        >
+          <p className="text-muted-foreground text-xs">
+            {alignment} · {size} · {placeholder ? 'With placeholder' : 'Without placeholder'}
+          </p>
+          <Breadcrumb aria-label={`Breadcrumb ${alignment} ${size} ${placeholder ? 'with' : 'without'} placeholder`}>
+            <BreadcrumbList className={`${size} ${alignment}`}>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#">Products</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbMenu
+                  label="Section"
+                  value="products"
+                  options={[
+                    { value: 'products', label: 'Products' },
+                    { value: 'collections', label: 'Collections' },
+                  ]}
+                  placeholder={placeholder}
+                  className={size}
+                />
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    const cases = canvasElement.querySelectorAll<HTMLElement>('[data-baseline-case]');
+    for (const row of cases) {
+      const link = within(row).getByRole('link', { name: 'Products' });
+      const trigger = within(row).getByRole('button', { name: 'Section: Products' });
+      const label = within(trigger).getByText('Products', { selector: '[data-swap="in"]' });
+      await expectPx(textBaseline(label) - textBaseline(link), 0);
+    }
+  },
 };

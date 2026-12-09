@@ -123,7 +123,7 @@ describe('CollapsibleSection', () => {
     const html = renderToStaticMarkup(<CollapsibleSection title="Notes" count={1} defaultOpen />);
     const panel = slotTokens(html, 'collapsible-section-panel');
     expect(panel).toContain('h-(--collapsible-panel-height)');
-    expect(panel).toContain('motion-reduce:transition-opacity');
+    expect(panel).toContain('motion-reduce:data-open:transition-opacity');
     expect(panel).not.toContain('motion-safe:transition-[height]');
     expect(panel).not.toContain('motion-safe:ease-height');
   });

@@ -1,0 +1,22 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags animate-spin in a className, with or without a variant, and a raw kbd.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^kbd$" where {
+      register_diagnostic(span=$name, message="Use Kbd or KbdGroup from @vendure-io/ui/components/atoms/kbd, not a raw <kbd>.", severity="warn")
+    },
+    $attributes <: some JsxAttribute(name=$attribute) as $className where {
+      $attribute <: r"^className$",
+      $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])animate-spin(?:[^a-zA-Z0-9_-]|$).*" },
+      register_diagnostic(span=$className, message="Use Spinner from @vendure-io/ui/components/atoms/spinner, or LoadingState from @vendure-io/ui/components/molecules/state-views/loading-state for a loading region. Do not spin an icon or a border with animate-spin.", severity="warn")
+    }
+  }
+}

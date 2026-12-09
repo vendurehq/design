@@ -21,13 +21,19 @@ const defaultMessages = {
   codeBlock: {
     copyCode: 'Copy code',
     copied: 'Copied!',
-    /** Header of a shell block with no filename and no package-manager tabs. */
+    /** Header of a package-manager block with no filename. */
     terminal: 'Terminal',
     /** Header of a block with no filename and no language. */
     code: 'Code',
     showLess: 'Show less',
     /** `{count}` is the number of hidden lines, formatted with `FormatProvider`'s `locale`. */
     showMore: 'Show {count} more lines',
+    /** Name and tooltip of a copy option's button. `{option}` is the option's label. */
+    copyFor: 'Copy for {option}',
+    /** The same name and tooltip after the copy, also announced to screen readers. `{option}` is the option's label. */
+    copiedFor: 'Copied for {option}',
+    /** Name of the group of the copy button and its copy options. */
+    copyOptions: 'Copy options',
   },
   combobox: {
     /** Announced while a page of options loads. */

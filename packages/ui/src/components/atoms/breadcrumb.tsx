@@ -232,6 +232,12 @@ type BreadcrumbMenuBaseProps = {
    */
   pending?: boolean
   /**
+   * Set on the crumb's trigger, such as `"page"` when the menu crumb names
+   * the current page: the last crumb of a trail whose page is one of the
+   * options.
+   */
+  "aria-current"?: React.AriaAttributes["aria-current"]
+  /**
    * Read while the options load, and after the list label in the pending
    * crumb ("Project: Loading…").
    * @default `messages.breadcrumb.loading`, "Loading…"
@@ -319,8 +325,10 @@ function useCrumbTrigger({
   value,
   label,
   placeholder,
+  ariaCurrent,
   open,
 }: Pick<BreadcrumbMenuBaseProps, "value" | "label" | "placeholder"> & {
+  ariaCurrent: BreadcrumbMenuBaseProps["aria-current"]
   options: readonly BreadcrumbSearchMenuOption[]
   open: boolean
 }) {
@@ -348,7 +356,12 @@ function useCrumbTrigger({
     )
     setCut(shown !== null && shown.scrollWidth > shown.clientWidth + 0.5)
   }
-  const triggerProps = { "aria-label": name, onPointerEnter: measure, onFocus: measure }
+  const triggerProps = {
+    "aria-label": name,
+    "aria-current": ariaCurrent,
+    onPointerEnter: measure,
+    onFocus: measure,
+  }
   const content = (
     <>
       {current?.leading}
@@ -361,6 +374,8 @@ function useCrumbTrigger({
         truncate
         activeKey={currentLabel}
         className="justify-items-start overflow-x-clip whitespace-nowrap"
+        // The visible label supplies the grid baseline, even if the first slot is empty.
+        labelClassName="data-[swap=in]:self-baseline"
       />
       <ChevronsUpDownIcon
         aria-hidden
@@ -459,6 +474,7 @@ function BreadcrumbMenu({
   placeholder,
   pending = false,
   loadingLabel,
+  "aria-current": ariaCurrent,
   open: openProp,
   onOpenChange,
   defaultOpen = false,
@@ -475,7 +491,14 @@ function BreadcrumbMenu({
   children?: React.ReactNode
 }) {
   const [open, setOpen] = useMenuOpen(openProp, defaultOpen, onOpenChange)
-  const crumb = useCrumbTrigger({ options: options ?? [], value, label, placeholder, open })
+  const crumb = useCrumbTrigger({
+    options: options ?? [],
+    value,
+    label,
+    placeholder,
+    ariaCurrent,
+    open,
+  })
   const t = useMessages("breadcrumb", { loading: loadingLabel })
   // Without a name, a skeleton. The trigger mounts with the first name, so
   // it shows without a swap.
@@ -592,6 +615,7 @@ function BreadcrumbSearchMenu({
   label,
   placeholder,
   pending = false,
+  "aria-current": ariaCurrent,
   open: openProp,
   onOpenChange,
   defaultOpen = false,
@@ -639,7 +663,14 @@ function BreadcrumbSearchMenu({
   // crumb still names the current option from the options it has.
   const options = loadingProp ? undefined : optionsProp
   const [open, setOpen] = useMenuOpen(openProp, defaultOpen, onOpenChange)
-  const crumb = useCrumbTrigger({ options: optionsProp ?? [], value, label, placeholder, open })
+  const crumb = useCrumbTrigger({
+    options: optionsProp ?? [],
+    value,
+    label,
+    placeholder,
+    ariaCurrent,
+    open,
+  })
   const t = useMessages("breadcrumb", {
     loading: loadingLabel,
     retry: retryLabel,

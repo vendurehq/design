@@ -357,7 +357,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "text-muted-foreground h-10 px-2 text-start align-middle text-xs font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0",
+        "text-muted-foreground h-10 px-2 text-start align-middle text-xs font-medium whitespace-nowrap [&:first-child:has([role=checkbox])]:pe-0",
         className
       )}
       {...props}
@@ -378,7 +378,8 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "h-12 px-2 py-[7.5px] align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0",
+        // biome-ignore lint/plugin/no-raw-spacing: 7.5px each side centres 32px content in the 48px row; no spacing step is 7.5px
+        "h-12 px-2 py-[7.5px] align-middle whitespace-nowrap [&:first-child:has([role=checkbox])]:pe-0",
         className
       )}
       {...props}

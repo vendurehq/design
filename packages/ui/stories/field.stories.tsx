@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Field,
   FieldLabel,
+  FieldReset,
   FieldDescription,
   FieldError,
   FieldContent,
@@ -12,6 +13,9 @@ import {
   FieldSet,
 } from '../src/components/atoms/field.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../src/components/atoms/card.tsx';
+import { Label } from '../src/components/atoms/label.tsx';
+import { Button } from '../src/components/atoms/button.tsx';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../src/components/atoms/popover.tsx';
 import { Checkbox } from '../src/components/atoms/checkbox.tsx';
 import { Input } from '../src/components/atoms/input.tsx';
 import { RadioGroup, RadioGroupItem } from '../src/components/atoms/radio-group.tsx';
@@ -523,5 +527,63 @@ export const WideTable: Story = {
     // The table is wider than the FieldSet and scrolls in its own container.
     await expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
     await expect(getComputedStyle(container).overflowX).toBe('auto');
+  },
+};
+
+/** Wrap the tools of a composite field in FieldReset. Keep the value and its messages in the Field. */
+export const CompositeField: Story = {
+  render: () => (
+    <Field data-invalid className="w-96">
+      <FieldLabel htmlFor="product-description">Description</FieldLabel>
+      <FieldReset>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="text-style">Text style</Label>
+          <NativeSelect id="text-style">
+            <NativeSelectOption>Paragraph</NativeSelectOption>
+            <NativeSelectOption>Heading</NativeSelectOption>
+          </NativeSelect>
+          <Popover>
+            <PopoverTrigger render={<Button variant="outline" />}>Insert link</PopoverTrigger>
+            <PopoverContent>
+              <PopoverTitle>Insert link</PopoverTitle>
+              <div className="grid gap-1.5">
+                <Label htmlFor="link-text">Link text</Label>
+                <Input id="link-text" />
+              </div>
+              <Field data-invalid>
+                <FieldLabel htmlFor="link-url">URL</FieldLabel>
+                <Input id="link-url" defaultValue="https://" />
+                <FieldError>Enter a complete URL.</FieldError>
+              </Field>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </FieldReset>
+      <Textarea id="product-description" />
+      <FieldDescription>Shown on the product page.</FieldDescription>
+      <FieldError>Enter a description.</FieldError>
+    </Field>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const value = canvas.getByRole('textbox', { name: 'Description' });
+    const style = canvas.getByRole('combobox', { name: 'Text style' });
+    await waitFor(() => expect(value).toHaveAccessibleDescription('Shown on the product page. Enter a description.'));
+    await expect(value).toHaveAttribute('aria-invalid', 'true');
+    await expect(style).not.toHaveAttribute('aria-invalid');
+    await expect(style).not.toHaveAccessibleDescription();
+    await expect(getComputedStyle(canvas.getByText('Text style')).color).toBe(getComputedStyle(canvasElement).color);
+    await expect(getComputedStyle(style).boxShadow).not.toBe(getComputedStyle(value).boxShadow);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Insert link' }));
+    const popup = within(await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Insert link' }));
+    const linkText = popup.getByRole('textbox', { name: 'Link text' });
+    await expect(linkText).not.toHaveAttribute('aria-invalid');
+    await expect(linkText).not.toHaveAccessibleDescription();
+    const url = popup.getByRole('textbox', { name: 'URL' });
+    await expect(url).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(url).toHaveAccessibleDescription('Enter a complete URL.'));
+    await expect(value).toHaveAccessibleDescription('Shown on the product page. Enter a description.');
+    await userEvent.keyboard('{Escape}');
   },
 };

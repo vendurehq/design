@@ -8,26 +8,32 @@ import { useCopyFeedback } from '@vendure-io/ui/components/molecules/copy-feedba
 import { useFormatSettings } from '@vendure-io/ui/components/molecules/format-provider';
 import { useCopy } from '@vendure-io/ui/hooks/use-copy';
 import { cn } from '@vendure-io/ui/lib/utils';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CodeIcon,
-  CopyIcon,
-  FileIcon,
-  TerminalIcon,
-} from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, CodeIcon, FileIcon, TerminalIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 // Relative imports: `code-block/*` is closed in the package exports, so a
 // `@vendure-io/ui/...` self-reference to these modules fails in consumers.
 import { useMessages } from '../../lib/format-messages.ts';
 import { highlightCode, normalizeLanguage, type SupportedLanguage } from '../../lib/highlight.ts';
+import {
+  type CodeBlockCopyOption,
+  CodeBlockCopyOptions,
+  hiddenCopyOptions,
+  shownCopyOptionLabel,
+} from './code-block/copy-options.tsx';
 import { FileTypeIcon, matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
   getStoredPackageManager,
-  STORAGE_EVENT,
   setStoredPackageManager,
+  subscribeToPackageManager,
 } from './code-block/package-manager-storage.ts';
 import { processCode } from './code-block/process-code.ts';
 import {
@@ -36,6 +42,8 @@ import {
   type PackageManager,
   transformCommand,
 } from './code-block/transform-command.tsx';
+import { CopyStateIcon } from './copyable-text.tsx';
+import { ChipCopyTooltip } from './id-chip-chrome.tsx';
 
 /**
  * The texts of a CodeBlock. Each one falls back to `FormatProvider`'s
@@ -46,7 +54,7 @@ interface CodeBlockLabels {
   copyCode?: string;
   /** Label of the copy button after a copy. @default `messages.codeBlock.copied`, "Copied!" */
   copied?: string;
-  /** Header of a shell block with no filename and no package-manager tabs. @default `messages.codeBlock.terminal`, "Terminal" */
+  /** Header of a package-manager block with no filename. @default `messages.codeBlock.terminal`, "Terminal" */
   terminal?: string;
   /** Header of a block with no filename and no language. @default `messages.codeBlock.code`, "Code" */
   code?: string;
@@ -58,6 +66,20 @@ interface CodeBlockLabels {
    * @default `messages.codeBlock.showMore`, "Show {count} more lines"
    */
   showMore?: string;
+  /**
+   * Name of a copy option's button, and name and tooltip of the copy button
+   * when an option matches the shown code. `{option}` is replaced by the option's
+   * label. @default `messages.codeBlock.copyFor`, "Copy for {option}"
+   */
+  copyFor?: string;
+  /**
+   * Feedback after a copy option, or after the copy button when an option
+   * matches the shown code. `{option}` is replaced by the option's label.
+   * @default `messages.codeBlock.copiedFor`, "Copied for {option}"
+   */
+  copiedFor?: string;
+  /** Name of the group of the copy button and its options. @default `messages.codeBlock.copyOptions`, "Copy options" */
+  copyOptions?: string;
 }
 
 type CodeBlockTexts = Required<CodeBlockLabels>;
@@ -72,13 +94,15 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
   language?: string;
   /**
    * Filename shown in the header (overrides a `// filename:` first-line directive).
-   * Takes precedence over the package-manager tabs. A block with a filename never
-   * shows the switcher, even when `packageManagerSwitcher` is set.
    */
   filename?: string;
   /** Hide the header bar completely */
   hideHeader?: boolean;
-  /** Enable npm→pnpm/yarn/bun tab switching for shell blocks containing npm/npx commands. @default false */
+  /**
+   * Offer the npm, pnpm, yarn and bun versions of a shell block that contains
+   * npm/npx commands. The versions come from the npm command and work like
+   * package-manager `copyOptions`, which win when both are set. @default false
+   */
   packageManagerSwitcher?: boolean;
   /** Extra toolbar actions rendered before the built-in copy button. Compose with CodeBlockAction. */
   actions?: ReactNode;
@@ -91,6 +115,22 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
   onCopied?: () => void;
   /** Called when the clipboard write fails. Falls back to `CopyFeedbackProvider`. */
   onCopyError?: (error: Error) => void;
+  /**
+   * Other versions of the command, for example the same command for bun, npm
+   * and pnpm. With two or more, a pointer on the copy button, a keyboard focus
+   * or a long press slides them out. A click on the copy button copies the
+   * shown code. With none or one, the copy button is the plain button.
+   *
+   * When every `label` is a package manager (`npm`, `pnpm`, `yarn`, `bun`) and
+   * the code is one of the values, the block shows the reader's package
+   * manager, npm on the first visit. Choosing an option copies it and makes it
+   * the default of every package-manager block, kept in localStorage. A block
+   * without a version for the default shows its own code.
+   *
+   * Other options only copy: the shown code stays. The options sit in the
+   * header, so `hideHeader` hides them.
+   */
+  copyOptions?: readonly CodeBlockCopyOption[];
   /** Translate the texts of the header, the copy button and the expander. Each text also reads `FormatProvider`'s `messages.codeBlock`. */
   labels?: CodeBlockLabels;
 };
@@ -106,33 +146,29 @@ const COLLAPSE_THRESHOLD = 40; // Lines needed to trigger collapse
 const COLLAPSED_HEIGHT = 300; // px height when collapsed (roughly 15-20 lines)
 
 /**
- * Custom hook to manage package manager state with localStorage persistence
+ * The reader's package manager. A client render starts with the stored one. A
+ * server render and its hydration start with npm.
  */
-function usePackageManager(): [PackageManager, (pm: PackageManager) => void] {
-  const [packageManager, setPackageManager] = useState<PackageManager>('npm');
+function usePackageManager() {
+  return useSyncExternalStore<PackageManager>(
+    subscribeToPackageManager,
+    getStoredPackageManager,
+    () => 'npm',
+  );
+}
 
-  useEffect(() => {
-    setPackageManager(getStoredPackageManager());
-  }, []);
-
-  // Listen for changes from other CodeBlock instances
-  useEffect(() => {
-    const handleChange = (e: CustomEvent<PackageManager>) => {
-      setPackageManager(e.detail);
-    };
-
-    window.addEventListener(STORAGE_EVENT, handleChange as EventListener);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT, handleChange as EventListener);
-    };
-  }, []);
-
-  const updatePackageManager = (pm: PackageManager) => {
-    setPackageManager(pm);
-    setStoredPackageManager(pm);
-  };
-
-  return [packageManager, updatePackageManager];
+/** The versions of a package-manager block, or null when the block is not one. */
+function packageManagerOptions(
+  code: string,
+  copyOptions: readonly CodeBlockCopyOption[] | undefined,
+  derive: boolean,
+): readonly CodeBlockCopyOption[] | null {
+  if (copyOptions && copyOptions.length >= 2) {
+    const all = copyOptions.every(({ label }) => PACKAGE_MANAGERS.some((pm) => pm === label));
+    return all && copyOptions.some(({ value }) => value === code) ? copyOptions : null;
+  }
+  if (!derive) return null;
+  return PACKAGE_MANAGERS.map((pm) => ({ label: pm, value: transformCommand(code, pm) }));
 }
 
 /**
@@ -188,8 +224,7 @@ const lineFocusedClassNames = cn(
 const wordHighlightClassNames = cn('[&_.highlighted-word]:bg-code-highlight');
 
 /**
- * Tooltip icon-button used for code-block toolbar actions (and the built-in copy
- * button). Compose these into the `actions` slot of {@link CodeBlock}.
+ * Tooltip icon-button used for code-block toolbar actions. Compose these into the `actions` slot of {@link CodeBlock}.
  */
 function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps) {
   return (
@@ -224,67 +259,42 @@ function CodeBlockToolbar({ onCopy, isCopied, actions, texts }: CodeBlockToolbar
   return (
     <div className="flex items-center gap-0.5">
       {actions}
-      <CodeBlockAction
-        icon={
-          isCopied ? <CheckIcon className="size-4 text-success" /> : <CopyIcon className="size-4" />
+      {/* The copy feedback of every copy surface: the icon crossfades to a
+          check, and the tooltip stays open and swaps its text in place. */}
+      <ChipCopyTooltip
+        chip={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onCopy}
+            aria-label={isCopied ? texts.copied : texts.copyCode}
+          >
+            <CopyStateIcon copied={isCopied} />
+          </Button>
         }
-        label={isCopied ? texts.copied : texts.copyCode}
-        onClick={onCopy}
+        copied={isCopied}
+        copyLabel={texts.copyCode}
+        copiedLabel={texts.copied}
       />
     </div>
   );
 }
 
-interface PackageManagerTabsProps {
-  activeManager: PackageManager;
-  onSelect: (pm: PackageManager) => void;
-  id: string;
-}
-
-function PackageManagerTabs({ activeManager, onSelect, id }: PackageManagerTabsProps) {
-  // Under reduced motion the underline jumps to the new tab instead of sliding.
-  const reduceMotion = useReducedMotion();
+/** The filename of the header. When it is cut, a tooltip shows it in full. */
+function HeaderFilename({ filename }: { filename: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
   return (
-    // clip-path instead of overflow-hidden: overflow clips children at the
-    // padding box, so the active-tab underline could never cover the bottom
-    // border. Clipping at the border box lets it overlay the border row while
-    // the corners stay rounded.
-    <div className="bg-background border-border inline-flex rounded-md border text-xs [clip-path:inset(0_round_var(--radius-md))]">
-      {PACKAGE_MANAGERS.map((pm, index) => (
-        <div key={pm} className="flex items-center">
-          {index > 0 && <div className="bg-border h-4 w-px" aria-hidden="true" />}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              'relative h-auto rounded-none px-3 py-1.5 text-xs font-medium transition-colors',
-              activeManager === pm
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
-            )}
-            onClick={() => onSelect(pm)}
-          >
-            {pm}
-            {activeManager === pm && (
-              <motion.div
-                className="bg-brand absolute inset-x-0 -bottom-px mx-auto h-0.5 w-full"
-                layoutId={`codeblock-pm-tab-${id}`}
-                initial={false}
-                transition={
-                  reduceMotion
-                    ? { duration: 0 }
-                    : {
-                        type: 'spring',
-                        stiffness: 500,
-                        damping: 30,
-                      }
-                }
-              />
-            )}
-          </Button>
-        </div>
-      ))}
-    </div>
+    <Tooltip
+      open={open}
+      onOpenChange={(next) => {
+        const text = ref.current;
+        setOpen(next && text !== null && text.scrollWidth > text.clientWidth);
+      }}
+    >
+      <TooltipTrigger render={<span ref={ref} className="truncate" />}>{filename}</TooltipTrigger>
+      <TooltipContent className="break-all">{filename}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -292,39 +302,23 @@ interface CodeBlockHeaderProps {
   filename?: string;
   language?: string;
   isCommand?: boolean;
-  showPackageManagerTabs?: boolean;
-  activeManager?: PackageManager;
-  onSelectManager?: (pm: PackageManager) => void;
   toolbar: ReactNode;
-  id: string;
   texts: CodeBlockTexts;
 }
 
-function CodeBlockHeader({
-  filename,
-  language,
-  isCommand,
-  showPackageManagerTabs,
-  activeManager,
-  onSelectManager,
-  toolbar,
-  id,
-  texts,
-}: CodeBlockHeaderProps) {
+function CodeBlockHeader({ filename, language, isCommand, toolbar, texts }: CodeBlockHeaderProps) {
   const getLabel = () => {
     if (filename) {
       const fileTypeIcon = matchFileTypeIcon(filename);
       return (
-        <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          {fileTypeIcon ? <FileTypeIcon icon={fileTypeIcon} /> : <FileIcon className="size-3.5" />}
-          <span>{filename}</span>
+        <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+          {fileTypeIcon ? (
+            <FileTypeIcon icon={fileTypeIcon} />
+          ) : (
+            <FileIcon className="size-3.5 shrink-0" />
+          )}
+          <HeaderFilename filename={filename} />
         </div>
-      );
-    }
-
-    if (showPackageManagerTabs && activeManager && onSelectManager) {
-      return (
-        <PackageManagerTabs activeManager={activeManager} onSelect={onSelectManager} id={id} />
       );
     }
 
@@ -346,9 +340,19 @@ function CodeBlockHeader({
   };
 
   return (
-    <div className="bg-muted/50 border-border flex items-center justify-between border-b px-3 py-2">
-      <div className="flex items-center gap-2">{getLabel()}</div>
-      {toolbar}
+    // One height for every header, whatever it holds: 44px and the border. The
+    // content is centred in it and never stretches it, so blocks with the same
+    // code have the same height.
+    <div
+      data-slot="code-block-header"
+      className="group/code-header bg-muted/50 border-border box-content flex h-11 items-center justify-between gap-2 border-b px-3"
+    >
+      {/* In a narrow block the open copy options reach the label. It fades out
+          then, so no half of a word shows beside them. */}
+      <div className="flex min-w-0 items-center gap-2 transition-opacity duration-fast ease-soft @max-[30rem]:group-has-[[data-slot=code-block-copy-options][data-open]]/code-header:opacity-0">
+        {getLabel()}
+      </div>
+      <div className="shrink-0">{toolbar}</div>
     </div>
   );
 }
@@ -429,18 +433,30 @@ interface SyntaxHighlightedContentProps {
 }
 
 function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentProps) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<
+    (SyntaxHighlightedContentProps & { html: string }) | null
+  >(null);
 
   useEffect(() => {
+    let active = true;
+    const showHighlight = (html: string) => {
+      if (active) setHighlight({ code, language, html });
+    };
+
     highlightCode(code, language)
-      .then(setHtml)
+      .then(showHighlight)
       .catch((error) => {
+        if (!active) return;
         console.error('Shiki highlighting failed:', error);
-        // Fallback to escaped plain text
-        setHtml(`<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`);
+        showHighlight(`<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`);
       });
+
+    return () => {
+      active = false;
+    };
   }, [code, language]);
 
+  const html = highlight?.code === code && highlight.language === language ? highlight.html : null;
   if (!html) {
     // Show fallback while loading
     return (
@@ -461,7 +477,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
 
 /**
  * Shiki-highlighted code block with a header, copy button, collapse/expand for
- * long snippets, and an optional npm→pnpm/yarn/bun package-manager switcher.
+ * long snippets, and an optional choice of package manager behind the copy button.
  * Highlighting is lazy (a shared highlighter singleton + per-snippet cache), and
  * line/diff/focus/word decorations use Shiki's `[!code ...]` notations. The DS
  * never toasts. Wire `onCopied`/`onCopyError` to your own feedback — or, when
@@ -479,14 +495,14 @@ export function CodeBlock({
   onCopied,
   onCopyError,
   labels,
+  copyOptions,
   ...props
 }: CodeBlockProps) {
   const texts = useMessages('codeBlock', labels);
   const { copied, copy } = useCopy();
   const copyFeedback = useCopyFeedback();
-  const [activePackageManager, setActivePackageManager] = usePackageManager();
+  const packageManager = usePackageManager();
   const [isExpanded, setIsExpanded] = useState(false);
-  const instanceId = useId();
   // Under reduced motion the code area opens and closes without a height
   // animation; the fade overlay still fades.
   const reduceMotion = useReducedMotion();
@@ -504,26 +520,54 @@ export function CodeBlock({
     language?.toLowerCase() === 'bash' ||
     language?.toLowerCase() === 'shell' ||
     language?.toLowerCase() === 'sh';
-  const isCommand = packageManagerSwitcher && isShellLanguage && isPackageManagerCommand(cleanCode);
-
-  const displayCode = useMemo(() => {
-    if (isCommand) {
-      return transformCommand(cleanCode, activePackageManager);
-    }
-    return cleanCode;
-  }, [cleanCode, isCommand, activePackageManager]);
+  const derivesCommands =
+    packageManagerSwitcher && isShellLanguage && isPackageManagerCommand(cleanCode);
+  const managerOptions = useMemo(
+    () => packageManagerOptions(cleanCode, copyOptions, derivesCommands),
+    [cleanCode, copyOptions, derivesCommands],
+  );
+  const isCommand = managerOptions !== null;
+  const shownManagerOption =
+    managerOptions?.find(({ label }) => label === packageManager) ??
+    managerOptions?.find(({ value }) => value === cleanCode);
+  const displayCode = shownManagerOption?.value ?? cleanCode;
 
   const lineCount = useMemo(() => displayCode.split('\n').length, [displayCode]);
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
-  const handleCopy = async () => {
-    const ok = await copy(displayCode);
+  const copyText = async (text: string) => {
+    const ok = await copy(text);
     if (ok) (onCopied ?? copyFeedback.onCopied)?.();
     else (onCopyError ?? copyFeedback.onCopyError)?.(new Error('Failed to copy to the clipboard'));
+    return ok;
+  };
+  const handleCopy = async () => {
+    await copyText(displayCode);
   };
 
-  const toolbar = (
+  // A package-manager block keeps every version in its place and marks the
+  // shown one, so a choice never moves the options under the pointer. Other
+  // options only copy, and the shown one is the copy button itself.
+  const otherCopyOptions =
+    copyOptions && copyOptions.length >= 2 ? hiddenCopyOptions(copyOptions, displayCode) : [];
+  const strip = managerOptions ?? otherCopyOptions;
+  const offersChoice = strip.some(({ value }) => value !== displayCode);
+
+  const toolbar = offersChoice ? (
+    <CodeBlockCopyOptions
+      shown={displayCode}
+      shownLabel={shownManagerOption?.label ?? shownCopyOptionLabel(copyOptions ?? [], displayCode)}
+      options={strip}
+      actions={actions}
+      onChoose={
+        managerOptions ? ({ label }) => setStoredPackageManager(label as PackageManager) : undefined
+      }
+      onCopy={copyText}
+      copied={copied}
+      texts={texts}
+    />
+  ) : (
     <CodeBlockToolbar onCopy={handleCopy} isCopied={copied} actions={actions} texts={texts} />
   );
 
@@ -534,7 +578,7 @@ export function CodeBlock({
       data-slot="code-block"
       {...props}
       className={cn(
-        'bg-card not-prose border-border relative w-full contain-inline-size overflow-hidden rounded-md border text-sm lg:text-base',
+        'bg-card not-prose border-border @container relative w-full overflow-hidden rounded-md border text-sm lg:text-base',
         className,
       )}
     >
@@ -543,11 +587,7 @@ export function CodeBlock({
           filename={displayFilename}
           language={language}
           isCommand={isCommand}
-          showPackageManagerTabs={isCommand}
-          activeManager={activePackageManager}
-          onSelectManager={setActivePackageManager}
           toolbar={toolbar}
-          id={instanceId}
           texts={texts}
         />
       )}
@@ -609,4 +649,10 @@ export function CodeBlock({
 }
 
 export { CodeBlockAction };
-export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
+export type {
+  CodeBlockProps,
+  CodeBlockActionProps,
+  CodeBlockCopyOption,
+  CodeBlockLabels,
+  PackageManager,
+};
