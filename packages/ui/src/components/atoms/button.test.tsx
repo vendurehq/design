@@ -8,6 +8,12 @@ import { slotTokens } from '../../test/slot-tokens.ts';
 
 const buttonTokens = (element: React.ReactElement) => slotTokens(renderToStaticMarkup(element), 'button');
 
+test.each(['icon-xs', 'icon-sm'] as const)('%s supports a visual-only hit area', (size) => {
+  const button = <Button size={size} data-hit-area="visual" aria-label="More" />;
+  expect(renderToStaticMarkup(button)).toContain('data-hit-area="visual"');
+  expect(buttonTokens(button)).toContain('data-[hit-area=visual]:before:hidden');
+});
+
 describe('Button press feedback', () => {
   // Base UI's Button never emits data-pressed, so a data-pressed rule is dead.
   test('scales on :active, with a reduced-motion fallback', () => {

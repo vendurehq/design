@@ -68,8 +68,9 @@ const fieldVariants = cva(
     variants: {
       orientation: {
         // A label above its field: 12px, muted, 6px above it. An invalid
-        // field keeps its label red.
-        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground",
+        // field keeps its label red. The description under it, also inside
+        // a FieldContent, is 12px too: never larger than the label.
+        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground *:data-[slot=field-description]:text-xs *:data-[slot=field-content]:*:data-[slot=field-description]:text-xs",
         horizontal:
           "flex-row items-center gap-3 *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
         responsive:
@@ -144,6 +145,20 @@ function Field({
       >
         {children}
       </div>
+    </FieldContext.Provider>
+  )
+}
+
+/**
+ * Wrap a self-contained toolbar or menu to isolate its validation and messages,
+ * including in portals. The wrapper has no layout box, but participates in
+ * direct-child selectors. In an invalid Field it restores the foreground color.
+ */
+function FieldReset({ children }: { children: React.ReactNode }) {
+  const invalid = useContext(FieldContext)?.invalid
+  return (
+    <FieldContext.Provider value={null}>
+      <div className={cn("contents", invalid && "text-foreground")}>{children}</div>
     </FieldContext.Provider>
   )
 }
@@ -262,7 +277,7 @@ function FieldDescription({
       className={cn(
         "text-muted-foreground text-start text-sm leading-normal font-normal group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
-        "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
+        "[&>a:where(:not([data-slot=text-link])):hover]:text-primary [&>a:where(:not([data-slot=text-link]))]:underline [&>a:where(:not([data-slot=text-link]))]:underline-offset-4",
         className
       )}
       {...props}
@@ -375,6 +390,7 @@ function FieldErrorMessage({
 export {
   Field,
   FieldLabel,
+  FieldReset,
   FieldDescription,
   FieldError,
   FieldGroup,

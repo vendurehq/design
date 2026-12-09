@@ -136,6 +136,48 @@ export const Pending: Story = {
   },
 };
 
+export const PendingInTable: Story = {
+  render: () => (
+    <DataTable
+      rows={[
+        { order: '1001', pending: true },
+        { order: '1002', pending: false },
+      ]}
+      columns={[
+        { accessorKey: 'order', header: 'Order' },
+        {
+          accessorKey: 'pending',
+          header: 'Payment status',
+          cell: ({ row }) =>
+            row.original.pending ? (
+              <StatusBadge appearance="icon" tone="progress" icon={false}>
+                Payment authorized
+              </StatusBadge>
+            ) : (
+              <StatusBadge appearance="icon" tone="success">
+                Payment settled
+              </StatusBadge>
+            ),
+        },
+      ]}
+      getRowId={(row) => row.order}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const offsetFromOrder = (order: string, status: string) => {
+      const orderText = document.createRange();
+      orderText.selectNodeContents(canvas.getByText(order));
+      const label = canvas.getByText(status);
+      return label.getBoundingClientRect().top - orderText.getBoundingClientRect().top;
+    };
+    await document.fonts.ready;
+    await expect(offsetFromOrder('1001', 'Payment authorized')).toBe(
+      offsetFromOrder('1002', 'Payment settled'),
+    );
+  },
+};
+
 // The default tone icons, and `icon` for a state whose shape says more than
 // its tone icon.
 export const WithIcon: Story = {

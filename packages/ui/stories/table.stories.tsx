@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
+import { Checkbox } from '../src/components/atoms/checkbox.tsx';
 import { expect } from 'storybook/test';
 import {
   Table,
@@ -92,6 +93,38 @@ export const Default: Story = {
       </TableFooter>
     </Table>
   ),
+};
+
+/** A checkbox value under a centred text header. */
+export const CheckboxColumn: Story = {
+  render: () => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Item</TableHead>
+          <TableHead className="text-center"><span>Return to stock</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>Wireless Keyboard</TableCell>
+          <TableCell className="text-center">
+            <div className="flex justify-center">
+              <Checkbox aria-label="Return Wireless Keyboard to stock" />
+            </div>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const label = canvasElement.querySelector('th span')!;
+    const center = (element: Element) => {
+      const { x, width } = element.getBoundingClientRect();
+      return x + width / 2;
+    };
+    await expect(Math.abs(center(label) - center(canvas.getByRole('checkbox')))).toBeLessThan(0.5);
+  },
 };
 
 type Theme = 'light' | 'dark';

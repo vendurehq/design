@@ -19,7 +19,7 @@ function InlineCode({ className, ...props }: React.ComponentProps<'code'>) {
       data-slot="inline-code"
       dir="ltr"
       className={cn(
-        'bg-code-inline border-code-inline-border text-foreground rounded border px-1 py-px font-mono',
+        'bg-code-inline border-code-inline-border text-foreground wrap-anywhere rounded border px-1 py-px font-mono',
         className,
       )}
       {...props}

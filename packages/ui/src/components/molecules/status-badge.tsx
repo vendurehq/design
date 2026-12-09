@@ -453,17 +453,22 @@ function StatusBadgeMarker({
       aria-hidden
       data-marker="dot"
       data-slot="status-badge-marker"
-      className={cn('size-1.5 shrink-0 rounded-full bg-current', toneDot[tone])}
+      className={cn(
+        'size-1.5 shrink-0 rounded-full bg-current',
+        size === 'icon' && 'absolute',
+        toneDot[tone],
+      )}
     />
   );
   // In the `icon` appearance and in a bare pending badge the dot takes the
-  // slot of an icon, so the labels start on the same edge as with a spinner.
+  // slot of an icon. In the inline grid, keep the dot out of flow so the
+  // marker baseline is the bottom of its box, as it is for an SVG icon.
   return size === 'icon' || slot ? (
     <span
       aria-hidden
       className={cn(
         'inline-flex shrink-0 items-center justify-center',
-        size === 'icon' ? 'size-4' : size === 'lg' ? 'size-3.5' : 'size-3.25',
+        size === 'icon' ? 'relative size-4' : size === 'lg' ? 'size-3.5' : 'size-3.25',
         className,
       )}
     >

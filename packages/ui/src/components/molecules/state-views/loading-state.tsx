@@ -29,10 +29,11 @@ export interface LoadingStateProps
   rows?: number;
   /** Classes applied to each skeleton row (e.g. `h-10` for tighter lists). */
   rowClassName?: string;
-  /** Visible label. An sr-only `loadingLabel` is always rendered for assistive tech. */
+  /** Visible label. Takes the place of the default screen-reader text. */
   label?: React.ReactNode;
   /**
-   * Sr-only text announced to assistive tech.
+   * Explicit screen-reader text, rendered even when a visible label is present.
+   * The default is used only when there is no visible label.
    * @default `messages.loadingState.loading`, "Loading…"
    */
   loadingLabel?: string;
@@ -60,8 +61,8 @@ const DELAYED_ENTRY =
 
 /**
  * Placeholder shell for in-flight list/detail queries. Renders as an
- * `aria-live` `<output>` with an always-present sr-only `loadingLabel` (defaults to
- * "Loading…", or `FormatProvider`'s `messages.loadingState.loading`).
+ * `aria-live` `<output>`. Without a visible label or explicit override, it uses
+ * `FormatProvider`'s `messages.loadingState.loading` ("Loading…" by default).
  * `skeleton` (default) draws N shimmer rows, or the skeleton parts passed as
  * children; `spinner` centers the `Spinner` atom for compact or unknown-height
  * regions. Nothing shows for the first `delay` ms (150 by default).
@@ -80,7 +81,8 @@ function LoadingState({
   ...props
 }: LoadingStateProps) {
   if (srLabel !== undefined) warnDeprecated('LoadingState', 'srLabel', 'loadingLabel');
-  const t = useMessages('loadingState', { loading: loadingLabel ?? srLabel });
+  const explicitLoadingLabel = loadingLabel ?? srLabel;
+  const t = useMessages('loadingState', { loading: explicitLoadingLabel });
   return (
     <output
       data-slot="loading-state"
@@ -93,7 +95,9 @@ function LoadingState({
       }
       {...props}
     >
-      <span className="sr-only">{t.loading}</span>
+      {(!label || explicitLoadingLabel !== undefined) && (
+        <span className="sr-only">{t.loading}</span>
+      )}
       {variant === 'spinner' ? (
         <>
           {/* aria-hidden overrides the atom's role="status": the <output> is

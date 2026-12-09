@@ -7,6 +7,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldReset,
   FieldSet,
   fieldDescribedBy,
   mergeFieldControlProps,
@@ -118,6 +119,31 @@ describe('Field markup', () => {
     expect(attr(html, 'input', 'aria-describedby')).toBe('own-hint');
   });
 
+  test('a reset isolates helper controls and preserves their own validation', () => {
+    const html = renderToStaticMarkup(
+      <Field data-invalid>
+        <Textarea />
+        <FieldReset>
+          <Input />
+          <Checkbox aria-invalid aria-describedby="choice-error" />
+        </FieldReset>
+      </Field>,
+    );
+    expect(attr(html, 'textarea', 'aria-invalid')).toBe('true');
+    expect(attr(html, 'input', 'aria-invalid')).toBeUndefined();
+    expect(attr(html, 'checkbox', 'aria-invalid')).toBe('true');
+    expect(attr(html, 'checkbox', 'aria-describedby')).toBe('choice-error');
+  });
+
+  test('a reset in a valid field preserves inherited text color', () => {
+    const html = renderToStaticMarkup(
+      <Field>
+        <FieldReset><Input /></FieldReset>
+      </Field>,
+    );
+    expect(html).toContain('<div class="contents">');
+  });
+
   test('an empty FieldError renders nothing', () => {
     const html = renderToStaticMarkup(
       <Field>
@@ -170,5 +196,32 @@ describe('FieldSet', () => {
     const tag = html.match(/<fieldset[^>]*>/)?.[0] ?? '';
     expect(tag).toMatch(/class="[^"]*\bmin-w-0\b/);
     expect(tag).toContain('gap-2');
+  });
+});
+
+describe('FieldDescription size', () => {
+  const classes = (orientation: 'vertical' | 'horizontal') =>
+    attr(
+      renderToStaticMarkup(
+        <Field orientation={orientation}>
+          <FieldLabel htmlFor="threshold">Out-of-stock threshold</FieldLabel>
+          <Input id="threshold" />
+          <FieldDescription>Sets the stock level at which this variant counts as out of stock.</FieldDescription>
+        </Field>,
+      ),
+      'field',
+      'class',
+    )?.split(' ') ?? [];
+
+  test('a vertical field sets its description to 12px, like its label', () => {
+    expect(classes('vertical')).toContain('*:data-[slot=field-label]:text-xs');
+    expect(classes('vertical')).toContain('*:data-[slot=field-description]:text-xs');
+    expect(classes('vertical')).toContain(
+      '*:data-[slot=field-content]:*:data-[slot=field-description]:text-xs',
+    );
+  });
+
+  test('a horizontal field keeps the 14px description', () => {
+    expect(classes('horizontal').filter((token) => token.includes('field-description'))).toEqual([]);
   });
 });
