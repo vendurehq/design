@@ -2782,8 +2782,9 @@ interface SecretValueProps extends Omit<React.ComponentProps<'span'>, 'children'
     copiedLabel?: CopyButtonProps['copiedLabel'];
     loadErrorMessage?: string;
     loadingLabel?: string;
+    valueLabel?: string;
 }
-declare function SecretValue({ loadValue, copyable, timeout, onCopied, onCopyError, hiddenLabel, showLabel, hideLabel, copyLabel, copiedLabel, loadErrorMessage, loadingLabel, className, ...props }: SecretValueProps): import("react/jsx-runtime").JSX.Element;
+declare function SecretValue({ loadValue, copyable, timeout, onCopied, onCopyError, hiddenLabel, showLabel, hideLabel, copyLabel, copiedLabel, loadErrorMessage, loadingLabel, valueLabel, className, style, ...props }: SecretValueProps): import("react/jsx-runtime").JSX.Element;
 export { SecretValue };
 export type { SecretValueProps };
 ```
@@ -3280,6 +3281,7 @@ declare const defaultMessages: {
         copy: string;
         copied: string;
         loadError: string;
+        value: string;
     };
     searchTrigger: {
         label: string;

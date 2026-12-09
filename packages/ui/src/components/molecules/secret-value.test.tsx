@@ -49,6 +49,40 @@ describe('SecretValue', () => {
     expect(markup).toContain('data-slot="secret-value-reveal"');
   });
 
+  test('the buttons lead and the mask follows, so the chip opens towards its end', () => {
+    const markup = html(<SecretValue loadValue={loadValue} />);
+    const reveal = markup.indexOf('data-slot="secret-value-reveal"');
+    const copy = markup.indexOf('data-slot="copy-button"');
+    const mask = markup.indexOf('data-slot="secret-value-mask"');
+
+    expect(reveal).toBeGreaterThan(-1);
+    expect(reveal).toBeLessThan(copy);
+    expect(copy).toBeLessThan(mask);
+  });
+
+  test('the mask reads left to right and is hidden from screen readers', () => {
+    const markup = html(<SecretValue loadValue={loadValue} />);
+
+    expect(markup).toMatch(
+      /<code[^>]*data-slot="secret-value-mask"[^>]*dir="ltr"[^>]*aria-hidden="true"/,
+    );
+  });
+
+  test('at rest nothing is laid over the row: no value layer, no scrolling value', () => {
+    const markup = html(<SecretValue loadValue={loadValue} />);
+
+    expect(markup).not.toContain('data-slot="secret-value-layer"');
+    expect(markup).not.toContain('data-scrolls');
+  });
+
+  test('the eye is the animated reveal icon, not a spinner', () => {
+    const markup = html(<SecretValue loadValue={loadValue} />);
+
+    expect(markup).toContain('data-slot="secret-value-eye"');
+    expect(markup).toContain('data-lids="open"');
+    expect(markup).not.toContain('data-slot="spinner"');
+  });
+
   test('never puts a value in a title', () => {
     expect(html(<SecretValue loadValue={loadValue} />)).not.toContain('title=');
   });

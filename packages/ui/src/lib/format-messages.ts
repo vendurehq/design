@@ -99,6 +99,8 @@ const defaultMessages = {
     copied: 'Value copied',
     /** Shown when `loadValue` rejects. */
     loadError: "Couldn't load the value.",
+    /** Accessible name of a shown value that scrolls in its chip. */
+    value: 'Value',
   },
   searchTrigger: {
     label: 'Search',
