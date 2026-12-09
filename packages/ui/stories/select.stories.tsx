@@ -67,6 +67,23 @@ export const InventoryTracking: Story = {
   ),
 };
 
+export const LongSelectedValue: Story = {
+  render: InventoryTracking.render,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', { name: 'Track inventory' });
+    const label = 'Inherit from channel (Track)';
+    const popup = await openList(trigger);
+    await userEvent.click(within(popup).getByRole('option', { name: label }));
+    const value = trigger.querySelector<HTMLElement>('[data-slot=select-value]')!;
+    await waitFor(() => expect(value).toHaveTextContent(label));
+    const text = value.ownerDocument.createRange();
+    text.selectNodeContents(value);
+    const end = text.getBoundingClientRect().right;
+    await expect(end, 'The entire closing parenthesis fits').toBeLessThanOrEqual(value.getBoundingClientRect().right);
+    await expect(end).toBeLessThan(trigger.querySelector('[data-slot=select-chevron]')!.getBoundingClientRect().left);
+  },
+};
+
 // Swapping the item set while the controlled value stays "" exercises the
 // SelectContent remount fix: without it, Base UI's stale item registry would
 // keep offering the previous fruit set.
