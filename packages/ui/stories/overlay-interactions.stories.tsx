@@ -419,10 +419,13 @@ export const SelectPickOverTrigger: Story = {
       await Promise.all(popup.getAnimations().map((animation) => animation.finished));
       const picked = within(popup).getByRole('option', { name });
       const selected = within(popup).getByRole('option', { selected: true });
-      const fill = getComputedStyle(selected).backgroundImage;
-      await expect(fill).toContain(getComputedStyle(trigger).backgroundColor);
+      const surface = getComputedStyle(selected, '::before');
+      await expect(surface.content).not.toBe('none');
+      const fill = surface.backgroundColor;
+      await expect(fill).toBe(getComputedStyle(trigger).backgroundColor);
       await userEvent.hover(picked);
-      await expect(getComputedStyle(picked).backgroundImage).toBe(fill);
+      await expect(getComputedStyle(picked, '::before').content).not.toBe('none');
+      await expect(getComputedStyle(picked, '::before').backgroundColor).toBe(fill);
 
       const lastFrame = new Promise<[DOMRect, DOMRect, DOMRect]>((resolve) => {
         const observer = new MutationObserver(() => {
@@ -444,10 +447,10 @@ export const SelectPickOverTrigger: Story = {
       const [row, label, mark] = await lastFrame;
       const field = trigger.getBoundingClientRect();
       const chevron = trigger.querySelector('[data-slot=select-chevron]')!.getBoundingClientRect();
-      await expect(Math.abs(row.top + row.height / 2 - (field.top + field.height / 2)), "row centre at handoff").toBeLessThan(1);
-      await expect(Math.abs(label.top + label.height / 2 - (row.top + row.height / 2)), "label centre at handoff").toBeLessThan(1);
-      await expect(Math.abs(mark.top - chevron.top), "mark y at handoff").toBeLessThan(1);
-      await expect(Math.abs(mark.left - chevron.left), "mark x at handoff").toBeLessThan(1);
+      await expect(Math.abs(row.top + row.height / 2 - (field.top + field.height / 2)), 'row centre at handoff').toBeLessThan(1);
+      await expect(Math.abs(label.top + label.height / 2 - (row.top + row.height / 2)), 'label centre at handoff').toBeLessThan(1);
+      await expect(Math.abs(mark.top - chevron.top), 'mark y at handoff').toBeLessThan(1);
+      await expect(Math.abs(mark.left - chevron.left), 'mark x at handoff').toBeLessThan(1);
       await waitFor(() => expect(popup.parentElement?.hidden || !popup.isConnected).toBe(true));
       await expect(trigger).toHaveTextContent(name);
     }

@@ -127,14 +127,19 @@ function fitOnScreen(positioner: HTMLElement, list: HTMLElement) {
 
 // The field fill is translucent. In the portal it needs the same backing
 // colours it had on the page, including any card or dialog around it.
-function fieldPaint(trigger: HTMLElement) {
+function fieldBackdrop(trigger: HTMLElement) {
   const layers = []
-  for (let element: HTMLElement | null = trigger; element; element = element.parentElement) {
+  let base = "var(--background)"
+  for (let element = trigger.parentElement; element; element = element.parentElement) {
     const color = getComputedStyle(element).backgroundColor
-    if (!color.endsWith(", 0)") && !color.endsWith(" / 0)")) layers.push(`linear-gradient(${color}, ${color})`)
+    if (color.endsWith(", 0)") || color.endsWith(" / 0)")) continue
+    if (!color.startsWith("rgba(") && !color.includes("/")) {
+      base = color
+      break
+    }
+    layers.push(`linear-gradient(${color}, ${color})`)
   }
-  layers.push("linear-gradient(var(--background), var(--background))")
-  return layers.join(", ")
+  return [...layers, base].join(", ")
 }
 
 function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLElement | null) {
@@ -230,8 +235,10 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
     const firstPlacement = !placed
     setFoldTarget(trigger, item, box, popupBox)
     if (firstPlacement) {
-      popup.style.setProperty("--select-field-paint", fieldPaint(trigger))
-      popup.style.setProperty("--select-field-border", getComputedStyle(trigger).getPropertyValue("--tw-inset-ring-color"))
+      const fieldStyle = getComputedStyle(trigger)
+      popup.style.setProperty("--select-field-backdrop", fieldBackdrop(trigger))
+      popup.style.setProperty("--select-field-color", fieldStyle.backgroundColor)
+      popup.style.setProperty("--select-field-border", fieldStyle.getPropertyValue("--tw-inset-ring-color"))
       if (list?.getAttribute("aria-multiselectable") !== "true") {
         origin = item
         origin?.setAttribute("data-select-origin", "")
@@ -260,10 +267,9 @@ const growFromTriggerMotion = cn(
   "motion-safe:data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] motion-safe:data-[side=none]:duration-fold-open motion-safe:data-[side=none]:ease-soft motion-safe:data-[side=none]:data-ending-style:duration-fold-close motion-safe:data-[side=none]:data-ending-style:ease-soft",
   "motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-2xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)]",
   "motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0",
-  "motion-safe:data-[side=none]:before:pointer-events-none motion-safe:data-[side=none]:before:absolute motion-safe:data-[side=none]:before:inset-0 motion-safe:data-[side=none]:before:-z-10 motion-safe:data-[side=none]:before:[background-image:var(--select-field-paint)] motion-safe:data-[side=none]:before:opacity-(--select-fold) motion-safe:data-[side=none]:before:transition-opacity motion-safe:data-[side=none]:before:duration-(--select-time) motion-safe:data-[side=none]:before:ease-soft",
   // The actual field has an inset hairline. Reveal it at the trigger bounds
   // so removing the closing popup does not introduce a new outline.
-  "motion-safe:data-[side=none]:after:pointer-events-none motion-safe:data-[side=none]:after:absolute motion-safe:data-[side=none]:after:inset-(--select-field-inset) motion-safe:data-[side=none]:after:z-20 motion-safe:data-[side=none]:after:rounded-xl motion-safe:data-[side=none]:after:inset-ring motion-safe:data-[side=none]:after:inset-ring-(--select-field-border) motion-safe:data-[side=none]:after:opacity-(--select-fold) motion-safe:data-[side=none]:after:transition-opacity motion-safe:data-[side=none]:after:duration-(--select-time) motion-safe:data-[side=none]:after:ease-soft",
+  "after:pointer-events-none after:absolute after:inset-(--select-field-inset) after:z-20 after:hidden motion-safe:data-select-placed:after:block after:rounded-xl after:inset-ring after:inset-ring-(--select-field-border) after:opacity-(--select-fold) after:transition-opacity after:duration-(--select-time) after:ease-soft",
   "motion-safe:data-[side=none]:data-picking:[&_[data-select-origin]:not([data-selected])]:opacity-0",
   "motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:z-10 motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:[translate:var(--select-pick-x)_var(--select-pick-y)]"
 )
@@ -390,6 +396,9 @@ function SelectContent({
           )}
           {...props}
         >
+          {alignItemWithTrigger && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden motion-safe:group-data-select-placed/select:block [background:var(--select-field-backdrop)] before:absolute before:inset-0 before:bg-(--select-field-color) opacity-(--select-fold) transition-opacity duration-(--select-time) ease-soft" />
+          )}
           <SelectScrollUpButton />
           <SelectPrimitive.List className="p-1.25" {...nameFrom(trigger, { orSelf: true })}>
             {children}
@@ -445,7 +454,8 @@ function SelectItem({
         menuItemDisabled,
         menuCheckItem,
         "motion-safe:group-data-select-placed/select:transition-[translate,opacity] motion-safe:group-data-select-placed/select:duration-fold-close motion-safe:group-data-select-placed/select:ease-soft",
-        "group-data-select-placed/select:data-selected:[background-image:var(--select-field-paint)] group-data-select-placed/select:not-data-disabled:focus:[background-image:var(--select-field-paint)]",
+        "group-data-select-placed/select:isolate before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-(--select-field-color) before:content-none",
+        "group-data-select-placed/select:[&:is([data-selected],:focus:not([data-disabled]))]:[background:var(--select-field-backdrop)] group-data-select-placed/select:[&:is([data-selected],:focus:not([data-disabled]))]:before:content-['']",
         "not-data-disabled:focus:bg-muted not-data-disabled:focus:text-accent-foreground not-data-[variant=destructive]:not-data-disabled:focus:**:text-accent-foreground relative flex min-h-8.5 w-full cursor-default items-center gap-2 rounded-[calc(var(--radius-2xl)-5px)] py-1.5 pe-8 ps-2 text-sm text-foreground-secondary data-selected:text-foreground outline-hidden select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&>:first-child>svg:not([class*='opacity-'])]:opacity-55 [&>:first-child>svg:not([class*='opacity-'])]:transition-opacity [&>:first-child>svg:not([class*='opacity-'])]:duration-moderate not-data-disabled:focus:[&>:first-child>svg:not([class*='opacity-'])]:opacity-85 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
