@@ -1,0 +1,25 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags title on a lower-case tag, which passes it to the DOM, and on Button,
+// which passes it to the native button. Other components take title as a
+// prop. iframe and abbr keep title.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $attributes <: some JsxAttribute(name=$attribute) as $title where { $attribute <: r"^title$" },
+  or {
+    $name <: r"^Button$" where {
+      register_diagnostic(span=$title, message="Button passes title to the native button. An icon-only Button takes aria-label plus Tooltip from @vendure-io/ui/components/atoms/tooltip; a Button with visible text drops the title.", severity="warn")
+    },
+    and {
+      $name <: r"^[a-z][a-zA-Z0-9-]*$",
+      not $name <: r"^(?:iframe|abbr)$",
+      register_diagnostic(span=$title, message="Use Tooltip from @vendure-io/ui/components/atoms/tooltip, or RelativeTime from @vendure-io/ui/components/molecules/relative-time for a time. Do not use a native title for a hover hint.", severity="warn")
+    }
+  }
+}

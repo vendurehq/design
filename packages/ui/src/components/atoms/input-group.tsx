@@ -49,8 +49,10 @@ const inputGroupAddonVariants = cva(
     variants: {
       align: {
         "inline-start":
+          // biome-ignore lint/plugin/no-raw-spacing: pulls a kbd 4.4px towards the edge; no spacing step is 4.4px
           "ps-2.5 has-[>button]:-ms-1.5 has-[>kbd]:ms-[-0.275rem] order-first",
         "inline-end":
+          // biome-ignore lint/plugin/no-raw-spacing: pulls a kbd 4.4px towards the edge; no spacing step is 4.4px
           "pe-2.5 has-[>button]:-me-1.5 has-[>kbd]:me-[-0.275rem] order-last",
         "block-start":
           "px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2 order-first w-full justify-start",

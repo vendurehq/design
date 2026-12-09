@@ -13,6 +13,15 @@ const messages = {
   'no-raw-font-sizes': /Use a type role or a scale step/g,
   'no-raw-radius': /Use a radius step/g,
   'no-raw-shadow': /Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none/g,
+  'no-raw-spacing': /Use a spacing step/g,
+  'no-raw-font': /Use a type role, or a font family/g,
+  'no-hand-built-description-list': /Use DescriptionList, DescriptionItem/g,
+  'no-hand-drawn-timeline-marker': /Hand-drawn status marker/g,
+  'no-hand-drawn-spinner-or-kbd': /Use Spinner from|Use Kbd or KbdGroup/g,
+  'no-hand-rounded-avatar': /Do not round an avatar by hand/g,
+  'no-command-in-popover': /Use Combobox from/g,
+  'no-native-title': /Use Tooltip from|Button passes title/g,
+  'no-dialog-width-class': /Set the width with the size prop/g,
 } as const;
 
 beforeAll(async () => {

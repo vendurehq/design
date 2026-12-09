@@ -99,7 +99,7 @@ function TextLink({
       {
         className: cn(
           textLinkVariants({ tone }),
-          external && "me-[2px]",
+          external && "me-0.5",
           className
         ),
         ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}),

@@ -5,14 +5,32 @@
 ## Import paths
 
 - `@vendure-io/design-lint` → `./eslint/index.js`
+- `@vendure-io/design-lint/biome/no-command-in-popover` → `./biome/no-command-in-popover.grit`
+- `@vendure-io/design-lint/biome/no-command-in-popover-warn` → `./biome/no-command-in-popover-warn.grit`
+- `@vendure-io/design-lint/biome/no-dialog-width-class` → `./biome/no-dialog-width-class.grit`
+- `@vendure-io/design-lint/biome/no-dialog-width-class-warn` → `./biome/no-dialog-width-class-warn.grit`
+- `@vendure-io/design-lint/biome/no-hand-built-description-list` → `./biome/no-hand-built-description-list.grit`
+- `@vendure-io/design-lint/biome/no-hand-built-description-list-warn` → `./biome/no-hand-built-description-list-warn.grit`
+- `@vendure-io/design-lint/biome/no-hand-drawn-spinner-or-kbd` → `./biome/no-hand-drawn-spinner-or-kbd.grit`
+- `@vendure-io/design-lint/biome/no-hand-drawn-spinner-or-kbd-warn` → `./biome/no-hand-drawn-spinner-or-kbd-warn.grit`
+- `@vendure-io/design-lint/biome/no-hand-drawn-timeline-marker` → `./biome/no-hand-drawn-timeline-marker.grit`
+- `@vendure-io/design-lint/biome/no-hand-drawn-timeline-marker-warn` → `./biome/no-hand-drawn-timeline-marker-warn.grit`
+- `@vendure-io/design-lint/biome/no-hand-rounded-avatar` → `./biome/no-hand-rounded-avatar.grit`
+- `@vendure-io/design-lint/biome/no-hand-rounded-avatar-warn` → `./biome/no-hand-rounded-avatar-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-title` → `./biome/no-native-title.grit`
+- `@vendure-io/design-lint/biome/no-native-title-warn` → `./biome/no-native-title-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-colors` → `./biome/no-raw-colors.grit`
 - `@vendure-io/design-lint/biome/no-raw-colors-warn` → `./biome/no-raw-colors-warn.grit`
+- `@vendure-io/design-lint/biome/no-raw-font` → `./biome/no-raw-font.grit`
 - `@vendure-io/design-lint/biome/no-raw-font-sizes` → `./biome/no-raw-font-sizes.grit`
 - `@vendure-io/design-lint/biome/no-raw-font-sizes-warn` → `./biome/no-raw-font-sizes-warn.grit`
+- `@vendure-io/design-lint/biome/no-raw-font-warn` → `./biome/no-raw-font-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-radius` → `./biome/no-raw-radius.grit`
 - `@vendure-io/design-lint/biome/no-raw-radius-warn` → `./biome/no-raw-radius-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-shadow` → `./biome/no-raw-shadow.grit`
 - `@vendure-io/design-lint/biome/no-raw-shadow-warn` → `./biome/no-raw-shadow-warn.grit`
+- `@vendure-io/design-lint/biome/no-raw-spacing` → `./biome/no-raw-spacing.grit`
+- `@vendure-io/design-lint/biome/no-raw-spacing-warn` → `./biome/no-raw-spacing-warn.grit`
 - `@vendure-io/design-lint/eslint` → `./eslint/index.js`
 
 ## `@vendure-io/design-lint`
@@ -76,6 +94,15 @@ declare namespace plugin {
                         };
                         'no-raw-radius': import("eslint").Rule.RuleModule;
                         'no-raw-shadow': import("eslint").Rule.RuleModule;
+                        'no-raw-spacing': import("eslint").Rule.RuleModule;
+                        'no-raw-font': import("eslint").Rule.RuleModule;
+                        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
+                        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
+                        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
+                        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
+                        'no-command-in-popover': import("eslint").Rule.RuleModule;
+                        'no-native-title': import("eslint").Rule.RuleModule;
+                        'no-dialog-width-class': import("eslint").Rule.RuleModule;
                     };
                     configs: {};
                 };
@@ -85,10 +112,26 @@ declare namespace plugin {
                 '@vendure-io/design/no-raw-font-sizes': string;
                 '@vendure-io/design/no-raw-radius': string;
                 '@vendure-io/design/no-raw-shadow': string;
+                '@vendure-io/design/no-raw-spacing': string;
+                '@vendure-io/design/no-raw-font': string;
+                '@vendure-io/design/no-hand-built-description-list': string;
+                '@vendure-io/design/no-hand-drawn-timeline-marker': string;
+                '@vendure-io/design/no-hand-drawn-spinner-or-kbd': string;
+                '@vendure-io/design/no-hand-rounded-avatar': string;
+                '@vendure-io/design/no-command-in-popover': string;
+                '@vendure-io/design/no-native-title': string;
+                '@vendure-io/design/no-dialog-width-class': string;
             };
         }[];
     }
 }
+export const noCommandInPopover: import("eslint").Rule.RuleModule;
+export const noDialogWidthClass: import("eslint").Rule.RuleModule;
+export const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
+export const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
+export const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
+export const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
+export const noNativeTitle: import("eslint").Rule.RuleModule;
 export namespace noRawColors {
     namespace meta {
         let type: string;
@@ -107,6 +150,7 @@ export namespace noRawColors {
         TemplateElement: (node: import("estree").TemplateElement) => void;
     };
 }
+export const noRawFont: import("eslint").Rule.RuleModule;
 export namespace noRawFontSizes {
     export namespace meta_1 {
         let type_1: string;
@@ -133,6 +177,7 @@ export namespace noRawFontSizes {
 }
 export const noRawRadius: import("eslint").Rule.RuleModule;
 export const noRawShadow: import("eslint").Rule.RuleModule;
+export const noRawSpacing: import("eslint").Rule.RuleModule;
 ```
 
 ## `@vendure-io/design-lint/eslint`
@@ -196,6 +241,15 @@ declare namespace plugin {
                         };
                         'no-raw-radius': import("eslint").Rule.RuleModule;
                         'no-raw-shadow': import("eslint").Rule.RuleModule;
+                        'no-raw-spacing': import("eslint").Rule.RuleModule;
+                        'no-raw-font': import("eslint").Rule.RuleModule;
+                        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
+                        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
+                        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
+                        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
+                        'no-command-in-popover': import("eslint").Rule.RuleModule;
+                        'no-native-title': import("eslint").Rule.RuleModule;
+                        'no-dialog-width-class': import("eslint").Rule.RuleModule;
                     };
                     configs: {};
                 };
@@ -205,10 +259,26 @@ declare namespace plugin {
                 '@vendure-io/design/no-raw-font-sizes': string;
                 '@vendure-io/design/no-raw-radius': string;
                 '@vendure-io/design/no-raw-shadow': string;
+                '@vendure-io/design/no-raw-spacing': string;
+                '@vendure-io/design/no-raw-font': string;
+                '@vendure-io/design/no-hand-built-description-list': string;
+                '@vendure-io/design/no-hand-drawn-timeline-marker': string;
+                '@vendure-io/design/no-hand-drawn-spinner-or-kbd': string;
+                '@vendure-io/design/no-hand-rounded-avatar': string;
+                '@vendure-io/design/no-command-in-popover': string;
+                '@vendure-io/design/no-native-title': string;
+                '@vendure-io/design/no-dialog-width-class': string;
             };
         }[];
     }
 }
+export const noCommandInPopover: import("eslint").Rule.RuleModule;
+export const noDialogWidthClass: import("eslint").Rule.RuleModule;
+export const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
+export const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
+export const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
+export const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
+export const noNativeTitle: import("eslint").Rule.RuleModule;
 export namespace noRawColors {
     namespace meta {
         let type: string;
@@ -227,6 +297,7 @@ export namespace noRawColors {
         TemplateElement: (node: import("estree").TemplateElement) => void;
     };
 }
+export const noRawFont: import("eslint").Rule.RuleModule;
 export namespace noRawFontSizes {
     export namespace meta_1 {
         let type_1: string;
@@ -253,4 +324,5 @@ export namespace noRawFontSizes {
 }
 export const noRawRadius: import("eslint").Rule.RuleModule;
 export const noRawShadow: import("eslint").Rule.RuleModule;
+export const noRawSpacing: import("eslint").Rule.RuleModule;
 ```
