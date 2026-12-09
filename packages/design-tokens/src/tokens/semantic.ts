@@ -46,6 +46,9 @@ export const lightTheme = {
   // Lighter than `muted` in light mode: at 5.5% an enabled field on a white
   // card reads as disabled. A disabled field is this fill at half opacity.
   field: 'color-mix(in oklab, var(--foreground) 3%, transparent)',
+  // The fill of a read-only text field: a step above `field`, so a field
+  // that takes no typing reads as filled in, not as editable or disabled.
+  'field-readonly': 'var(--secondary)',
   // Darker than the plain surface needs: muted text also sits on the `muted`
   // and `secondary` fills (kbd, avatar fallback, chips) and on the `accent`
   // hover fill (menu and list rows), and holds 4.5:1 there.
@@ -186,6 +189,9 @@ export const darkTheme = {
   muted: 'color-mix(in oklab, var(--foreground) 6%, transparent)',
   // Dark fields keep the `muted` fill.
   field: 'var(--muted)',
+  // `secondary` is one point above `field` in dark, too close to see, so
+  // the read-only fill takes its own, stronger mix.
+  'field-readonly': 'color-mix(in oklab, var(--foreground) 12%, transparent)',
   // Holds 4.5:1 on the `accent` hover fill over the overlay tier.
   'muted-foreground': 'oklch(0.715 0.005 231)',
   'faint-foreground': neutral[500],
