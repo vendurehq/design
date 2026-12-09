@@ -25,4 +25,15 @@ describe('Tint tokens, the v3 look', () => {
   test('dark: field is the muted fill', () => {
     expect(darkTheme.field).toBe('var(--muted)');
   });
+
+  // A read-only field steps up from the field fill in both themes.
+  test('light: read-only field takes the secondary fill', () => {
+    expect(lightTheme['field-readonly']).toBe('var(--secondary)');
+  });
+
+  test('dark: read-only field 12%, a visible step above the 6% field', () => {
+    expect(darkTheme['field-readonly']).toBe(
+      'color-mix(in oklab, var(--foreground) 12%, transparent)',
+    );
+  });
 });

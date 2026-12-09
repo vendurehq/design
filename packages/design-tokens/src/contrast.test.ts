@@ -419,6 +419,16 @@ for (const [themeName, theme] of Object.entries(themes)) {
         }
       }
 
+      // A read-only field shows its value in foreground, or in muted text
+      // (the Dashboard's locked slug), on the read-only fill.
+      for (const slot of ['foreground', 'muted-foreground'] as const) {
+        test(`${slot} on field-readonly over ${surface} >= 4.5`, () => {
+          expect(contrastOf(theme, slot, 'field-readonly', surface)).toBeGreaterThanOrEqual(
+            MIN_CONTRAST,
+          );
+        });
+      }
+
       // Placeholder text sits on the field fill (`field`). It is a hint, not
       // content, so it reads fainter than muted text but stays visible.
       test(`faint-foreground on field over ${surface} is fainter than muted-foreground, >= 2`, () => {
