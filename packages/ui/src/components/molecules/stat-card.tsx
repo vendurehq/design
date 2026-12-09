@@ -141,9 +141,9 @@ function StatCardDeltaBadge({
   return (
     <span data-slot="stat-card-delta" className={statCardDeltaVariants({ outcome })}>
       {direction === 'up' ? (
-        <ArrowUp aria-hidden="true" className="size-3" />
+        <ArrowUp aria-hidden="true" className="size-3 stroke-2" />
       ) : direction === 'down' ? (
-        <ArrowDown aria-hidden="true" className="size-3" />
+        <ArrowDown aria-hidden="true" className="size-3 stroke-2" />
       ) : null}
       {/* The number has no sign and the arrow is visual-only, so screen
           readers need the direction spelled out. */}

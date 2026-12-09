@@ -589,7 +589,7 @@ const APPEARANCES: {
         Building
       </StatusBadge>
     ),
-    use: 'A state inside a surface that is already tinted, such as an accent card for the running deployment. The chip\'s icon and tinted label without the box, so there is no box inside a box.',
+    use: 'A state inside a surface that is already tinted, such as an accent card for the running deployment. The chip\'s icon and tinted label without the box, so there is no box inside a box. Also a count beside a title, such as "2 warnings" in a card header: it is as high as the title text.',
   },
   {
     appearance: 'icon',
@@ -650,7 +650,7 @@ export const Appearance: Story = {
     <div className="text-foreground max-w-4xl p-1">
       <Section
         title="One state, five weights"
-        intro="The tone decides the colour; the appearance decides how much room the state takes. All five read the same state dictionary, so a deployment that fails is red as a chip on its page, bare in a tinted card, as an icon in the deployments table, and as a dot in the breadcrumb."
+        intro="The tone decides the colour; the appearance decides how much room the state takes. All five read the same state dictionary, so a deployment that fails is red as a chip on its page, bare in a tinted card or beside a card title, as an icon in the deployments table, and as a dot in the breadcrumb."
       >
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[560px] text-left text-sm">

@@ -18,6 +18,17 @@ const config: StorybookConfig = {
         '@': path.resolve(import.meta.dirname, '../../../packages/ui/src'),
       },
     };
+    // The dependency scan misses the JSX runtime. Found late, it makes Vite bundle
+    // again while the first page loads, and that page gets two copies of React.
+    config.optimizeDeps = {
+      ...config.optimizeDeps,
+      include: [...(config.optimizeDeps?.include ?? []), 'react/jsx-dev-runtime'],
+    };
+    // Storybook tells the browser to open the live reload socket on the dev port.
+    // Without a port, Vite uses the one in the address bar, so an HTTPS proxy works too.
+    if (typeof config.server?.hmr === 'object') {
+      delete config.server.hmr.port;
+    }
     return config;
   },
 };

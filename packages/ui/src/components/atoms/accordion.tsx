@@ -51,7 +51,7 @@ function AccordionTrigger({
         <ChevronDownIcon
           data-slot="accordion-trigger-icon"
           aria-hidden="true"
-          className="pointer-events-none shrink-0 [transition:rotate_var(--transition-duration-slow)_var(--ease-height),color_var(--transition-duration-fast)_var(--ease-default)] group-hover/accordion-trigger:text-foreground group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:[transition:color_var(--transition-duration-fast)_var(--ease-default)]"
+          className="pointer-events-none shrink-0 stroke-2 [transition:rotate_var(--transition-duration-slow)_var(--ease-height),color_var(--transition-duration-fast)_var(--ease-default)] group-hover/accordion-trigger:text-foreground group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:[transition:color_var(--transition-duration-fast)_var(--ease-default)]"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
@@ -76,7 +76,7 @@ function AccordionContent({
     >
       <div
         className={cn(
-          "[&_a]:hover:text-foreground px-3 pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+          "[&_a:where(:not([data-slot=text-link]))]:hover:text-foreground px-3 pt-0 pb-4 [&_a:where(:not([data-slot=text-link]))]:underline [&_a:where(:not([data-slot=text-link]))]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
           className
         )}
       >

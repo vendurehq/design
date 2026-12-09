@@ -48,6 +48,25 @@ export const Default: Story = {
   },
 };
 
+export const InventoryTracking: Story = {
+  parameters: { layout: 'centered' },
+  render: () => (
+    <Field className="w-56">
+      <FieldLabel htmlFor="track-inventory">Track inventory</FieldLabel>
+      <Select defaultValue="Track">
+        <SelectTrigger id="track-inventory" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {['Inherit from channel (Track)', 'Track', 'Do not track'].map((value) => (
+            <SelectItem key={value} value={value}>{value}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  ),
+};
+
 // Swapping the item set while the controlled value stays "" exercises the
 // SelectContent remount fix: without it, Base UI's stale item registry would
 // keep offering the previous fruit set.

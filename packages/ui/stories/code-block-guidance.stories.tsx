@@ -99,7 +99,7 @@ const SWITCHER: { case: string; on: boolean; note: string }[] = [
   {
     case: 'Getting-started install step',
     on: true,
-    note: 'The reader runs this under their own package manager. Tabs let them pick it.',
+    note: 'The reader runs this under their own package manager. The versions behind the copy button let them choose it.',
   },
   {
     case: 'CLI scaffold command (npx / npm create)',
@@ -179,12 +179,12 @@ export const SwitcherIsForInstructions: Story = {
     <div className="text-foreground max-w-4xl p-1">
       <Section
         title="Turn the switcher on only when the reader runs the command"
-        intro="packageManagerSwitcher adds npm → pnpm/yarn/bun tabs that rewrite the command in place. It exists for docs surfaces telling a reader to install or scaffold something. The reader picks their manager and copies the rewritten line. It is meaningless, and actively wrong, for terminal output: no one re-runs a log, and rewriting the npm lines inside one would corrupt it. Gate it on a single question: is this a command I am asking the reader to run?"
+        intro="packageManagerSwitcher puts the npm, pnpm, yarn and bun versions of the command behind the copy button. It exists for docs surfaces telling a reader to install or scaffold something. Choosing a manager copies its line and makes it the default of every block, so the reader chooses once. It is meaningless, and actively wrong, for terminal output: no one re-runs a log, and rewriting the npm lines inside one would corrupt it. Gate it on a single question: is this a command I am asking the reader to run?"
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Example
             verdict="do"
-            caption="An install instruction. Tabs let the reader run it under pnpm, yarn, or bun without mental translation."
+            caption="An install instruction. The block shows the command of the manager the reader chose, and the copy button copies it."
           >
             <CodeBlock language="bash" packageManagerSwitcher>
               npm install @vendure/core
@@ -192,7 +192,7 @@ export const SwitcherIsForInstructions: Story = {
           </Example>
           <Example
             verdict="dont"
-            caption="Terminal output with the switcher on. There is nothing to run here, and the tabs would rewrite the npm line inside a log."
+            caption="Terminal output with the switcher on. There is nothing to run here, and the choice would rewrite the npm line inside a log."
           >
             <CodeBlock language="bash">
               {`$ vendure add

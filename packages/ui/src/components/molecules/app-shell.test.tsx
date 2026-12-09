@@ -108,6 +108,15 @@ test('AppShellHeader frames the sidebar toggle with an even 12px', () => {
 // Forced-colors mode removes box shadows. The hairline comes back there as a
 // CanvasText border on an ::after line, which overlays the header instead of
 // taking a pixel from it. In normal mode nothing changes.
+test('AppShellHeader ends its content on the page gutter', () => {
+  const html = renderToStaticMarkup(<AppShellHeader>Header</AppShellHeader>);
+  const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+  const gutter = pageFrameClassName.match(/--app-shell-page-gutter:--spacing\((\d+)\)/)?.[1];
+
+  expect(gutter).toBe('4');
+  expect(tokens.filter((name) => /(^|:)(p|px|pe|pr)-/.test(name))).toEqual([`pe-${gutter}`]);
+});
+
 test('AppShellHeader keeps a hairline in forced-colors mode without a border on the box', () => {
   const html = renderToStaticMarkup(<AppShellHeader>Header</AppShellHeader>);
   const tag = html.match(/<header[^>]*>/)?.[0] ?? '';
@@ -174,22 +183,25 @@ test('Only the page moves: main, the header and the content region carry no ente
   expect(html).toMatch(/<main[^>]*><div data-slot="app-shell-page"/);
 });
 
-test('AppShellPage is the page frame: centred, 1180px of content, the gutter on every side', () => {
+test('AppShellPage is the page frame: centred, 1600px of content, the gutter on every side', () => {
   const html = renderToStaticMarkup(<AppShellPage>Page</AppShellPage>);
   const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/);
 
   expect(tokens).toEqual(expect.arrayContaining(pageFrameClassName.split(' ')));
   expect(pageFrameClassName.split(' ')).toEqual(
     expect.arrayContaining([
-      '[--app-shell-page-width:1180px]',
+      '[--app-shell-page-width:1600px]',
       '[--app-shell-page-gutter:--spacing(4)]',
-      'md:[--app-shell-page-gutter:--spacing(8)]',
       'mx-auto',
       'w-full',
-      // The gutter sits outside the 1180px: the frame adds two gutters to the cap.
+      // The gutter sits outside the 1600px: the frame adds two gutters to the cap.
       'max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))]',
       // The same gutter on every side, the top included.
       'p-(--app-shell-page-gutter)',
     ]),
   );
+  // One gutter at every width: no breakpoint sets another value.
+  expect(
+    pageFrameClassName.split(' ').filter((name) => name.includes('--app-shell-page-gutter:')),
+  ).toEqual(['[--app-shell-page-gutter:--spacing(4)]']);
 });

@@ -37,6 +37,8 @@ Before you build one of these by hand, use the component. Then read its section 
 | A list row with a bare "Open" link, or a chevron that is the only link | `ListRowLink`, `ListRowChevron` | ListRow |
 | A flex row of `<div>`s with a title, meta text and actions | `ListRow` | ListRow |
 | An amount formatted with `toFixed` and a currency symbol | `Money` | Money |
+| A Combobox with chips that wrap onto new lines as values are picked | `MultiSelect` | MultiSelect |
+| A select trigger that lists the picked labels joined with commas | `MultiSelect` | MultiSelect |
 | An `<h1>` with a flex row of buttons beside it | `PageHeader` | PageHeader |
 | A masked value with an eye button that fetches and shows the secret | `SecretValue` | SecretValue |
 | A Popover or HoverCard opened from a rail icon with a list of links | `SidebarMenuFlyout` | SidebarMenuFlyout |
@@ -118,7 +120,7 @@ Components: `AppShell`, `AppShellMain`, `AppShellPage`, `AppShellSidebar`, `Sear
 - **The consumer owns application state:** Keep routing, navigation data, authentication, permissions, and context switching in the consumer.
 - **Use one shell per application surface:** Do not nest AppShells to create local layouts; compose local regions inside the existing main content area.
 - **Search opens the palette from the top bar:** Put a SearchTrigger at the end of AppShellHeader when the app has a command palette. It is a button that looks like a field and shows the shortcut; the consumer opens the palette in onClick and binds the same shortcut. Below 768px it shrinks to an icon button. Never put a real search input in the top bar for the palette.
-- **AppShellPage is the page frame:** AppShellPage centres the page in AppShellMain, caps its content at 1180px and puts a 32px gutter (16px below 768px) on every side, the top included; the gutter sits outside the 1180px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.
+- **AppShellPage is the page frame:** AppShellPage centres the page in AppShellMain, caps its content at 1600px and puts a 16px gutter on every side at every width, the top included; the gutter sits outside the 1600px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.
 - **The routed page enters with AppShellPage:** Wrap the routed page in AppShellPage inside AppShellMain, keyed by the pathname, so a new page fades in and rises 6px while the sidebar and the header stay still. A change of search params keeps the key and does not replay it. A layout without AppShell, such as the Dashboard, puts pageEnterClassName on its own wrapper, keyed the same way. A page that switches its content in place, such as the environment switch, reloads in place instead: see the motion tokens.
 - **A crumb that switches siblings is a BreadcrumbMenu:** When the user switches the current item between its siblings, such as the environment, make that crumb a BreadcrumbMenu: the current value, a menu of the options with a status dot, and extra items such as "Add environment" in its children. Do not add a list page or a picker inside the page for it. A crumb that only goes up a level stays a BreadcrumbLink. The options, the switch and the route stay in your app.
 - **Compose the shell from its parts:** Build the layout from AppShellHeader, AppShellSidebar and AppShellMain. Put a SkipLink first, so keyboard users can jump past the navigation to AppShellMain.
@@ -305,7 +307,7 @@ Components: `CodeBlock`, `CodeBlockAction`, `InlineCode`.
 - **Blocks are for reading, not transport:** Use CodeBlock for multi-line code the reader studies or copies whole. Use CopyableText for single values users move elsewhere, and InlineCode for references inside prose.
 - **The switcher is for instructions, not output:** Enable packageManagerSwitcher only on shell blocks the reader should run under their own package manager. Terminal output and logs stay plain.
 - **App actions live in the actions slot:** The DS ships only the copy button. Hang app-specific controls such as an Ask AI button on the actions slot using CodeBlockAction.
-- **A filename names a real file:** Set the filename header when the snippet is the contents of a file in the reader’s project. It takes precedence over the switcher tabs, so never combine the two.
+- **A filename names a real file:** Set the filename header when the snippet is the contents of a file in the reader’s project. A command to run has no filename.
 - **One notation intent per block:** Choose one Shiki notation intent per block: highlight, diff, focus, or word. Stacked intents bury the point of the annotation.
 
 Related decisions: `copyable-text`.
@@ -549,11 +551,11 @@ Components: `FileDropzone`.
 
 Compose accessible fields, validation, grouping, and actions independently of the form-state library.
 
-Components: `Field`, `FieldSet`, `FieldError`, `Input`, `Textarea`, `Label`, `Switch`, `NativeSelect`, `Slider`, `InputOTP`.
+Components: `Field`, `FieldSet`, `FieldReset`, `FieldError`, `Input`, `Textarea`, `Label`, `Switch`, `NativeSelect`, `Slider`, `InputOTP`.
 
 - **Every control has one visible label:** Compose FieldLabel and the control with a programmatic association. Placeholder text never replaces a label.
 - **Description teaches; error corrects:** Use FieldDescription for stable help and FieldError for actionable validation. Do not swap help text for errors in a way that shifts the layout.
-- **Invalid state belongs to field and control:** Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand.
+- **Invalid state belongs to field and control:** Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand. In composite fields, wrap toolbars and menus in FieldReset. Keep the value and its messages in the Field.
 - **Group by task, not database shape:** Create short semantic sections, order fields by the user's workflow, and use responsive orientation only when labels remain scannable.
 - **Actions close the form hierarchy:** Place one primary submit action last, a neutral cancel beside it, and destructive actions outside the normal save path.
 - **Pending submission preserves context:** Disable duplicate submission, communicate progress on the submit action, retain entered values, and surface server errors near the responsible region.
@@ -673,14 +675,20 @@ Components: `Money`.
 Related decisions: `date-time`.
 ## MultiSelect
 
-Choose multi-value controls by option count, search need, and how selected values must read.
+Pick several values from a managed set in one searchable field: the picks are chips on one line, and the rest go behind a "+N" chip.
 
 Components: `MultiSelect`.
 
-- **Use a compact multi-value trigger for bounded sets:** Use MultiSelect when several values may be chosen from a managed option set without exposing every checkbox.
+- **Use MultiSelect for several values from a managed set:** Use MultiSelect when several values may be picked from a set that already exists, such as facet values, channels or roles. It is searchable, so it also fits long sets.
 - **Small visible sets may use checkboxes:** Prefer a checkbox group when the option set is short and seeing every choice improves the task.
-- **Long sets need search:** Use a searchable multi-select or relation selector when scanning the full list is unreasonable.
-- **Summarize large selections:** Use a count or domain summary when joined labels would truncate into an unreadable trigger.
+- **Search large sets on the server:** Pass `onSearchChange` and give the results as `items`, with `isLoading` while they load. Pass the items of saved values as `selectedItems`, so their chips have labels before any search.
+- **Group the options of a mixed set:** When the values come from several sets, such as the facets of facet values, pass `itemToGroup`. The list shows each group under its name, and the "+N" tooltip names a hidden value as "group · label".
+- **Do not rebuild the field from Combobox parts:** MultiSelect keeps the field one line and 34px high, keeps the list open and in place while the user picks, and handles Enter, Backspace and Escape. Compose ComboboxChips yourself only when the values are free text.
+
+**Instead of:**
+
+- A Combobox with chips that wrap onto new lines as values are picked: use `MultiSelect`.
+- A select trigger that lists the picked labels joined with commas: use `MultiSelect`.
 
 Related decisions: `combobox-free-text`.
 ## PageHeader
@@ -827,7 +835,7 @@ Components: `StatusBadge`, `LiveIndicator`.
 - **Pending splits by who acts next:** Waiting that the system or another person resolves is progress, blue with no icon: commonStates.pending sets icon to false. Pending that waits for the viewer's own action is warning, declared by that domain.
 - **Positive terminal or healthy operating is success:** Use success for completed, approved, enabled, healthy, and operating states rather than brand or neutral.
 - **Unknown wire values fall back safely:** Use the state dictionary helpers so unknown values remain neutral and warn in development instead of receiving invented color. An unknown state shows its name in sentence case words ("ValidatingCustomer" reads "Validating customer"), never the code word.
-- **Pick the appearance by the room it has:** Use the default chip for a status that stands alone (size="lg" beside a page title). Inside a tinted or accent surface, use appearance="bare": the icon and tinted label without the box, never a chip inside a coloured card. A status that every row of a table or list shows uses appearance="icon": the tone icon and a neutral label. Never plain coloured text (appearance="text") in a column. Use dot for a group of chips that is not a column, and icon={false} only for an inline chip whose label already names the tone. Use appearance="dot" only where no word fits, and still pass the label: it stays as screen-reader text.
+- **Pick the appearance by the room it has:** Use the default chip for a status that stands alone (size="lg" beside a page title). Inside a tinted or accent surface, use appearance="bare": the icon and tinted label without the box, never a chip inside a coloured card. A count beside a title, such as "2 warnings" in a card header, also uses appearance="bare" (size="lg" beside a text-sm title): it is as high as the title text. A status that every row of a table or list shows uses appearance="icon": the tone icon and a neutral label. Never plain coloured text (appearance="text") in a column. Use dot for a group of chips that is not a column, and icon={false} only for an inline chip whose label already names the tone. Use appearance="dot" only where no word fits, and still pass the label: it stays as screen-reader text.
 - **Status comes after the name, never at an edge:** In a table or list the name comes first and the status directly after it. A StatusBadge chip is never in the first or the last column: it would sit against the edge of the list.
 - **A status column is an icon and a label, with the icon in its tone colour:** Do: when every row of a table shows a status, use appearance="icon" on every row: the tone icon with no box, then the label in neutral text. The icon keeps its tone colour for every state, green for success included; only the label is neutral. Example: a deployments table shows Ready with a green icon, Failed with a red icon, Building with a blue spinner. An orders list shows one line per order with no time under it: a blue icon for an order to fulfil (Payment settled), a grey truck for Shipped, a green check for Delivered, a grey slash for Cancelled and a red icon for a declined payment. Labels are words ("Payment settled"), not code words. Give each group of states its own icon shape, so the column reads without colour. Don't: plain coloured text (appearance="text") in a column, a grey icon for a finished success, a coloured label, or a chip in every row.
 - **A spinner means work that runs right now:** Use the progress tone, and its spinner, only for work that runs right now and ends in seconds or minutes: a build, a deploy, a running job. A state that lasts hours or days, such as an order that is Shipped, gets a still icon (icon={<TruckIcon />}) and a neutral tone. Pending, waiting on the system or another person, is the progress tone with no icon (icon={false}): blue, and nothing spins.

@@ -279,6 +279,7 @@ type BreadcrumbMenuBaseProps = {
     label: string;
     placeholder?: string;
     pending?: boolean;
+    "aria-current"?: React.AriaAttributes["aria-current"];
     loadingLabel?: string;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -286,11 +287,11 @@ type BreadcrumbMenuBaseProps = {
     className?: string;
     contentClassName?: string;
 };
-declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
+declare function BreadcrumbMenu({ options, value, onValueChange, label, placeholder, pending, loadingLabel, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, children, className, contentClassName, }: Omit<BreadcrumbMenuBaseProps, "options"> & {
     options: readonly BreadcrumbMenuOption[] | undefined;
     children?: React.ReactNode;
 }): import("react/jsx-runtime").JSX.Element;
-declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
+declare function BreadcrumbSearchMenu({ options: optionsProp, loading: loadingProp, value, onValueChange, label, placeholder, pending, "aria-current": ariaCurrent, open: openProp, onOpenChange, defaultOpen, searchPlaceholder, emptyText, error, onRetry, loadingLabel, retryLabel, children, className, contentClassName, }: BreadcrumbMenuBaseProps & {
     searchPlaceholder?: string;
     emptyText?: React.ReactNode;
     error?: React.ReactNode;
@@ -344,7 +345,7 @@ export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants
 import * as React from "react";
 import { DayPicker, type DayButton, type Locale } from "react-day-picker";
 import { Button } from "@vendure-io/ui/components/atoms/button";
-declare function Calendar({ className, classNames, showOutsideDays, captionLayout, buttonVariant, locale, formatters, components, ...props }: React.ComponentProps<typeof DayPicker> & {
+declare function Calendar({ className, classNames, showOutsideDays, captionLayout, buttonVariant, locale, formatters, components, dir, ...props }: React.ComponentProps<typeof DayPicker> & {
     buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }): import("react/jsx-runtime").JSX.Element;
 declare function CalendarDayButton({ className, day, modifiers, locale, ...props }: React.ComponentProps<typeof DayButton> & {
@@ -517,8 +518,19 @@ declare function ComboboxChip({ className, children, showRemove, removeLabel, ..
     removeLabel?: string;
 }): import("react/jsx-runtime").JSX.Element;
 declare function ComboboxChipsInput({ className, ref, ...props }: ComboboxPrimitive.Input.Props): import("react/jsx-runtime").JSX.Element;
+declare function ComboboxChipCount({ count, className, "aria-label": ariaLabel, ...props }: Omit<React.ComponentProps<"button">, "children"> & {
+    count: number;
+}): import("react/jsx-runtime").JSX.Element;
+declare function ComboboxChipsActions({ showClear, isLoading, clearLabel, triggerLabel, disabled, className, }: {
+    showClear: boolean;
+    isLoading?: boolean;
+    clearLabel?: string;
+    triggerLabel?: string;
+    disabled?: boolean;
+    className?: string;
+}): import("react/jsx-runtime").JSX.Element;
 declare function useComboboxAnchor(): React.RefObject<HTMLDivElement | null>;
-export { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxEmpty, ComboboxSeparator, ComboboxChips, ComboboxChip, ComboboxChipsInput, ComboboxTrigger, ComboboxValue, useComboboxAnchor, };
+export { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxEmpty, ComboboxSeparator, ComboboxChips, ComboboxChip, ComboboxChipsInput, ComboboxChipCount, ComboboxChipsActions, ComboboxTrigger, ComboboxValue, useComboboxAnchor, };
 ```
 
 ## `@vendure-io/ui/components/atoms/command`
@@ -731,6 +743,9 @@ declare function fieldDescribedBy(messages: ReadonlyArray<{
 declare function Field({ className, orientation, children, ...props }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants> & {
     "data-invalid"?: boolean | "true" | "false";
 }): import("react/jsx-runtime").JSX.Element;
+declare function FieldReset({ children }: {
+    children: React.ReactNode;
+}): import("react/jsx-runtime").JSX.Element;
 type FieldControlAria = {
     "aria-describedby"?: string;
     "aria-invalid"?: React.AriaAttributes["aria-invalid"];
@@ -750,7 +765,7 @@ declare function FieldError({ className, children, errors, id, ...props }: React
         message?: string;
     } | undefined>;
 }): import("react/jsx-runtime").JSX.Element | null;
-export { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
+export { Field, FieldLabel, FieldReset, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSeparator, FieldSet, FieldContent, FieldTitle, fieldDescribedBy, mergeFieldControlProps, useFieldControlProps, useFieldLabelCheckedClass, };
 ```
 
 ## `@vendure-io/ui/components/atoms/hover-card`
@@ -1399,7 +1414,7 @@ interface AppShellMainProps extends React.ComponentProps<'main'> {
 }
 declare function AppShellMain({ className, id, scrollOwner, ...props }: AppShellMainProps): import("react/jsx-runtime").JSX.Element;
 declare const pageEnterClassName = "animate-page-enter motion-reduce:animate-page-fade";
-declare const pageFrameClassName = "[--app-shell-page-width:1180px] [--app-shell-page-gutter:--spacing(4)] md:[--app-shell-page-gutter:--spacing(8)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)";
+declare const pageFrameClassName = "[--app-shell-page-width:1600px] [--app-shell-page-gutter:--spacing(4)] mx-auto w-full min-w-0 max-w-[calc(var(--app-shell-page-width)+2*var(--app-shell-page-gutter))] p-(--app-shell-page-gutter)";
 declare function AppShellPage({ className, ...props }: React.ComponentProps<'div'>): import("react/jsx-runtime").JSX.Element;
 export { AppShell, AppShellSidebar, AppShellContent, AppShellHeader, AppShellMain, AppShellPage, pageEnterClassName, pageFrameClassName, type AppShellMainProps, };
 ```
@@ -1545,6 +1560,7 @@ export { ChoiceCard, ChoiceCardBadge, ChoiceCardContent, ChoiceCardDescription, 
 
 ```ts
 import { type ComponentProps, type ReactNode } from 'react';
+import { type CodeBlockCopyOption } from './code-block/copy-options.tsx';
 import { type PackageManager } from './code-block/transform-command.tsx';
 interface CodeBlockLabels {
     copyCode?: string;
@@ -1553,6 +1569,9 @@ interface CodeBlockLabels {
     code?: string;
     showLess?: string;
     showMore?: string;
+    copyFor?: string;
+    copiedFor?: string;
+    copyOptions?: string;
 }
 type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     children?: string;
@@ -1563,6 +1582,7 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     actions?: ReactNode;
     onCopied?: () => void;
     onCopyError?: (error: Error) => void;
+    copyOptions?: readonly CodeBlockCopyOption[];
     labels?: CodeBlockLabels;
 };
 interface CodeBlockActionProps {
@@ -1572,9 +1592,9 @@ interface CodeBlockActionProps {
     disabled?: boolean;
 }
 declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps): import("react/jsx-runtime").JSX.Element;
-export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
+export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, copyOptions, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
-export type { CodeBlockProps, CodeBlockActionProps, CodeBlockLabels, PackageManager };
+export type { CodeBlockProps, CodeBlockActionProps, CodeBlockCopyOption, CodeBlockLabels, PackageManager, };
 ```
 
 ## `@vendure-io/ui/components/molecules/collapsible-section`
@@ -2645,22 +2665,27 @@ export interface MultiSelectProps<T> {
     items: readonly T[] | undefined;
     loadingLabel?: string;
     itemToLabel?: Accessor<T, React.ReactNode>;
+    itemToString?: Accessor<T, string>;
     itemToValue?: Accessor<T, ItemValue>;
+    itemToGroup?: Accessor<T, string>;
     value?: readonly ItemValue[];
     defaultValue?: readonly ItemValue[];
     onValueChange?: (value: ItemValue[]) => void;
-    placeholder?: React.ReactNode;
-    renderValue?: (selectedItems: T[]) => React.ReactNode;
+    selectedItems?: readonly T[];
+    onSearchChange?: (search: string) => void;
+    isLoading?: boolean;
+    placeholder?: string;
+    emptyLabel?: string;
     disabled?: boolean;
     invalid?: boolean;
-    size?: 'sm' | 'default';
     className?: string;
     contentClassName?: string;
     name?: string;
     required?: boolean;
     id?: string;
+    'aria-label'?: string;
 }
-declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToValue, value, defaultValue, onValueChange, placeholder: placeholderProp, renderValue, disabled, invalid, size, className, contentClassName, name, required, id, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
+declare function MultiSelect<T>({ items, loadingLabel, itemToLabel, itemToString, itemToValue, itemToGroup, value: valueProp, defaultValue, onValueChange, selectedItems, onSearchChange, isLoading, placeholder: placeholderProp, emptyLabel, disabled, invalid, className, contentClassName, name, required, id, 'aria-label': ariaLabel, }: MultiSelectProps<T>): import("react/jsx-runtime").JSX.Element;
 export { MultiSelect };
 ```
 
@@ -2726,14 +2751,16 @@ export { RelativeTime, type RelativeTimeProps, deprecatedFormatRelative as forma
 ```ts
 import type * as React from 'react';
 type SearchTriggerCollapse = 'md' | 'never' | 'always';
+type SearchTriggerWidth = 'default' | 'full';
 interface SearchTriggerProps extends Omit<React.ComponentProps<'button'>, 'children'> {
     label?: string;
     shortcutKey?: string | null;
     collapse?: SearchTriggerCollapse;
+    width?: SearchTriggerWidth;
 }
-declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
+declare function SearchTrigger({ className, label: labelProp, shortcutKey, collapse, width, 'aria-label': ariaLabel, ...props }: SearchTriggerProps): import("react/jsx-runtime").JSX.Element;
 export { SearchTrigger };
-export type { SearchTriggerCollapse, SearchTriggerProps };
+export type { SearchTriggerCollapse, SearchTriggerProps, SearchTriggerWidth };
 ```
 
 ## `@vendure-io/ui/components/molecules/secret-value`
@@ -3113,6 +3140,38 @@ import { type ClassValue } from 'clsx';
 export declare function cn(...inputs: ClassValue[]): string;
 ```
 
+## Internal: `src/components/molecules/code-block/copy-options.tsx`
+
+```ts
+import { type ReactNode } from 'react';
+interface CodeBlockCopyOption {
+    label: string;
+    value: string;
+}
+declare function hiddenCopyOptions(options: readonly CodeBlockCopyOption[], shown: string): CodeBlockCopyOption[];
+declare function shownCopyOptionLabel(options: readonly CodeBlockCopyOption[], shown: string): string | undefined;
+interface CopyOptionsTexts {
+    copyCode: string;
+    copied: string;
+    copyFor: string;
+    copiedFor: string;
+    copyOptions: string;
+}
+interface CodeBlockCopyOptionsProps {
+    shown: string;
+    shownLabel?: string;
+    options: readonly CodeBlockCopyOption[];
+    actions?: ReactNode;
+    onChoose?: (option: CodeBlockCopyOption) => void;
+    onCopy: (value: string) => Promise<boolean>;
+    copied: boolean;
+    texts: CopyOptionsTexts;
+}
+declare function CodeBlockCopyOptions({ shown, shownLabel, options, actions, onChoose, onCopy, copied, texts, }: CodeBlockCopyOptionsProps): import("react/jsx-runtime").JSX.Element;
+export { CodeBlockCopyOptions, hiddenCopyOptions, shownCopyOptionLabel };
+export type { CodeBlockCopyOption, CopyOptionsTexts };
+```
+
 ## Internal: `src/components/molecules/code-block/transform-command.tsx`
 
 ```ts
@@ -3174,12 +3233,17 @@ declare const defaultMessages: {
         code: string;
         showLess: string;
         showMore: string;
+        copyFor: string;
+        copiedFor: string;
+        copyOptions: string;
     };
     combobox: {
         loading: string;
         open: string;
         clear: string;
         remove: string;
+        clearAll: string;
+        more: string;
     };
     comboboxFreeText: {
         loading: string;
@@ -3199,6 +3263,9 @@ declare const defaultMessages: {
     multiSelect: {
         loading: string;
         placeholder: string;
+        empty: string;
+        remove: string;
+        armed: string;
     };
     passwordInput: {
         showPassword: string;

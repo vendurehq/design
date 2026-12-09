@@ -5,7 +5,7 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 
 import { cn } from "@vendure-io/ui/lib/utils"
 import { MenuCheck, menuCheckItem, menuItemDisabled } from "../../lib/menu-item.tsx"
-import { statusChipRing } from "../../lib/tint-recipes.ts"
+import { chipCountBox, chipShape } from "../../lib/chip-fit.ts"
 import { fieldSurface, fieldSurfaceWithin } from "../../lib/field-surface.ts"
 import { popupMotion } from "../../lib/popup-motion.ts"
 import { Button } from "@vendure-io/ui/components/atoms/button"
@@ -15,11 +15,11 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@vendure-io/ui/components/atoms/input-group"
-import { ChevronDownIcon, Loader2Icon, XIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronsUpDownIcon, Loader2Icon, XIcon } from "lucide-react"
 import { usePopupDir } from "../../lib/popup-direction.ts"
 import { usePopupAlign } from "../../lib/popup-align.ts"
 import { hasName, nameFrom, useRegisteredRef } from "../../lib/control-name.ts"
-import { useMessages } from "../../lib/format-messages.ts"
+import { fillMessage, useMessages } from "../../lib/format-messages.ts"
 import { warnDeprecated } from "../../lib/deprecated.ts"
 
 /**
@@ -198,7 +198,7 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4" />
+      <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 stroke-2" />
     </ComboboxPrimitive.Trigger>
   )
 }
@@ -575,7 +575,7 @@ function ComboboxChips({
       data-slot="combobox-chips"
       className={cn(
         fieldSurfaceWithin,
-        "flex min-h-8.5 flex-wrap items-center gap-1.5 px-2.5 py-1.5 text-sm has-data-[slot=combobox-chip]:p-1.25",
+        "group/combobox-chips flex min-h-8.5 flex-wrap items-center gap-1.5 p-1.25 text-sm has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50",
         className
       )}
       {...props}
@@ -609,12 +609,15 @@ function ComboboxChip({
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
       className={cn(
-        "bg-accent [--status-tone:var(--neutral-text)]", statusChipRing, "text-foreground flex h-6 w-fit items-center justify-center gap-1.5 rounded-[calc(var(--radius-xl)-5px)] ps-2 pe-2 text-xs font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-1",
+        chipShape,
+        "text-foreground flex w-fit max-w-full min-w-0 items-center justify-center gap-1.5 ps-2 pe-2 has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-1",
         className
       )}
       {...props}
     >
-      {children}
+      <span data-slot="combobox-chip-label" className="min-w-0 truncate">
+        {children}
+      </span>
       {showRemove && (
         <ComboboxPrimitive.ChipRemove
           render={<Button variant="ghost" size="icon-xs" />}
@@ -639,9 +642,118 @@ function ComboboxChipsInput({
     <ComboboxPrimitive.Input
       ref={inputRef}
       data-slot="combobox-chip-input"
-      className={cn("min-w-16 flex-1 outline-none", className)}
+      className={cn(
+        // The field has 5px padding with and without chips. Alone, the input
+        // adds 5px, so the placeholder starts 10px in, as in other fields;
+        // after a chip it adds 4px to the 6px gap.
+        "placeholder:text-faint-foreground h-6 min-w-16 flex-1 bg-transparent ps-1.25 outline-none disabled:cursor-not-allowed group-has-data-[slot=combobox-chip]/combobox-chips:ps-1",
+        className
+      )}
       {...props}
     />
+  )
+}
+
+/**
+ * The "+N" chip: it stands in for the chips that do not fit on the field's
+ * one line. The same shape and fill as a ComboboxChip, without a remove
+ * button, with tabular digits so a new count does not change its width.
+ * It is a button: give it an `onClick` (open the list) and wrap it in a
+ * Tooltip that names the hidden values.
+ */
+function ComboboxChipCount({
+  count,
+  className,
+  "aria-label": ariaLabel,
+  ...props
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  /** The number of hidden values. */
+  count: number
+}) {
+  const t = useMessages("combobox", { more: ariaLabel })
+  return (
+    <button
+      type="button"
+      data-slot="combobox-chip-count"
+      aria-label={fillMessage(t.more, { count })}
+      className={cn(
+        chipShape,
+        chipCountBox,
+        "text-foreground cursor-default disabled:cursor-not-allowed",
+        className
+      )}
+      {...props}
+    >
+      +{count}
+    </button>
+  )
+}
+
+/**
+ * The trailing controls of a chips field: the clear-all × and the up/down
+ * chevrons that open the list. The × keeps its space while nothing is
+ * picked, so the first pick does not narrow the chips row. While a search
+ * loads, the chevrons turn into a spinner in the same box. Both buttons stay
+ * out of the tab order, like the ones in ComboboxInput: Backspace and the
+ * arrow keys do their work from the input.
+ */
+function ComboboxChipsActions({
+  showClear,
+  isLoading = false,
+  clearLabel,
+  triggerLabel,
+  disabled,
+  className,
+}: {
+  /** Something is picked: the × shows. */
+  showClear: boolean
+  /** A search is loading: the chevrons turn into a spinner. */
+  isLoading?: boolean
+  /**
+   * Accessible name of the clear-all button.
+   * @default `messages.combobox.clearAll`, "Clear all"
+   */
+  clearLabel?: string
+  /**
+   * Accessible name of the button that opens the list.
+   * @default `messages.combobox.open`, "Open options"
+   */
+  triggerLabel?: string
+  disabled?: boolean
+  className?: string
+}) {
+  const t = useMessages("combobox", { clearAll: clearLabel, open: triggerLabel })
+  return (
+    <div
+      data-slot="combobox-chips-actions"
+      className={cn("ms-auto flex h-6 shrink-0 items-center gap-0.5 self-start", className)}
+    >
+      <ComboboxPrimitive.Clear
+        data-slot="combobox-clear"
+        keepMounted
+        aria-label={t.clearAll}
+        aria-hidden={showClear ? undefined : true}
+        tabIndex={-1}
+        disabled={disabled || !showClear}
+        render={<Button variant="ghost" size="icon-xs" />}
+        className={cn("text-muted-foreground hover:text-foreground", !showClear && "invisible")}
+      >
+        <XIcon className="pointer-events-none" />
+      </ComboboxPrimitive.Clear>
+      <ComboboxPrimitive.Trigger
+        tabIndex={-1}
+        aria-label={t.open}
+        disabled={disabled}
+        render={<Button variant="ghost" size="icon-xs" nativeButton />}
+        className="text-muted-foreground hover:text-foreground data-popup-open:text-foreground data-popup-open:bg-transparent aria-expanded:bg-transparent"
+      >
+        {isLoading ? (
+          <Loader2Icon data-slot="combobox-chips-loading" className="pointer-events-none motion-safe:animate-spin" />
+        ) : (
+          <ChevronsUpDownIcon className="pointer-events-none" />
+        )}
+      </ComboboxPrimitive.Trigger>
+    </div>
   )
 }
 
@@ -663,6 +775,8 @@ export {
   ComboboxChips,
   ComboboxChip,
   ComboboxChipsInput,
+  ComboboxChipCount,
+  ComboboxChipsActions,
   ComboboxTrigger,
   ComboboxValue,
   useComboboxAnchor,

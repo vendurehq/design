@@ -148,6 +148,20 @@ function Field({
   )
 }
 
+/**
+ * Wrap a self-contained toolbar or menu to isolate its validation and messages,
+ * including in portals. The wrapper has no layout box, but participates in
+ * direct-child selectors. In an invalid Field it restores the foreground color.
+ */
+function FieldReset({ children }: { children: React.ReactNode }) {
+  const invalid = useContext(FieldContext)?.invalid
+  return (
+    <FieldContext.Provider value={null}>
+      <div className={cn("contents", invalid && "text-foreground")}>{children}</div>
+    </FieldContext.Provider>
+  )
+}
+
 /** Gives a message a stable id and registers it with the enclosing Field. */
 function useFieldMessageId(id: string | undefined, kind: FieldMessageKind) {
   const generatedId = useId()
@@ -262,7 +276,7 @@ function FieldDescription({
       className={cn(
         "text-muted-foreground text-start text-sm leading-normal font-normal group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
-        "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
+        "[&>a:where(:not([data-slot=text-link])):hover]:text-primary [&>a:where(:not([data-slot=text-link]))]:underline [&>a:where(:not([data-slot=text-link]))]:underline-offset-4",
         className
       )}
       {...props}
@@ -375,6 +389,7 @@ function FieldErrorMessage({
 export {
   Field,
   FieldLabel,
+  FieldReset,
   FieldDescription,
   FieldError,
   FieldGroup,

@@ -12,6 +12,8 @@ import {
   ChoiceCardMeta,
   ChoiceCardTitle,
 } from '../src/components/molecules/choice-card.tsx';
+import { Label } from '../src/components/atoms/label.tsx';
+import { RadioGroup, RadioGroupItem } from '../src/components/atoms/radio-group.tsx';
 
 const meta = {
   title: 'Molecules/ChoiceCard',
@@ -309,5 +311,65 @@ export const MovingSelection: Story = {
     // One edge per group, in the picked card, once the glide has settled.
     await waitFor(() => expect(row.querySelectorAll('[data-slot=choice-card-edge]')).toHaveLength(1));
     await waitFor(() => expect(scale.querySelector('[data-slot=choice-card-edge]')).not.toBeNull());
+  },
+};
+
+/**
+ * A choice card and a plain radio draw the same 8px dot, so cards built from
+ * `RadioGroupItem` (a card that holds other controls) sit next to choice cards
+ * without a second look. Selected, unselected and disabled.
+ */
+export const DotMatchesRadio: Story = {
+  args: { value: 'standard' },
+  render: () => (
+    <div className="grid max-w-md gap-6">
+      <ChoiceCardGroup aria-label="Address" defaultValue="home">
+        <ChoiceCard value="home">
+          <ChoiceCardContent>
+            <ChoiceCardTitle>Home</ChoiceCardTitle>
+            <ChoiceCardDescription>Keizersgracht 1, Amsterdam</ChoiceCardDescription>
+          </ChoiceCardContent>
+        </ChoiceCard>
+        <ChoiceCard value="office">
+          <ChoiceCardContent>
+            <ChoiceCardTitle>Office</ChoiceCardTitle>
+            <ChoiceCardDescription>Herengracht 2, Amsterdam</ChoiceCardDescription>
+          </ChoiceCardContent>
+        </ChoiceCard>
+        <ChoiceCard value="old" disabled>
+          <ChoiceCardContent>
+            <ChoiceCardTitle>Old address</ChoiceCardTitle>
+          </ChoiceCardContent>
+        </ChoiceCard>
+      </ChoiceCardGroup>
+      <RadioGroup aria-label="Shipping" defaultValue="standard">
+        {[
+          { value: 'standard', label: 'Standard' },
+          { value: 'express', label: 'Express' },
+          { value: 'freight', label: 'Freight', disabled: true },
+        ].map((option) => (
+          <div key={option.value} className="flex items-center gap-2">
+            <RadioGroupItem id={`dot-${option.value}`} value={option.value} disabled={option.disabled} />
+            <Label htmlFor={`dot-${option.value}`}>{option.label}</Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cardDot = () =>
+      canvas
+        .getByRole('radio', { name: /Home/ })
+        .querySelector('[data-slot="choice-card-indicator"] > span') as HTMLElement;
+    const radioDot = canvasElement.querySelector('[data-slot="radio-group-indicator"] > span') as HTMLElement;
+    // Settled: the card's dot has finished its fade.
+    await waitFor(() => expect(getComputedStyle(cardDot()).opacity).toBe('1'));
+    for (const dot of [cardDot(), radioDot]) {
+      const box = dot.getBoundingClientRect();
+      await expect(box.width).toBe(8);
+      await expect(box.height).toBe(8);
+      await expect(getComputedStyle(dot).scale).toBe('none');
+    }
   },
 };

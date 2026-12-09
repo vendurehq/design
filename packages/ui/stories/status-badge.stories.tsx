@@ -136,6 +136,48 @@ export const Pending: Story = {
   },
 };
 
+export const PendingInTable: Story = {
+  render: () => (
+    <DataTable
+      rows={[
+        { order: '1001', pending: true },
+        { order: '1002', pending: false },
+      ]}
+      columns={[
+        { accessorKey: 'order', header: 'Order' },
+        {
+          accessorKey: 'pending',
+          header: 'Payment status',
+          cell: ({ row }) =>
+            row.original.pending ? (
+              <StatusBadge appearance="icon" tone="progress" icon={false}>
+                Payment authorized
+              </StatusBadge>
+            ) : (
+              <StatusBadge appearance="icon" tone="success">
+                Payment settled
+              </StatusBadge>
+            ),
+        },
+      ]}
+      getRowId={(row) => row.order}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const offsetFromOrder = (order: string, status: string) => {
+      const orderText = document.createRange();
+      orderText.selectNodeContents(canvas.getByText(order));
+      const label = canvas.getByText(status);
+      return label.getBoundingClientRect().top - orderText.getBoundingClientRect().top;
+    };
+    await document.fonts.ready;
+    await expect(offsetFromOrder('1001', 'Payment authorized')).toBe(
+      offsetFromOrder('1002', 'Payment settled'),
+    );
+  },
+};
+
 // The default tone icons, and `icon` for a state whose shape says more than
 // its tone icon.
 export const WithIcon: Story = {
@@ -203,7 +245,7 @@ export const Large: Story = {
 };
 
 // `appearance="bare"`: the chip's icon and tinted label without the box, for a
-// state inside a tinted or accent surface.
+// state inside a tinted or accent surface, or a count beside a title.
 export const BareAppearance: Story = {
   render: () => (
     <div className="flex flex-col gap-4">

@@ -223,10 +223,12 @@ function Sidebar({
           }
           side={side}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t.mobileTitle}</SheetTitle>
-            <SheetDescription>{t.mobileDescription}</SheetDescription>
-          </SheetHeader>
+          <div className="sr-only">
+            <SheetHeader>
+              <SheetTitle>{t.mobileTitle}</SheetTitle>
+              <SheetDescription>{t.mobileDescription}</SheetDescription>
+            </SheetHeader>
+          </div>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
@@ -673,7 +675,8 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default: "h-8 text-sm",
         sm: "h-7 text-xs",
-        lg: "h-12 px-2 text-sm",
+        // In the rail, center the leading media in one column regardless of its width.
+        lg: "h-12 px-2 text-sm group-data-[collapsible=icon]:grid group-data-[collapsible=icon]:grid-flow-col group-data-[collapsible=icon]:grid-rows-1 group-data-[collapsible=icon]:grid-cols-[--spacing(6)] group-data-[collapsible=icon]:[&>:first-child]:justify-self-center",
       },
     },
     defaultVariants: {
@@ -785,7 +788,7 @@ function SidebarIdentityButton({
       <ChevronsUpDownIcon
         data-slot="sidebar-identity-chevron"
         aria-hidden="true"
-        className="text-muted-foreground ms-auto transition-opacity duration-moderate group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-fast"
+        className="text-muted-foreground ms-auto stroke-2 transition-opacity duration-moderate group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-fast"
       />
     </SidebarMenuButton>
   )

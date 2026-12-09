@@ -79,10 +79,14 @@ export const SpinnerVariant: Story = {
   args: { variant: 'spinner' },
 };
 
-// A visible label sits with the placeholder; an sr-only "Loading…" is always
-// present for assistive tech regardless.
+/** The visible label is the live region's text. */
 export const WithLabel: Story = {
   args: { variant: 'spinner', label: 'Loading deployments…' },
+  play: async ({ canvasElement }) => {
+    const output = outputOf(canvasElement);
+    await expect(output).toHaveAttribute('aria-live', 'polite');
+    await expect(output.textContent).toBe('Loading deployments…');
+  },
 };
 
 // ── delay ────────────────────────────────────────────────────────────────────

@@ -102,7 +102,8 @@ const statusBadgeVariants = cva(
 
 // The `bare` appearance: the chip without its box. The same icon and tinted
 // label, no fill, outline or padding, for a state inside a tinted or accent
-// surface, where a chip would be a box inside a box.
+// surface, where a chip would be a box inside a box, and for a count beside a
+// title, where a chip is taller than the title.
 const bareVariants = cva(
   [
     'inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap font-medium',
@@ -191,7 +192,9 @@ interface StatusBadgeProps extends useRender.ComponentProps<'span'> {
    * - `chip` (default): a tinted chip with a tone outline.
    * - `bare`: the chip's icon and tinted label without the box. Use it for a
    *   state inside a tinted or accent surface (a card that is already
-   *   coloured), where a chip would be a box inside a box.
+   *   coloured), where a chip would be a box inside a box. Use it too for a
+   *   count beside a title ("2 warnings" in an `ActionNeeded` header): it is as
+   *   high as the text, where a chip is taller than the title.
    * - `icon`: the tone icon with no box, then the label in neutral text, with
    *   an optional second line (`detail`). Use it for a status every row of a
    *   table shows (a deployments table).
@@ -450,17 +453,22 @@ function StatusBadgeMarker({
       aria-hidden
       data-marker="dot"
       data-slot="status-badge-marker"
-      className={cn('size-1.5 shrink-0 rounded-full bg-current', toneDot[tone])}
+      className={cn(
+        'size-1.5 shrink-0 rounded-full bg-current',
+        size === 'icon' && 'absolute',
+        toneDot[tone],
+      )}
     />
   );
   // In the `icon` appearance and in a bare pending badge the dot takes the
-  // slot of an icon, so the labels start on the same edge as with a spinner.
+  // slot of an icon. In the inline grid, keep the dot out of flow so the
+  // marker baseline is the bottom of its box, as it is for an SVG icon.
   return size === 'icon' || slot ? (
     <span
       aria-hidden
       className={cn(
         'inline-flex shrink-0 items-center justify-center',
-        size === 'icon' ? 'size-4' : size === 'lg' ? 'size-3.5' : 'size-3.25',
+        size === 'icon' ? 'relative size-4' : size === 'lg' ? 'size-3.5' : 'size-3.25',
         className,
       )}
     >

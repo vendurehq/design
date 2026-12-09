@@ -110,7 +110,8 @@ describe('Radii', () => {
   });
 
   test('a combobox chip nests inside the 8px field', () => {
-    expect(source('combobox.tsx')).toContain('rounded-[calc(var(--radius-xl)-5px)]');
+    expect(source('../../lib/chip-fit.ts')).toContain('rounded-[calc(var(--radius-xl)-5px)]');
+    expect(source('combobox.tsx')).toContain('chipShape,');
   });
 
   test('the InputOTP ends follow the 8px field corner', () => {

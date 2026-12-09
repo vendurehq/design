@@ -116,6 +116,14 @@ describe('ActionNeeded', () => {
     expect(html).toContain('2 warnings');
   });
 
+  test('the counts are bare badges at the title text size, not chips', () => {
+    const html = renderToStaticMarkup(<ActionNeeded items={ITEMS} open={false} title={TITLE} />);
+    expect(html.match(/data-appearance="bare"/g)?.length).toBe(2);
+    expect(html).not.toContain('data-appearance="chip"');
+    expect(html).toContain('text-sm/none');
+    expect(slotTag(html, 'action-needed-counts')).toContain('gap-x-3');
+  });
+
   test('shows the findings in the order given, as a list', () => {
     const html = renderToStaticMarkup(<ActionNeeded items={ITEMS} storage={null} title={TITLE} />);
     const positions = ITEMS.map((item) => html.indexOf(String(item.title)));

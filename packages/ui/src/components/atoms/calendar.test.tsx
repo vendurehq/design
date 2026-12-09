@@ -26,6 +26,7 @@ describe('Calendar language', () => {
     expect(html).toContain('mars 2026');
     expect(firstWeekday(html)).toBe('lundi');
     expect(html).toContain('aria-label="Aller au mois suivant"');
+    expect(html).toContain(`data-day="${march2026.toLocaleDateString(fr.code)}"`);
   });
 
   test('a locale prop wins over the FormatProvider calendarLocale', () => {
@@ -36,6 +37,7 @@ describe('Calendar language', () => {
     );
     expect(html).toContain('März 2026');
     expect(firstWeekday(html)).toBe('Montag');
+    expect(html).toContain(`data-day="${march2026.toLocaleDateString(de.code)}"`);
   });
 
   test('the month dropdown names months in the calendar language', () => {

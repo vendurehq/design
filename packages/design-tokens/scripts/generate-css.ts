@@ -162,6 +162,21 @@ const staticVarsBlock = [
   '}',
 ].join('\n');
 
+// `css/theme` imports shadcn.css and the Dashboard imports it directly, so a
+// base rule here reaches every consumer.
+const iconStrokeRule = [
+  '/* A Lucide icon draws at stroke 1.75, as the icons inside the components do.',
+  '   Lucide writes its default as the attribute stroke-width="2", and any CSS',
+  '   declaration outranks an attribute. So the rule matches only that value: a',
+  '   `strokeWidth` other than 2 keeps its weight. The `base` layer and `:where()`',
+  '   let a `stroke-*` class win. To draw an icon at 2, use `stroke-2`. */',
+  '@layer base {',
+  '  :where(svg.lucide[stroke-width="2"]) {',
+  '    stroke-width: 1.75;',
+  '  }',
+  '}',
+].join('\n');
+
 const shadcnCss = [
   '/* AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-css.ts` */',
   '/*',
@@ -178,10 +193,12 @@ const shadcnCss = [
   ' * The :root block at the end is not from shadcn: it declares the',
   ' * theme-independent tokens (colour ramps, radius scale, --radius) that',
   ' * @vendure-io/ui reads, for a consumer that builds its own theme and imports',
-  ' * only this file.',
+  ' * only this file. The base rule before it sets the default icon stroke.',
   ' */',
   '',
   matchEmptyDataSelected(dropRadixStateBranches(await Bun.file(shadcnCssPath).text())),
+  iconStrokeRule,
+  '',
   staticVarsBlock,
   '',
 ].join('\n');

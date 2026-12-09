@@ -21,13 +21,19 @@ const defaultMessages = {
   codeBlock: {
     copyCode: 'Copy code',
     copied: 'Copied!',
-    /** Header of a shell block with no filename and no package-manager tabs. */
+    /** Header of a package-manager block with no filename. */
     terminal: 'Terminal',
     /** Header of a block with no filename and no language. */
     code: 'Code',
     showLess: 'Show less',
     /** `{count}` is the number of hidden lines, formatted with `FormatProvider`'s `locale`. */
     showMore: 'Show {count} more lines',
+    /** Name and tooltip of a copy option's button. `{option}` is the option's label. */
+    copyFor: 'Copy for {option}',
+    /** The same name and tooltip after the copy, also announced to screen readers. `{option}` is the option's label. */
+    copiedFor: 'Copied for {option}',
+    /** Name of the group of the copy button and its copy options. */
+    copyOptions: 'Copy options',
   },
   combobox: {
     /** Announced while a page of options loads. */
@@ -38,6 +44,10 @@ const defaultMessages = {
     clear: 'Clear',
     /** Accessible name of a ComboboxChip's remove button. */
     remove: 'Remove',
+    /** Accessible name of ComboboxChipsActions' clear-all button. */
+    clearAll: 'Clear all',
+    /** Accessible name of ComboboxChipCount, the "+N" chip. `{count}` is the number of hidden values. */
+    more: '{count} more',
   },
   comboboxFreeText: {
     /** Announced by the field's spinner while suggestions load. */
@@ -60,8 +70,17 @@ const defaultMessages = {
   multiSelect: {
     /** Stands in for the selected values while the options load. */
     loading: 'Loading…',
-    /** The trigger's text when nothing is selected. */
+    /** The search input's placeholder when nothing is selected. */
     placeholder: 'Select…',
+    /** The list's text when the search matches no option. */
+    empty: 'No results.',
+    /** Accessible name of a chip's remove button. `{label}` is the value's label. */
+    remove: 'Remove {label}',
+    /**
+     * Announced on the first Backspace in an empty search, which marks the last
+     * value; the second Backspace removes it. `{label}` is the value's label.
+     */
+    armed: '{label} marked. Press Backspace again to remove it.',
   },
   passwordInput: {
     showPassword: 'Show password',

@@ -1,0 +1,184 @@
+import { describe, expect, mock, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { duration } from '@vendure-io/design-tokens';
+import * as motionReact from 'motion/react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// `useReducedMotion` reads a media query the server render cannot see. The
+// tests below switch it.
+let reduceMotion = false;
+mock.module('motion/react', () => ({ ...motionReact, useReducedMotion: () => reduceMotion }));
+
+const { CodeBlock } = await import('../code-block.tsx');
+const { hiddenCopyOptions, shownCopyOptionLabel } = await import('./copy-options.tsx');
+const { FormatProvider } = await import('../format-provider.tsx');
+
+const source = readFileSync(join(import.meta.dir, 'copy-options.tsx'), 'utf8');
+
+const NPM = { label: 'npm', value: 'npx @vendure/create my-shop' };
+const PNPM = { label: 'pnpm', value: 'pnpm dlx @vendure/create my-shop' };
+const BUN = { label: 'bun', value: 'bunx @vendure/create my-shop' };
+
+const render = (copyOptions?: { label: string; value: string }[]) =>
+  renderToStaticMarkup(
+    <CodeBlock language="bash" copyOptions={copyOptions}>
+      {NPM.value}
+    </CodeBlock>,
+  );
+
+describe('CodeBlock copy options', () => {
+  test('no option and one option render the plain copy button', () => {
+    const plain = render();
+    expect(plain).toContain('aria-label="Copy code"');
+    expect(plain).not.toContain('data-slot="code-block-copy-options"');
+    // It carries the icon swap of `CopyButton`.
+    expect(plain.match(/data-slot="copy-state-icon"/g)).toHaveLength(1);
+    expect(render([])).toBe(plain);
+    expect(render([NPM])).toBe(plain);
+    expect(render([PNPM])).toBe(plain);
+  });
+
+  test('package managers render the copy group with every version, the shown one marked', () => {
+    const html = render([NPM, PNPM, BUN]);
+    expect(html).toContain('role="group" aria-label="Copy options"');
+    expect(html).toContain('aria-label="Copy for pnpm"');
+    expect(html).toContain('aria-label="Copy for bun"');
+    // The copy button and the marked option.
+    expect(html.match(/aria-label="Copy for npm"/g)).toHaveLength(2);
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(3);
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html).toContain('Terminal');
+    // Every button carries the icon swap of `CopyButton`.
+    expect(html.match(/data-slot="copy-state-icon"/g)).toHaveLength(4);
+    // At rest no version shows an icon. The highlight is behind the shown one's name.
+    expect(html).not.toMatch(/data-slot="code-block-copy-option-icon"[^>]*data-shown="true"/);
+    expect(
+      html.match(/data-slot="code-block-copy-option-highlight"[^>]*data-shown="true"/g),
+    ).toHaveLength(1);
+    // Closed, the options can be neither focused nor clicked.
+    expect(html).toMatch(/data-slot="code-block-copy-options-surface"[^>]*inert/);
+  });
+
+  test('the versions of packageManagerSwitcher are the same strip', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        {NPM.value}
+      </CodeBlock>,
+    );
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(4);
+    expect(html).toContain('Terminal');
+  });
+
+  test('a command that is the same for every package manager has the plain copy button', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        npm install
+      </CodeBlock>,
+    );
+    const same = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher>
+        npm init
+      </CodeBlock>,
+    );
+    expect(html).toContain('data-slot="code-block-copy-options"');
+    expect(same).not.toContain('data-slot="code-block-copy-options"');
+  });
+
+  test('options that are not package managers leave out the shown one', () => {
+    const html = render([
+      { label: 'macOS', value: NPM.value },
+      { label: 'Windows', value: 'x' },
+    ]);
+    expect(html.match(/data-slot="code-block-copy-option"/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-current');
+    expect(html).toContain('aria-label="Copy for macOS"');
+  });
+
+  test('options that all match the shown code leave the plain button', () => {
+    expect(render([NPM, { label: 'npm again', value: NPM.value }])).toBe(render());
+  });
+
+  test('the copy button keeps the plain name when no option is the shown code', () => {
+    const html = render([PNPM, BUN]);
+    expect(html).toContain('aria-label="Copy code"');
+  });
+
+  test('the options are every option whose text the block does not show', () => {
+    expect(hiddenCopyOptions([NPM, PNPM, BUN], NPM.value)).toEqual([PNPM, BUN]);
+    expect(hiddenCopyOptions([NPM, PNPM], 'something else')).toEqual([NPM, PNPM]);
+    expect(shownCopyOptionLabel([NPM, PNPM], PNPM.value)).toBe('pnpm');
+    expect(shownCopyOptionLabel([NPM, PNPM], 'something else')).toBeUndefined();
+  });
+
+  test('FormatProvider messages translate the option texts', () => {
+    const html = renderToStaticMarkup(
+      <FormatProvider messages={{ codeBlock: { copyFor: '{option} kopieren' } }}>
+        <CodeBlock language="bash" copyOptions={[NPM, PNPM]}>
+          {NPM.value}
+        </CodeBlock>
+      </FormatProvider>,
+    );
+    expect(html).toContain('aria-label="pnpm kopieren"');
+  });
+
+  test('labels translate the option texts, over FormatProvider messages', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock
+        language="bash"
+        copyOptions={[NPM, PNPM]}
+        labels={{ copyFor: 'Kopieren für {option}', copyOptions: 'Kopieroptionen' }}
+      >
+        {NPM.value}
+      </CodeBlock>,
+    );
+    const withProvider = renderToStaticMarkup(
+      <FormatProvider messages={{ codeBlock: { copyFor: '{option} kopieren' } }}>
+        <CodeBlock
+          language="bash"
+          copyOptions={[NPM, PNPM]}
+          labels={{ copyFor: 'Kopieren für {option}' }}
+        >
+          {NPM.value}
+        </CodeBlock>
+      </FormatProvider>,
+    );
+    expect(withProvider).toContain('aria-label="Kopieren für pnpm"');
+    expect(html).toContain('aria-label="Kopieren für pnpm"');
+    expect(html).toContain('aria-label="Kopieroptionen"');
+  });
+
+  test('with full motion the closed surface is clipped to the button and the options sit under it', () => {
+    reduceMotion = false;
+    const html = render([NPM, PNPM]);
+    expect(html).toContain('inset(0px 0px 0px calc(100% - var(--copy-button))');
+    expect(html).toContain('translate-x-2');
+  });
+
+  test('with reduced motion nothing slides: the surface is unclipped and the options only fade', () => {
+    reduceMotion = true;
+    try {
+      const html = render([NPM, PNPM]);
+      expect(html).not.toContain('calc(100% - var(--copy-button))');
+      expect(html).toContain('clip-path:inset(0px round var(--radius-xl))');
+      expect(html).not.toContain('translate-x-2');
+      expect(html).toContain('opacity-0 data-open:opacity-100');
+    } finally {
+      reduceMotion = false;
+    }
+  });
+});
+
+describe('CodeBlock copy option timing', () => {
+  // copy-options.tsx keeps its delays as numbers so the ui source needs no
+  // runtime import of the tokens package. They must match the tokens.
+  test('the options close the fast token after the pointer leaves', () => {
+    const delay = source.match(/const LEAVE_DELAY = (\d+)/)?.[1];
+    expect(Number(delay)).toBe(Number.parseFloat(duration.fast));
+  });
+
+  test('a keyboard open does not animate', () => {
+    expect(source).toContain("const instant = openedBy === 'keyboard'");
+    expect(source).toContain("instant && 'transition-none");
+  });
+});

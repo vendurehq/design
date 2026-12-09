@@ -155,7 +155,7 @@ export const uiGuidance = [
       },
       {
         title: 'AppShellPage is the page frame',
-        body: 'AppShellPage centres the page in AppShellMain, caps its content at 1180px and puts a 32px gutter (16px below 768px) on every side, the top included; the gutter sits outside the 1180px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.',
+        body: 'AppShellPage centres the page in AppShellMain, caps its content at 1600px and puts a 16px gutter on every side at every width, the top included; the gutter sits outside the 1600px. The values are the CSS variables --app-shell-page-width and --app-shell-page-gutter. Do not add page padding or a page max width in the app. A narrower column, such as a settings form at max-w-4xl, goes inside the frame and stays left-aligned. A layout with its own page wrapper uses pageFrameClassName.',
       },
       {
         title: 'The routed page enters with AppShellPage',
@@ -557,7 +557,7 @@ export const uiGuidance = [
       },
       {
         title: 'A filename names a real file',
-        body: 'Set the filename header when the snippet is the contents of a file in the reader’s project. It takes precedence over the switcher tabs, so never combine the two.',
+        body: 'Set the filename header when the snippet is the contents of a file in the reader’s project. A command to run has no filename.',
       },
       {
         title: 'One notation intent per block',
@@ -1095,6 +1095,7 @@ export const uiGuidance = [
     components: [
       'Field',
       'FieldSet',
+      'FieldReset',
       'FieldError',
       'Input',
       'Textarea',
@@ -1115,7 +1116,7 @@ export const uiGuidance = [
       },
       {
         title: 'Invalid state belongs to field and control',
-        body: 'Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand.',
+        body: 'Mark the Field data-invalid. Field then sets aria-invalid on its control and links FieldDescription and FieldError through aria-describedby, so visual and accessible state agree. Do not pass these ids by hand. In composite fields, wrap toolbars and menus in FieldReset. Keep the value and its messages in the Field.',
       },
       {
         title: 'Group by task, not database shape',
@@ -1397,25 +1398,39 @@ export const uiGuidance = [
     id: 'multi-select',
     title: 'MultiSelect',
     summary:
-      'Choose multi-value controls by option count, search need, and how selected values must read.',
+      'Pick several values from a managed set in one searchable field: the picks are chips on one line, and the rest go behind a "+N" chip.',
     sourceStory: 'multi-select-guidance.stories.tsx',
     components: ['MultiSelect'],
     rules: [
       {
-        title: 'Use a compact multi-value trigger for bounded sets',
-        body: 'Use MultiSelect when several values may be chosen from a managed option set without exposing every checkbox.',
+        title: 'Use MultiSelect for several values from a managed set',
+        body: 'Use MultiSelect when several values may be picked from a set that already exists, such as facet values, channels or roles. It is searchable, so it also fits long sets.',
       },
       {
         title: 'Small visible sets may use checkboxes',
         body: 'Prefer a checkbox group when the option set is short and seeing every choice improves the task.',
       },
       {
-        title: 'Long sets need search',
-        body: 'Use a searchable multi-select or relation selector when scanning the full list is unreasonable.',
+        title: 'Search large sets on the server',
+        body: 'Pass `onSearchChange` and give the results as `items`, with `isLoading` while they load. Pass the items of saved values as `selectedItems`, so their chips have labels before any search.',
       },
       {
-        title: 'Summarize large selections',
-        body: 'Use a count or domain summary when joined labels would truncate into an unreadable trigger.',
+        title: 'Group the options of a mixed set',
+        body: 'When the values come from several sets, such as the facets of facet values, pass `itemToGroup`. The list shows each group under its name, and the "+N" tooltip names a hidden value as "group · label".',
+      },
+      {
+        title: 'Do not rebuild the field from Combobox parts',
+        body: 'MultiSelect keeps the field one line and 34px high, keeps the list open and in place while the user picks, and handles Enter, Backspace and Escape. Compose ComboboxChips yourself only when the values are free text.',
+      },
+    ],
+    replaces: [
+      {
+        pattern: 'A Combobox with chips that wrap onto new lines as values are picked',
+        use: ['MultiSelect'],
+      },
+      {
+        pattern: 'A select trigger that lists the picked labels joined with commas',
+        use: ['MultiSelect'],
       },
     ],
     related: ['combobox-free-text'],
@@ -1786,7 +1801,7 @@ export const uiGuidance = [
       },
       {
         title: 'Pick the appearance by the room it has',
-        body: 'Use the default chip for a status that stands alone (size="lg" beside a page title). Inside a tinted or accent surface, use appearance="bare": the icon and tinted label without the box, never a chip inside a coloured card. A status that every row of a table or list shows uses appearance="icon": the tone icon and a neutral label. Never plain coloured text (appearance="text") in a column. Use dot for a group of chips that is not a column, and icon={false} only for an inline chip whose label already names the tone. Use appearance="dot" only where no word fits, and still pass the label: it stays as screen-reader text.',
+        body: 'Use the default chip for a status that stands alone (size="lg" beside a page title). Inside a tinted or accent surface, use appearance="bare": the icon and tinted label without the box, never a chip inside a coloured card. A count beside a title, such as "2 warnings" in a card header, also uses appearance="bare" (size="lg" beside a text-sm title): it is as high as the title text. A status that every row of a table or list shows uses appearance="icon": the tone icon and a neutral label. Never plain coloured text (appearance="text") in a column. Use dot for a group of chips that is not a column, and icon={false} only for an inline chip whose label already names the tone. Use appearance="dot" only where no word fits, and still pass the label: it stays as screen-reader text.',
       },
       {
         title: 'Status comes after the name, never at an edge',

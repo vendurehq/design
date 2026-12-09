@@ -307,7 +307,6 @@ function DataTableRowLink({
                 the name is placed without taking any space. */}
             <span aria-hidden="true" data-slot="data-table-row-link-mark" className="relative">
               <ChevronRight
-                strokeWidth={1.75}
                 className={cn(
                   'pointer-events-none absolute start-1 top-1/2 size-3.75 -translate-y-1/2 opacity-0 rtl:-scale-x-100',
                   '[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft),translate_var(--transition-duration-normal)_var(--ease-out)]',

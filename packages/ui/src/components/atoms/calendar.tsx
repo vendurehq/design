@@ -4,6 +4,8 @@ import * as React from "react"
 import {
   DayPicker,
   getDefaultClassNames,
+  useDayPicker,
+  type CustomComponents,
   type DayButton,
   type Locale,
 } from "react-day-picker"
@@ -11,7 +13,52 @@ import {
 import { cn } from "@vendure-io/ui/lib/utils"
 import { Button, buttonVariants } from "@vendure-io/ui/components/atoms/button"
 import { useFormatSettings } from "@vendure-io/ui/components/molecules/format-provider"
+import { ProvidedDirection } from "../../lib/popup-direction.ts"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
+
+// Keep component types stable so calendar updates preserve the day buttons.
+const calendarComponents = {
+  Root: ({ className, rootRef, ...props }) => {
+    return (
+      <div
+        data-slot="calendar"
+        ref={rootRef}
+        className={cn(className)}
+        {...props}
+      />
+    )
+  },
+  Chevron: ({ className, orientation, ...props }) => {
+    if (orientation === "left") {
+      return (
+        <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+      )
+    }
+
+    if (orientation === "right") {
+      return (
+        <ChevronRightIcon className={cn("size-4", className)} {...props} />
+      )
+    }
+
+    return (
+      <ChevronDownIcon className={cn("size-4 stroke-2", className)} {...props} />
+    )
+  },
+  DayButton: (props) => {
+    const { dayPickerProps } = useDayPicker()
+    return <CalendarDayButton locale={dayPickerProps.locale} {...props} />
+  },
+  WeekNumber: ({ children, ...props }) => {
+    return (
+      <td {...props}>
+        <div className="flex size-(--cell-size) items-center justify-center text-center">
+          {children}
+        </div>
+      </td>
+    )
+  },
+} satisfies Partial<CustomComponents>
 
 function Calendar({
   className,
@@ -22,6 +69,7 @@ function Calendar({
   locale,
   formatters,
   components,
+  dir,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
@@ -31,6 +79,11 @@ function Calendar({
   // reaches their popups without each caller passing `locale`.
   const { calendarLocale } = useFormatSettings()
   locale ??= calendarLocale
+  // DayPicker maps ArrowLeft and ArrowRight to days by `dir`. Inside a
+  // right-to-left DirectionProvider, ArrowLeft moves to the next day. Outside
+  // a provider `dir` stays unset and the grid inherits the page's direction.
+  const providedDir = React.useContext(ProvidedDirection)
+  dir ??= providedDir
 
   return (
     <DayPicker
@@ -42,6 +95,7 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
+      dir={dir}
       locale={locale}
       formatters={{
         // Through DayPicker's date library, so the month names follow `locale`
@@ -142,48 +196,7 @@ function Calendar({
         hidden: cn("invisible", defaultClassNames.hidden),
         ...classNames,
       }}
-      components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          )
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === "left") {
-            return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
-            )
-          }
-
-          if (orientation === "right") {
-            return (
-              <ChevronRightIcon className={cn("size-4", className)} {...props} />
-            )
-          }
-
-          return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
-          )
-        },
-        DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
-        ),
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          )
-        },
-        ...components,
-      }}
+      components={{ ...calendarComponents, ...components }}
       {...props}
     />
   )
@@ -205,6 +218,7 @@ function CalendarDayButton({
 
   return (
     <Button
+      ref={ref}
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}

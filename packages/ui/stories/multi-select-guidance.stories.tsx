@@ -9,12 +9,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../src/components/atoms/select.tsx';
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+} from '../src/components/atoms/combobox.tsx';
 import { MultiSelect } from '../src/components/molecules/multi-select.tsx';
 
 /**
  * Guidance, not props. When MultiSelect is the right multi-value control versus
  * a checkbox group, a single Select, or a searchable combobox, and how the
- * chosen values actually read in the trigger. For the component API and its
+ * chosen values read in the field. For the component API and its
  * props, see the MultiSelect stories.
  */
 const meta = {
@@ -102,7 +108,7 @@ const CONTROLS: Control[] = [
     control: 'MultiSelect',
     picks: 'Several',
     reach:
-      'A bounded, closed list too long to lay out inline but short enough to scroll without typing. Collapses to one trigger line.',
+      'Several values from a managed set of any length. Type to search; search large sets on the server. The picks are chips on one line, and the rest go behind a “+N” chip.',
   },
   {
     control: 'Select',
@@ -113,9 +119,9 @@ const CONTROLS: Control[] = [
   },
   {
     control: 'Combobox (searchable)',
-    picks: 'One or several',
+    picks: 'Exactly one',
     reach:
-      'The list is long enough that people need to type to find an option, or it is fetched async. MultiSelect has no filter input; this is its ceiling.',
+      'One value from a list long enough that people need to type to find it, or one that is fetched async.',
     sibling: 'atoms/Combobox',
   },
   {
@@ -133,14 +139,28 @@ const RULES: { rule: string; body: string }[] = [
     body: 'Every selectable value must exist in items. There is no "add new" affordance; for user-invented values, use ComboboxFreeText.',
   },
   {
-    rule: 'No search inside',
-    body: 'The dropdown is a plain scrolling list with no filter box. Past roughly a couple dozen options, or for a fetched list, graduate to a searchable Combobox.',
+    rule: 'Search large sets on the server',
+    body: 'MultiSelect filters items as the user types. For a large or fetched set, pass onSearchChange and give the results as items, with isLoading while they load, and pass the saved values as selectedItems.',
   },
   {
     rule: 'Give objects a stable value',
     body: 'When items are objects, pass itemToValue (e.g. itemToValue="id") so a selection survives the items array being recreated on the next render.',
   },
 ];
+
+/** The don't: a chips field built from Combobox parts, which wraps. */
+function WrappingChips({ id, values }: { id: string; values: string[] }) {
+  return (
+    <Combobox items={values} multiple defaultValue={values}>
+      <ComboboxChips className="w-[260px] flex-wrap">
+        {values.map((value) => (
+          <ComboboxChip key={value}>{value}</ComboboxChip>
+        ))}
+        <ComboboxChipsInput id={id} />
+      </ComboboxChips>
+    </Combobox>
+  );
+}
 
 // ── 1 · choosing the control ─────────────────────────────────────────────────
 
@@ -150,7 +170,7 @@ export const ChoosingTheControl: Story = {
     <div className="text-foreground max-w-4xl p-1">
       <Section
         title="Pick the control before the component"
-        intro="MultiSelect is one point on a spectrum of value-picking controls. Choose by three questions: how many values, is the set fixed and known, and how many options there are. MultiSelect owns the middle: several values, from a closed list, small enough to scroll without a search box."
+        intro="MultiSelect is one point on a spectrum of value-picking controls. Choose by two questions: how many values, and is the set fixed and known. MultiSelect owns several values from a managed set, short or long."
       >
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[640px] text-left text-sm">
@@ -223,7 +243,7 @@ export const ChoosingTheControl: Story = {
               placeholder="Assign channels"
             />
             <p className="text-muted-foreground mt-3 text-xs">
-              Several sales channels from a bounded, closed list. Collapses to one line.
+              Several sales channels from a closed list. The picks stay on one line.
             </p>
           </div>
 
@@ -259,50 +279,41 @@ export const ReadingTheSelection: Story = {
   render: () => (
     <div className="text-foreground max-w-4xl p-1">
       <Section
-        title="The trigger is one line, not a chip stack"
-        intro="MultiSelect summarises the selection as a single, non-growing line: the chosen labels joined with commas, truncated to fit the trigger width. It does not render chips, and it has no “+N” overflow badge. That default reads fine for two or three values, but past that it truncates mid-label into a meaningless fragment. When a selection can grow long, override renderValue with a count."
+        title="The field is one line of chips"
+        intro="MultiSelect shows each pick as a chip on one line. The picks that do not fit go behind a “+N” chip, and its tooltip names them. The field stays 34px high however much is picked, and a pick moves nothing on the page. Do not build a chips field from Combobox parts that wraps onto new lines."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Example
             verdict="do"
-            caption="renderValue collapses a long selection to a count, so the trigger stays legible however much is chosen."
+            caption="Four channels in a 260px field: the chips that fit and a “+N” chip. Hover it for the rest."
           >
             <Label htmlFor="guidance-channels-2">Sales channels</Label>
             <MultiSelect
               id="guidance-channels-2"
-              className="w-[220px]"
+              className="w-[260px]"
               items={channels}
               defaultValue={['Default', 'B2C Europe', 'Wholesale', 'Retail']}
-              renderValue={(selected) =>
-                selected.length === 1 ? String(selected[0]) : `${selected.length} channels`
-              }
               placeholder="Assign channels"
             />
           </Example>
           <Example
             verdict="dont"
-            caption="Leaning on the comma-joined default for a long selection: the line truncates to “Default, B2C Eur…” and the user cannot tell what is actually selected."
+            caption="A hand-built chips field: every pick that does not fit adds a line, so the form below jumps."
           >
             <Label htmlFor="guidance-channels-3">Sales channels</Label>
-            <MultiSelect
-              id="guidance-channels-3"
-              className="w-[220px]"
-              items={channels}
-              defaultValue={channels}
-              placeholder="Assign channels"
-            />
+            <WrappingChips id="guidance-channels-3" values={channels} />
           </Example>
         </div>
       </Section>
 
       <Section
-        title="Keep the trigger a stable width"
-        intro="The trigger defaults to full-width and does not grow with the selection. Give it a real width via className (a w-* class) so the summary truncates predictably instead of stretching the layout. Fix the width whenever the control sits in a toolbar or a form row."
+        title="Keep the field a stable width"
+        intro="The field defaults to full width and does not grow with the picks. Give it a real width via className (a w-* class) whenever it sits in a toolbar or a form row, so the number of chips that fit does not change with the container."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Example
             verdict="do"
-            caption="A pinned width. The summary truncates inside it; neighbouring fields never shift."
+            caption="A pinned width. The chips that do not fit go behind “+N”; neighbouring fields never shift."
           >
             <Label htmlFor="guidance-channels-4">Sales channels</Label>
             <MultiSelect
@@ -315,7 +326,7 @@ export const ReadingTheSelection: Story = {
           </Example>
           <Example
             verdict="dont"
-            caption="No pinned width: the trigger defaults to full-width, so it stretches or shrinks with its container and shifts whatever sits beside it."
+            caption="No pinned width in a row: the field stretches or shrinks with its container, and the chips behind “+N” change with it."
           >
             <Label htmlFor="guidance-channels-5">Sales channels</Label>
             <MultiSelect
@@ -339,12 +350,12 @@ export const ClosedSetVsOpen: Story = {
     <div className="text-foreground max-w-4xl p-1">
       <Section
         title="MultiSelect can only offer what you pass it"
-        intro="Every value comes from items, and there is no filter box and no way to type a value that is not already there. That makes it right for a closed, known, scrollable set, and wrong the moment the vocabulary is open or the list is too long to eyeball."
+        intro="Every value comes from items. The user can search them, but cannot add a value that is not there. That makes it right for a closed, known set, and wrong the moment the vocabulary is open."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Example
             verdict="do"
-            caption="A closed, known set: the sales channels a product can belong to. Bounded and scrollable, no typing needed to find one."
+            caption="A closed, known set: the sales channels a product can belong to."
           >
             <Label htmlFor="guidance-channels-6">Sales channels</Label>
             <MultiSelect
@@ -357,7 +368,7 @@ export const ClosedSetVsOpen: Story = {
           </Example>
           <Example
             verdict="dont"
-            caption="Product tags a merchant invents are an open vocabulary: there is no fixed items list to pass. Reach for ComboboxFreeText; for a long fetched list that needs a search box, a searchable Combobox."
+            caption="Product tags a merchant invents are an open vocabulary: there is no fixed items list to pass. Reach for ComboboxFreeText."
           >
             <Label htmlFor="guidance-tags">Tags</Label>
             <MultiSelect
@@ -372,7 +383,7 @@ export const ClosedSetVsOpen: Story = {
 
       <Section
         title="Three rules that keep it in its lane"
-        intro="Cross-reference the sibling controls in prose: ComboboxFreeText for open vocabularies, the searchable Combobox for long or async lists, and Select when only one answer is valid."
+        intro="Cross-reference the sibling controls in prose: ComboboxFreeText for open vocabularies, the searchable Combobox for one value from a long list, and Select when only one answer is valid."
       >
         <div className="flex flex-col gap-3">
           {RULES.map(({ rule, body }) => (
