@@ -125,12 +125,52 @@ function fitOnScreen(positioner: HTMLElement, list: HTMLElement) {
   list.dispatchEvent(new Event("scroll"))
 }
 
+// The field fill is translucent. In the portal it needs the same backing
+// colours it had on the page, including any card or dialog around it.
+function fieldPaint(trigger: HTMLElement) {
+  const layers = []
+  for (let element: HTMLElement | null = trigger; element; element = element.parentElement) {
+    const color = getComputedStyle(element).backgroundColor
+    if (!color.endsWith(", 0)") && !color.endsWith(" / 0)")) layers.push(`linear-gradient(${color}, ${color})`)
+  }
+  layers.push("linear-gradient(var(--background), var(--background))")
+  return layers.join(", ")
+}
+
 function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLElement | null) {
   if (!popup?.parentElement) return () => {}
   const positioner = popup.parentElement
   let origin: HTMLElement | null = null
-  let triggerCenter = 0
+  let field = registeredTrigger
   let placed = ""
+  const setFoldTarget = (trigger: HTMLElement, item: Element | null, box: DOMRect, popupBox: DOMRect, shiftX = 0) => {
+    const chevron = trigger.querySelector("[data-slot=select-chevron]")?.getBoundingClientRect()
+    const mark = item?.querySelector("[data-slot=select-mark]")?.getBoundingClientRect()
+    if (chevron && mark) {
+      positioner.style.setProperty("--select-mark-shift", `${chevron.left - mark.left - shiftX}px`)
+    }
+    const radius = getComputedStyle(trigger).borderTopLeftRadius
+    const inset = [
+      box.top - popupBox.top,
+      popupBox.right - box.right,
+      popupBox.bottom - box.bottom,
+      box.left - popupBox.left,
+    ]
+      .map((side) => `${Math.round(side * 100) / 100}px`)
+      .join(" ")
+    const clip = `inset(${inset} round ${radius})`
+    // Writing a style is a style change, which runs this again: skip a write
+    // that would only repeat the last one.
+    if (clip === placed) return
+    placed = clip
+    popup.style.setProperty("--select-trigger-box", clip)
+    popup.style.setProperty("--select-field-inset", inset)
+    positioner.style.setProperty("--select-cap", `${box.height / 2}px`)
+    positioner.style.setProperty("--select-top", `${box.top - popupBox.top}px`)
+    positioner.style.setProperty("--select-bottom", `${popupBox.bottom - box.bottom}px`)
+    positioner.style.setProperty("--select-left", `${box.left - popupBox.left}px`)
+    positioner.style.setProperty("--select-right", `${popupBox.right - box.right}px`)
+  }
   const place = () => {
     if (popup.dataset.side !== "none") {
       origin?.removeAttribute("data-select-origin")
@@ -141,14 +181,20 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
       delete popup.dataset.selectPlaced
       return
     }
-    // A closing list keeps the box it opened from: a new box would turn the
-    // closing transition towards it.
+    // A dismissal returns to the original field. Picking a different value can
+    // resize or move the field, so measure its new destination once on close.
     if (popup.hasAttribute("data-ending-style") || popup.hasAttribute("data-closed")) {
       const picked = popup.querySelector<HTMLElement>("[data-slot=select-item][data-selected]")
-      if (origin && picked && picked !== origin && !popup.hasAttribute("data-picking")) {
-        // The list may have scrolled since opening. Return the picked label to the field.
+      if (field && origin && picked && picked !== origin && !popup.hasAttribute("data-picking")) {
         const row = picked.getBoundingClientRect()
-        popup.style.setProperty("--select-pick-shift", `${triggerCenter - (row.top + row.height / 2)}px`)
+        const box = field.getBoundingClientRect()
+        const edge = getComputedStyle(popup).direction === "rtl" ? "right" : "left"
+        const value = field.querySelector("[data-slot=select-value]")
+        const text = picked.firstElementChild
+        const shiftX = value && text ? value.getBoundingClientRect()[edge] - text.getBoundingClientRect()[edge] : 0
+        setFoldTarget(field, picked, box, popup.getBoundingClientRect(), shiftX)
+        popup.style.setProperty("--select-pick-x", `${shiftX}px`)
+        popup.style.setProperty("--select-pick-y", `${box.top + box.height / 2 - (row.top + row.height / 2)}px`)
         popup.setAttribute("data-picking", "")
       }
       return
@@ -160,6 +206,7 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
       ? popup.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(list.id)}"]`)
       : null)
     if (!popup.style.height || !popup.offsetWidth || !trigger) return
+    field = trigger
     const value = trigger.querySelector<HTMLElement>("[data-slot=select-value]")
     const item =
       popup.querySelector<HTMLElement>("[data-slot=select-item][data-selected]") ??
@@ -180,38 +227,15 @@ function growFromTrigger(popup: HTMLElement | null, registeredTrigger: HTMLEleme
     const minWidth = `calc(var(--anchor-width) + ${2 * overhang}px)`
     if (popup.style.minWidth !== minWidth) popup.style.minWidth = minWidth
     popupBox = popup.getBoundingClientRect()
-    const radius = getComputedStyle(trigger).borderTopLeftRadius
-    triggerCenter = box.top + box.height / 2
-    const inset = [
-      box.top - popupBox.top,
-      popupBox.right - box.right,
-      popupBox.bottom - box.bottom,
-      box.left - popupBox.left,
-    ]
-      .map((side) => `${Math.round(side * 100) / 100}px`)
-      .join(" ")
-    const clip = `inset(${inset} round ${radius})`
-    // Writing a style is a style change, which runs this again: skip a write
-    // that would only repeat the last one.
-    if (clip === placed) return
     const firstPlacement = !placed
-    placed = clip
-    popup.style.setProperty("--select-trigger-box", clip)
-    positioner.style.setProperty("--select-cap", `${box.height / 2}px`)
-    positioner.style.setProperty("--select-top", `${box.top - popupBox.top}px`)
-    positioner.style.setProperty("--select-bottom", `${popupBox.bottom - box.bottom}px`)
-    positioner.style.setProperty("--select-left", `${box.left - popupBox.left}px`)
-    positioner.style.setProperty("--select-right", `${popupBox.right - box.right}px`)
-    const chevron = trigger.querySelector("[data-slot=select-chevron]")?.getBoundingClientRect()
-    const mark = item?.querySelector("[data-slot=select-mark]")?.getBoundingClientRect()
-    if (chevron && mark) {
-      positioner.style.setProperty("--select-mark-shift", `${chevron.left - mark.left}px`)
-    }
-    if (firstPlacement && list?.getAttribute("aria-multiselectable") !== "true") {
-      origin = item
-      origin?.setAttribute("data-select-origin", "")
-    }
+    setFoldTarget(trigger, item, box, popupBox)
     if (firstPlacement) {
+      popup.style.setProperty("--select-field-paint", fieldPaint(trigger))
+      popup.style.setProperty("--select-field-border", getComputedStyle(trigger).getPropertyValue("--tw-inset-ring-color"))
+      if (list?.getAttribute("aria-multiselectable") !== "true") {
+        origin = item
+        origin?.setAttribute("data-select-origin", "")
+      }
       // Placement can finish after Base UI clears data-starting-style. Commit
       // both collapsed styles together before letting their transitions run.
       popup.dataset.selectPlaced = "starting"
@@ -236,9 +260,12 @@ const growFromTriggerMotion = cn(
   "motion-safe:data-[side=none]:shadow-none data-[side=none]:transition-[opacity,clip-path] motion-safe:data-[side=none]:duration-fold-open motion-safe:data-[side=none]:ease-soft motion-safe:data-[side=none]:data-ending-style:duration-fold-close motion-safe:data-[side=none]:data-ending-style:ease-soft",
   "motion-safe:data-[side=none]:[clip-path:inset(0_round_var(--radius-2xl))] motion-safe:data-[side=none]:data-starting-style:[clip-path:var(--select-trigger-box)] motion-safe:data-[side=none]:data-ending-style:[clip-path:var(--select-trigger-box)]",
   "motion-safe:data-[side=none]:data-starting-style:opacity-100 motion-safe:data-[side=none]:data-ending-style:opacity-100 motion-safe:data-[side=none]:data-starting-style:scale-100 motion-safe:data-[side=none]:data-ending-style:scale-100 motion-safe:data-[side=none]:data-starting-style:translate-y-0 motion-safe:data-[side=none]:data-ending-style:translate-y-0",
-  "motion-safe:data-[side=none]:before:pointer-events-none motion-safe:data-[side=none]:before:absolute motion-safe:data-[side=none]:before:inset-0 motion-safe:data-[side=none]:before:-z-10 motion-safe:data-[side=none]:before:bg-field motion-safe:data-[side=none]:before:opacity-(--select-fold) motion-safe:data-[side=none]:before:transition-opacity motion-safe:data-[side=none]:before:duration-(--select-time) motion-safe:data-[side=none]:before:ease-soft",
+  "motion-safe:data-[side=none]:before:pointer-events-none motion-safe:data-[side=none]:before:absolute motion-safe:data-[side=none]:before:inset-0 motion-safe:data-[side=none]:before:-z-10 motion-safe:data-[side=none]:before:[background-image:var(--select-field-paint)] motion-safe:data-[side=none]:before:opacity-(--select-fold) motion-safe:data-[side=none]:before:transition-opacity motion-safe:data-[side=none]:before:duration-(--select-time) motion-safe:data-[side=none]:before:ease-soft",
+  // The actual field has an inset hairline. Reveal it at the trigger bounds
+  // so removing the closing popup does not introduce a new outline.
+  "motion-safe:data-[side=none]:after:pointer-events-none motion-safe:data-[side=none]:after:absolute motion-safe:data-[side=none]:after:inset-(--select-field-inset) motion-safe:data-[side=none]:after:z-20 motion-safe:data-[side=none]:after:rounded-xl motion-safe:data-[side=none]:after:inset-ring motion-safe:data-[side=none]:after:inset-ring-(--select-field-border) motion-safe:data-[side=none]:after:opacity-(--select-fold) motion-safe:data-[side=none]:after:transition-opacity motion-safe:data-[side=none]:after:duration-(--select-time) motion-safe:data-[side=none]:after:ease-soft",
   "motion-safe:data-[side=none]:data-picking:[&_[data-select-origin]:not([data-selected])]:opacity-0",
-  "motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:z-10 motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]>*]:translate-y-(--select-pick-shift)"
+  "motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:z-10 motion-safe:data-[side=none]:data-picking:[&_[data-slot=select-item][data-selected]]:[translate:var(--select-pick-x)_var(--select-pick-y)]"
 )
 
 // The caps keep their blur and corner radius as they move. The middle slice
@@ -394,7 +421,7 @@ function SelectFoldMark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2"
       className={cn(
-        "hidden size-4 text-muted-foreground opacity-0 group-data-selected/menu-check:opacity-100 motion-safe:group-data-select-placed/select:block",
+        "hidden size-4 stroke-2 text-muted-foreground opacity-0 group-data-selected/menu-check:opacity-100 motion-safe:group-data-select-placed/select:block",
         "[--mark-open:calc(1_-_var(--select-fold))] [translate:calc(var(--select-fold)*var(--select-mark-shift,0px))_0]",
         "transition-transform duration-(--select-time) ease-soft **:transition-transform **:duration-(--select-time) **:ease-soft"
       )}>
@@ -417,7 +444,8 @@ function SelectItem({
       className={cn(
         menuItemDisabled,
         menuCheckItem,
-        "motion-safe:group-data-select-placed/select:transition-opacity motion-safe:group-data-select-placed/select:*:transition-transform motion-safe:group-data-select-placed/select:duration-fold-close motion-safe:group-data-select-placed/select:*:duration-fold-close motion-safe:group-data-select-placed/select:ease-soft motion-safe:group-data-select-placed/select:*:ease-soft",
+        "motion-safe:group-data-select-placed/select:transition-[translate,opacity] motion-safe:group-data-select-placed/select:duration-fold-close motion-safe:group-data-select-placed/select:ease-soft",
+        "group-data-select-placed/select:data-selected:[background-image:var(--select-field-paint)] group-data-select-placed/select:not-data-disabled:focus:[background-image:var(--select-field-paint)]",
         "not-data-disabled:focus:bg-muted not-data-disabled:focus:text-accent-foreground not-data-[variant=destructive]:not-data-disabled:focus:**:text-accent-foreground relative flex min-h-8.5 w-full cursor-default items-center gap-2 rounded-[calc(var(--radius-2xl)-5px)] py-1.5 pe-8 ps-2 text-sm text-foreground-secondary data-selected:text-foreground outline-hidden select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&>:first-child>svg:not([class*='opacity-'])]:opacity-55 [&>:first-child>svg:not([class*='opacity-'])]:transition-opacity [&>:first-child>svg:not([class*='opacity-'])]:duration-moderate not-data-disabled:focus:[&>:first-child>svg:not([class*='opacity-'])]:opacity-85 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}

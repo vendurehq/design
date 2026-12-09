@@ -406,6 +406,54 @@ export const SelectAlignedLook: Story = {
   },
 };
 
+export const SelectPickOverTrigger: Story = {
+  render: SelectAlignedLook.render,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', { name: 'Currency' });
+    // Pick above and below the current value. Inspect the last visible frame
+    // before Base UI hides the popup and returns the field to the page.
+    for (const name of ['Euro', 'US dollar']) {
+      await userEvent.click(trigger);
+      const popup = await findSlot('select-content');
+      await waitFor(() => expect(popup.dataset.selectPlaced).toBe(''));
+      await Promise.all(popup.getAnimations().map((animation) => animation.finished));
+      const picked = within(popup).getByRole('option', { name });
+      const selected = within(popup).getByRole('option', { selected: true });
+      const fill = getComputedStyle(selected).backgroundImage;
+      await expect(fill).toContain(getComputedStyle(trigger).backgroundColor);
+      await userEvent.hover(picked);
+      await expect(getComputedStyle(picked).backgroundImage).toBe(fill);
+
+      const lastFrame = new Promise<[DOMRect, DOMRect, DOMRect]>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!popup.hasAttribute('data-picking')) return;
+          observer.disconnect();
+          for (const animation of popup.getAnimations({ subtree: true })) {
+            const duration = Number(animation.effect?.getTiming().duration);
+            if (duration > 0) animation.currentTime = duration - 0.1;
+          }
+          resolve([
+            picked.getBoundingClientRect(),
+            picked.firstElementChild!.getBoundingClientRect(),
+            picked.querySelector('[data-slot=select-mark] > svg')!.getBoundingClientRect(),
+          ]);
+        });
+        observer.observe(popup, { attributes: true, attributeFilter: ['data-picking'] });
+      });
+      await userEvent.click(picked);
+      const [row, label, mark] = await lastFrame;
+      const field = trigger.getBoundingClientRect();
+      const chevron = trigger.querySelector('[data-slot=select-chevron]')!.getBoundingClientRect();
+      await expect(Math.abs(row.top + row.height / 2 - (field.top + field.height / 2)), "row centre at handoff").toBeLessThan(1);
+      await expect(Math.abs(label.top + label.height / 2 - (row.top + row.height / 2)), "label centre at handoff").toBeLessThan(1);
+      await expect(Math.abs(mark.top - chevron.top), "mark y at handoff").toBeLessThan(1);
+      await expect(Math.abs(mark.left - chevron.left), "mark x at handoff").toBeLessThan(1);
+      await waitFor(() => expect(popup.parentElement?.hidden || !popup.isConnected).toBe(true));
+      await expect(trigger).toHaveTextContent(name);
+    }
+  },
+};
+
 export const ComboboxLook: Story = {
   render: () => (
     <Combobox items={['Austria', 'France', 'Germany']}>
