@@ -751,7 +751,8 @@ Components: `SecretValue`.
 - **The consumer owns the fetch:** Pass loadValue. SecretValue owns the hidden, loading, revealed and error states. Do not fetch every secret up front to fill a value.
 - **A secret shown once is IssuedSecret:** A secret that was just issued and cannot be loaded again, such as a new API key, is copy-only: use IssuedSecret.
 - **Hide clears the value:** Hiding drops the loaded value from state. Copy while hidden loads the value and copies it without revealing it.
-- **The value never goes in a title or label:** The value is visible text only after a deliberate reveal. Never put it in a title, an accessible label or a tooltip.
+- **The value never goes in a title or label:** The value is visible text only after a deliberate reveal. Never put it in a title, an accessible label or a tooltip. A cut value stays reachable by scrolling and by Copy.
+- **A shown value moves nothing:** A shown value is one line. When it is longer than its place, the chip lies over the next cells of its table row, up to the first cell with a control, and its end fades. A value still too long scrolls sideways in the chip. Keep the row actions in their own cell.
 
 **Instead of:**
 

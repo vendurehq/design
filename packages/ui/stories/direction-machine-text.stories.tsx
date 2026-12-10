@@ -87,7 +87,7 @@ export const MachineTextRightToLeft: Story = {
     // The masked value, then the revealed one.
     const secret = inside('secret', '[data-slot=secret-value]');
     await expect(getComputedStyle(secret).direction).toBe('rtl');
-    await expect(getComputedStyle(inside('secret', '[data-slot=secret-value-value]')).direction).toBe('ltr');
+    await expect(getComputedStyle(inside('secret', '[data-slot=secret-value-mask]')).direction).toBe('ltr');
     await userEvent.click(within(secret).getAllByRole('button')[0] as HTMLElement);
     await waitFor(() => expect(within(secret).getByText(SECRET)).toBeVisible());
     await expectLeftToRight(within(secret).getByText(SECRET));

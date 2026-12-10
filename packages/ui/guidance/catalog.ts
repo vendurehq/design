@@ -1567,7 +1567,11 @@ export const uiGuidance = [
       },
       {
         title: 'The value never goes in a title or label',
-        body: 'The value is visible text only after a deliberate reveal. Never put it in a title, an accessible label or a tooltip.',
+        body: 'The value is visible text only after a deliberate reveal. Never put it in a title, an accessible label or a tooltip. A cut value stays reachable by scrolling and by Copy.',
+      },
+      {
+        title: 'A shown value moves nothing',
+        body: 'A shown value is one line. When it is longer than its place, the chip lies over the next cells of its table row, up to the first cell with a control, and its end fades. A value still too long scrolls sideways in the chip. Keep the row actions in their own cell.',
       },
     ],
     replaces: [

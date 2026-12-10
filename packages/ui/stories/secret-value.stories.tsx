@@ -1,16 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import type { ReactNode } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../src/components/atoms/table.tsx';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 import { SecretValue } from '../src/components/molecules/secret-value.tsx';
+import {
+  LightAndDark,
+  type Load,
+  VARIABLES,
+  VariablesTable,
+  copyName,
+  showName,
+} from './secret-value-fixtures.tsx';
 
 const DATABASE_URL = 'postgres://shop:p4ssw0rd@db.internal:5432/shop';
 
@@ -27,7 +26,9 @@ function failAfter(ms: number) {
 /**
  * For secrets the server returns only on request. A fixed mask at rest; the
  * eye button loads and reveals the value, copy loads it without revealing.
- * Click the eye to see the loading and revealed states.
+ * A shown value is one line and moves nothing: if it is longer than its place,
+ * the chip lies over the next cells and its end fades out, and a value that is
+ * still too long scrolls sideways in the chip. Click the eye to see it.
  */
 const meta = {
   title: 'Molecules/SecretValue',
@@ -54,12 +55,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** The load never settles, so the spinner stays after a click. */
+/** The load never settles, so the eye keeps blinking after a click. */
 export const Loading: Story = {
   args: { loadValue: loadAfter(600_000) },
 };
 
-/** The load fails: the message shows inline, and a click on the eye retries. */
+/** The load fails: the message shows in the place of the value, and a click on the eye retries. */
 export const LoadError: Story = {
   args: {
     loadValue: failAfter(400),
@@ -98,101 +99,111 @@ export const NotCopyable: Story = {
   args: { copyable: false },
 };
 
-const VARIABLES = [
-  { name: 'DATABASE_URL', value: DATABASE_URL },
-  {
-    name: 'SESSION_SECRET',
-    value: 'b7f3c9e1a5d2f8b4c6e0a9d3f7b1c5e9a2d6f0b4c8e3a7d1f5b9c2e6a0d4f8b3c7e1a5d9',
-  },
-  { name: 'REDIS_URL', value: 'redis://default:hunter2@cache.internal:6379' },
-];
-
 /**
- * In a table row. A revealed value wraps inside its cell instead of widening
- * the table, so a long value makes the row taller, not the page wider.
+ * In a table, wide and narrow. Click the eyes: a value that fits stays in its
+ * cell, a longer one covers the cells after it up to the actions, and the
+ * longest scroll sideways. No column moves.
  */
-export const InTableRow: Story = {
+export const InTable: Story = {
   render: () => (
-    <div className="max-w-2xl rounded-lg border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Value</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {VARIABLES.map((variable) => (
-            <TableRow key={variable.name}>
-              <TableCell className="font-mono text-xs">{variable.name}</TableCell>
-              <TableCell>
-                <SecretValue
-                  data-testid={variable.name}
-                  loadValue={loadAfter(300, variable.value)}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="flex flex-col gap-6">
+      <VariablesTable className="w-[1100px]" />
+      <VariablesTable layout="narrow" className="w-[420px]" />
     </div>
   ),
 };
 
-type Theme = 'light' | 'dark';
+const STATE_ROWS = VARIABLES.filter(({ key }) =>
+  ['API_URL', 'DATABASE_URL', 'JWT_PUBLIC_KEY', 'LOG_LEVEL', 'STOREFRONT_TOKEN', 'WORKER_CONCURRENCY'].includes(key),
+);
 
-/** Renders the children once in light and once in dark, side by side. */
-function LightAndDark({ children }: { children: (theme: Theme) => ReactNode }) {
+/** The table of a state, once in light and once in dark. */
+function StateTables({ loads = 'typical' }: { loads?: Load }) {
   return (
-    <div className="grid grid-cols-2 gap-6">
-      {(['light', 'dark'] as const).map((theme) => (
-        <div key={theme} className={theme === 'dark' ? 'dark' : undefined}>
-          <div className="bg-background text-foreground flex flex-col gap-4 rounded-lg border p-6">
-            <p className="text-sm font-medium">{theme === 'dark' ? 'Dark' : 'Light'}</p>
-            {children(theme)}
-          </div>
-        </div>
-      ))}
-    </div>
+    <LightAndDark>
+      {() => <VariablesTable variables={STATE_ROWS} loads={loads} className="w-[960px]" />}
+    </LightAndDark>
   );
 }
 
-/**
- * Every state in light and dark. Click the eye on the fast, slow and failing
- * rows to see revealed, loading and error.
- */
-export const StatesLightAndDark: Story = {
+/** Every finite animation under `element` is over. */
+const settled = (element: HTMLElement) =>
+  waitFor(() =>
+    expect(
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)),
+    ).toHaveLength(0),
+  );
+
+/** Presses the eye of each key, in both themes, and waits for `state`. */
+async function press(canvasElement: HTMLElement, keys: string[], state = 'revealed') {
+  for (const frame of canvasElement.querySelectorAll<HTMLElement>('[data-theme-frame]')) {
+    for (const key of keys) {
+      await userEvent.click(within(frame).getByRole('button', { name: showName(key) }));
+    }
+    for (const key of keys) {
+      await waitFor(() => expect(within(frame).getByTestId(key)).toHaveAttribute('data-state', state), {
+        timeout: 3000,
+      });
+    }
+  }
+  await settled(canvasElement);
+  // No tooltip left open by the last press.
+  (document.activeElement as HTMLElement | null)?.blur();
+  await userEvent.unhover(canvasElement);
+}
+
+const stateStory = (loads: Load, keys: string[], state?: string): Story => ({
+  tags: ['!autodocs'],
   globals: { theme: 'light' },
-  render: () => (
-    <LightAndDark>
-      {(theme) => (
-        <dl className="grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-3 text-sm">
-          <dt className="text-muted-foreground">At rest</dt>
-          <dd>
-            <SecretValue data-testid={`${theme}-rest`} loadValue={loadAfter(300)} />
-          </dd>
-          <dt className="text-muted-foreground">Fast load</dt>
-          <dd>
-            <SecretValue data-testid={`${theme}-fast`} loadValue={loadAfter(300)} />
-          </dd>
-          <dt className="text-muted-foreground">Slow load</dt>
-          <dd>
-            <SecretValue data-testid={`${theme}-slow`} loadValue={loadAfter(600_000)} />
-          </dd>
-          <dt className="text-muted-foreground">Failing load</dt>
-          <dd>
-            <SecretValue data-testid={`${theme}-failing`} loadValue={failAfter(300)} />
-          </dd>
-          <dt className="text-muted-foreground">Not copyable</dt>
-          <dd>
-            <SecretValue
-              data-testid={`${theme}-not-copyable`}
-              loadValue={loadAfter(300)}
-              copyable={false}
-            />
-          </dd>
-        </dl>
-      )}
-    </LightAndDark>
-  ),
+  render: () => <StateTables loads={loads} />,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    if (keys.length) await press(canvasElement, keys, state);
+  },
+});
+
+/** At rest: a fixed mask, the eye and copy. */
+export const StateHidden = stateStory('typical', []);
+
+/** Short values fit in their cell: the chip is as long as the value and ends hard. */
+export const StateRevealedFits = stateStory('fast', ['LOG_LEVEL', 'WORKER_CONCURRENCY', 'API_URL']);
+
+/**
+ * Longer values cover the Used by cell and fade before the next one. The
+ * longest scroll sideways under the soft end.
+ */
+export const StateRevealedOverflows = stateStory('fast', ['STOREFRONT_TOKEN', 'DATABASE_URL', 'JWT_PUBLIC_KEY']);
+
+/**
+ * The tooltip of a button names its action. Here: the copy button of a shown
+ * value. A cut value has no tooltip: it scrolls, and Copy gives all of it.
+ */
+export const StateButtonTooltip: Story = {
+  ...stateStory('fast', []),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    for (const frame of canvasElement.querySelectorAll<HTMLElement>('[data-theme-frame]')) {
+      await userEvent.click(within(frame).getByRole('button', { name: showName('DATABASE_URL') }));
+      await waitFor(() =>
+        expect(within(frame).getByTestId('DATABASE_URL')).toHaveAttribute('data-state', 'revealed'),
+      );
+    }
+    await settled(canvasElement);
+    (document.activeElement as HTMLElement | null)?.blur();
+    const light = canvasElement.querySelector<HTMLElement>('[data-theme-frame=light]')!;
+    await userEvent.hover(within(light).getByRole('button', { name: copyName('DATABASE_URL') }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot=tooltip-content]')).toHaveTextContent(
+        copyName('DATABASE_URL'),
+      ),
+    );
+  },
 };
+
+/** A slow load: after 150ms the eye blinks until the value arrives. This one never does. */
+export const StateLoading = stateStory('never', ['API_URL', 'DATABASE_URL'], 'loading');
+
+/** A failed load: the message opens in the place of the value. The eye tries again. */
+export const StateLoadFails = stateStory('fails', ['API_URL', 'DATABASE_URL'], 'error');

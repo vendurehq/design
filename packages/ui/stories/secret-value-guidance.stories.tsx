@@ -138,7 +138,7 @@ export const RevealRules: Story = {
     <div className="text-foreground max-w-4xl p-1">
       <Section
         title="Reveal is a click, never hover"
-        intro="Each load is a server read that may be audited. A hover would send a request on every pass of the pointer, so the value loads only on a click of the eye button. Copy while hidden loads the value and copies it without showing it. The value is visible text only after a reveal: never put it in a title, an accessible label or a tooltip."
+        intro="Each load is a server read that may be audited. A hover would send a request on every pass of the pointer, so the value loads only on a click of the eye button. Copy while hidden loads the value and copies it without showing it. The value is visible text only after a reveal: never put it in a title, an accessible label or a tooltip. A cut value stays reachable by scrolling and by Copy."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Example
