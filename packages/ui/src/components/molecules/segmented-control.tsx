@@ -7,6 +7,7 @@ import { cva } from 'class-variance-authority';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
+import { outlineEdge } from '../../lib/outline-edge.ts';
 import { cn } from '../../lib/utils.ts';
 
 // A segmented control: a short row of options on a track, one always picked.
@@ -51,7 +52,7 @@ const trackVariants = cva(
 
 // The raised surface, shared by the thumb and by the picked segment before
 // the thumb is placed (server markup, the first paint).
-const raisedSurface = 'border border-border bg-card shadow-control';
+const raisedSurface = cn('border bg-card shadow-control', outlineEdge);
 
 const itemVariants = cva(
   [
@@ -157,8 +158,8 @@ function SegmentedControl({
 // - A pointer pick glides on a spring with no bounce (0.25s), the same as the
 //   ChoiceCard selection. A new pick mid-flight retargets from where the thumb
 //   is, with its speed.
-// - Arrow keys repeat, so the thumb jumps there and fades in `fast`.
-// - Reduced motion: no glide, the same `fast` fade.
+// - Arrow keys repeat, so the thumb jumps there with no animation.
+// - Reduced motion: no glide; the thumb fades in at the new segment in `fast`.
 // - The first render, a resize and a font swap do not animate.
 const GLIDE = { type: 'spring', visualDuration: 0.25, bounce: 0 } as const;
 const FADE = { duration: 0.1, ease: [0.25, 0.1, 0.25, 1] } as const;
@@ -215,7 +216,7 @@ function useThumb(
       setPlaced(true);
       return;
     }
-    place(reduce || lastInput.current === 'keyboard' ? 'fade' : 'glide');
+    place(lastInput.current === 'keyboard' ? 'jump' : reduce ? 'fade' : 'glide');
   }, [selected]);
 
   // A size change (the container, a label, a web font that loads late) puts

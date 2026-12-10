@@ -138,8 +138,8 @@ export const Controlled: Story = {
 };
 
 /**
- * The raised segment glides to a pointer pick and fades in at an arrow-key
- * pick. Segments of different widths keep its edge and corners crisp.
+ * The raised segment glides to a pointer pick and moves at once on an
+ * arrow-key pick. Segments of different widths keep its edge and corners crisp.
  */
 export const MovingSelection: Story = {
   name: 'Moving selection',
