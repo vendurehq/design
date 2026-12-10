@@ -48,7 +48,8 @@ Before you build one of these by hand, use the component. Then read its section 
 | A row of buttons with an underline under the selected one | `Tabs`, `TabsNav` | Tabs and TabsNav |
 | Links styled as tabs that keep the selected state in local state | `TabsLink` | Tabs and TabsNav |
 | Numbered circles joined by lines for the steps of a flow | `StepIndicator` | StepIndicator |
-| Buttons side by side, where the selected one gets a filled variant | `ToggleGroup` | ToggleGroup |
+| Buttons side by side, where the selected one gets a filled variant | `SegmentedControl` | SegmentedControl |
+| A single-select ToggleGroup with an `onValueChange` guard that stops the picked item from being cleared | `SegmentedControl` | SegmentedControl |
 | A button that keeps a pressed state in `useState` and swaps its style | `Toggle` | ToggleGroup |
 
 ## ActionNeeded
@@ -947,23 +948,37 @@ Components: `Timeline`, `TimelineLink`, `TimelineMarker`, `TimelineMeta`, `Timel
 - **Group by day with a heading before each group:** Put a TimelineGroupHeading before each day, then that day's own Timeline. Only entries added while the page is open take enter="new".
 
 Related decisions: `list-row`, `status-badge`, `date-time`.
+## SegmentedControl
+
+Use a SegmentedControl for two to five short options where one is always picked, such as a time range or a list or grid view.
+
+Components: `SegmentedControl`.
+
+- **Two to five short options, one always picked:** Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label, or an icon and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.
+- **Name the control:** Give the SegmentedControl an `aria-label`, or point `aria-labelledby` at a visible Label.
+- **Panels are Tabs, pages are TabsNav:** When each option shows its own panel of content, use Tabs. When each option is a page with its own URL, use TabsNav. More than five options, or labels that do not fit on one row, belong in a Select or a RadioGroup.
+
+**Instead of:**
+
+- Buttons side by side, where the selected one gets a filled variant: use `SegmentedControl`.
+- A single-select ToggleGroup with an `onValueChange` guard that stops the picked item from being cleared: use `SegmentedControl`.
+
+Related decisions: `toggle-group`, `tabs`, `choice-card`, `form`.
 ## ToggleGroup
 
-Use a ToggleGroup for a segmented control: a small set of options that changes the view in place.
+Use a ToggleGroup for toggles that combine, such as filters by status. A pick of one option is a SegmentedControl.
 
 Components: `ToggleGroup`, `Toggle`.
 
-- **A segmented control is a ToggleGroup:** Use a ToggleGroup for a choice of two to five options that changes the view at once, such as a time range or list or grid view. One ToggleGroupItem per option, each with a text label or an `aria-label`. Do not build it from Buttons that swap variants.
-- **One or many:** A ToggleGroup picks one value by default. Pass `multiple` when the options combine, such as filters by status.
+- **Pick one is a SegmentedControl, combine is a ToggleGroup:** A ToggleGroup is for options that are on or off on their own: pass `multiple`, such as filters by status. When exactly one option is picked, such as a time range or a list or grid view, use a SegmentedControl: a radio group that keeps its pick. One ToggleGroupItem per option, each with a text label or an `aria-label`.
 - **One option on its own is a Toggle:** A single on/off button in a toolbar, such as "Wrap lines", is a Toggle. A setting saved with a form is a Switch or a Checkbox.
 - **Not for navigation:** When each option is a page with its own URL, use TabsNav.
 
 **Instead of:**
 
-- Buttons side by side, where the selected one gets a filled variant: use `ToggleGroup`.
 - A button that keeps a pressed state in `useState` and swaps its style: use `Toggle`.
 
-Related decisions: `tabs`, `button`, `form`.
+Related decisions: `segmented-control`, `tabs`, `button`, `form`.
 ## Tooltip
 
 A tooltip names a control or adds a short hint. Anything longer goes on the page or in a Popover.

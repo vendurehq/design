@@ -2049,20 +2049,50 @@ export const uiGuidance = [
     related: ['list-row', 'status-badge', 'date-time'],
   },
   {
+    id: 'segmented-control',
+    title: 'SegmentedControl',
+    summary:
+      'Use a SegmentedControl for two to five short options where one is always picked, such as a time range or a list or grid view.',
+    sourceStory: 'segmented-control-guidance.stories.tsx',
+    components: ['SegmentedControl'],
+    rules: [
+      {
+        title: 'Two to five short options, one always picked',
+        body: 'Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label, or an icon and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.',
+      },
+      {
+        title: 'Name the control',
+        body: 'Give the SegmentedControl an `aria-label`, or point `aria-labelledby` at a visible Label.',
+      },
+      {
+        title: 'Panels are Tabs, pages are TabsNav',
+        body: 'When each option shows its own panel of content, use Tabs. When each option is a page with its own URL, use TabsNav. More than five options, or labels that do not fit on one row, belong in a Select or a RadioGroup.',
+      },
+    ],
+    replaces: [
+      {
+        pattern: 'Buttons side by side, where the selected one gets a filled variant',
+        use: ['SegmentedControl'],
+      },
+      {
+        pattern:
+          'A single-select ToggleGroup with an `onValueChange` guard that stops the picked item from being cleared',
+        use: ['SegmentedControl'],
+      },
+    ],
+    related: ['toggle-group', 'tabs', 'choice-card', 'form'],
+  },
+  {
     id: 'toggle-group',
     title: 'ToggleGroup',
     summary:
-      'Use a ToggleGroup for a segmented control: a small set of options that changes the view in place.',
+      'Use a ToggleGroup for toggles that combine, such as filters by status. A pick of one option is a SegmentedControl.',
     sourceStory: 'toggle-group-guidance.stories.tsx',
     components: ['ToggleGroup', 'Toggle'],
     rules: [
       {
-        title: 'A segmented control is a ToggleGroup',
-        body: 'Use a ToggleGroup for a choice of two to five options that changes the view at once, such as a time range or list or grid view. One ToggleGroupItem per option, each with a text label or an `aria-label`. Do not build it from Buttons that swap variants.',
-      },
-      {
-        title: 'One or many',
-        body: 'A ToggleGroup picks one value by default. Pass `multiple` when the options combine, such as filters by status.',
+        title: 'Pick one is a SegmentedControl, combine is a ToggleGroup',
+        body: 'A ToggleGroup is for options that are on or off on their own: pass `multiple`, such as filters by status. When exactly one option is picked, such as a time range or a list or grid view, use a SegmentedControl: a radio group that keeps its pick. One ToggleGroupItem per option, each with a text label or an `aria-label`.',
       },
       {
         title: 'One option on its own is a Toggle',
@@ -2075,15 +2105,11 @@ export const uiGuidance = [
     ],
     replaces: [
       {
-        pattern: 'Buttons side by side, where the selected one gets a filled variant',
-        use: ['ToggleGroup'],
-      },
-      {
         pattern: 'A button that keeps a pressed state in `useState` and swaps its style',
         use: ['Toggle'],
       },
     ],
-    related: ['tabs', 'button', 'form'],
+    related: ['segmented-control', 'tabs', 'button', 'form'],
   },
   {
     id: 'tooltip',
