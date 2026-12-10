@@ -96,4 +96,21 @@ describe('SegmentedControl', () => {
       'motion-safe:group-active/segmented-control-item:not-group-focus-visible/segmented-control-item:scale-[0.97]',
     );
   });
+
+  test('an icon alone makes a square segment; an icon with a label does not', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl aria-label="View" value="grid">
+        <SegmentedControlItem value="grid" aria-label="Grid">
+          <svg />
+        </SegmentedControlItem>
+        <SegmentedControlItem value="list">
+          <svg />
+          List
+        </SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    const grid = html.slice(html.lastIndexOf('<button', html.indexOf('aria-label="Grid"')));
+    expect(grid.slice(0, grid.indexOf('>'))).toContain('data-icon-only=""');
+    expect(itemTag(html, 'List')).not.toContain('data-icon-only=""');
+  });
 });

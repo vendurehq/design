@@ -240,17 +240,20 @@ type SegmentedControlItemProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' 
  */
 function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps) {
   const { size } = React.useContext(SegmentedControlContext);
+  // An icon alone (one element, no text) makes a square segment.
+  const parts = React.Children.toArray(children);
+  const iconOnly = parts.length === 1 && React.isValidElement(parts[0]);
   return (
     <RadioPrimitive.Root
       data-slot="segmented-control-item"
       data-size={size}
+      data-icon-only={iconOnly ? '' : undefined}
       nativeButton
       render={<button type="button" />}
       className={(state) =>
         cn(
           itemVariants({ size }),
-          // An icon alone makes a square segment.
-          'has-[>span>svg:only-child]:aspect-square has-[>span>svg:only-child]:px-0',
+          'data-icon-only:aspect-square data-icon-only:px-0',
           typeof className === 'function' ? className(state) : className,
         )
       }
