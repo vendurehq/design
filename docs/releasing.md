@@ -103,7 +103,7 @@ Commit the updated report with the change. The report diff is the API change, so
 
 ## Agent Skills
 
-The skills install from `main` rather than npm and do not have a separate release line. When a package change affects consumer decisions, imports, composition, or token ownership:
+The skills have no separate release line. `npx skills add` installs them from `main`, and `@vendure-io/ui` ships the copy that matches its version in `skills/` (see [agent-skills.md](./agent-skills.md#ship-with-the-package)). When a package change affects consumer decisions, imports, composition, or token ownership:
 
 1. Update the corresponding structured guidance in the same pull request.
 2. Run `bun run skills:generate` and commit the generated references.

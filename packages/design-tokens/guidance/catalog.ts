@@ -105,7 +105,7 @@ export const tokenGuidance = [
       },
       {
         title: 'Fields have their own fill',
-        body: 'A text field (input, textarea, select, combobox, date picker) rests on field, not on muted. In light mode field is lighter than muted, so an enabled field on a white card does not read as disabled; in dark mode the two are the same. A disabled field is the same fill at half opacity. Use bg-field only for a shape the user types or picks a value in.',
+        body: 'A text field (input, textarea, select, combobox, date picker) rests on field, not on muted. In light mode field is lighter than muted, so an enabled field on a white card does not read as disabled; in dark mode the two are the same. A disabled field is the same fill at half opacity. A read-only field (the readonly attribute on an input or textarea) rests on field-readonly, a visible step above field in both themes; the components set it, so do not write bg-field-readonly by hand. Use bg-field only for a shape the user types or picks a value in.',
       },
     ],
   },

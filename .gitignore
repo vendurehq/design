@@ -53,3 +53,6 @@ apps/storybook/playwright-report
 # Claude
 .claude 
 !.claude/skills
+
+# agent skills copied into the @vendure-io/ui package at pack time
+packages/ui/skills/

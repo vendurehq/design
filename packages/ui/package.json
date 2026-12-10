@@ -37,6 +37,7 @@
   },
   "files": [
     "src",
+    "skills",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "!src/test",
@@ -48,7 +49,8 @@
     "lint": "biome check src/ guidance/",
     "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.consumer-lib.json && tsc --noEmit -p tsconfig.stories.json",
     "test": "bun test",
-    "pack:check": "bun pm pack --dry-run"
+    "prepack": "bun ../../scripts/copy-ui-skills.ts",
+    "pack:check": "bun ../../scripts/check-ui-pack.ts"
   },
   "peerDependencies": {
     "@vendure-io/design-tokens": "workspace:^",
