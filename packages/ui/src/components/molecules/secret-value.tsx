@@ -60,13 +60,6 @@ interface SecretValueProps extends Omit<React.ComponentProps<'span'>, 'children'
 
 const MASK = '••••••••';
 
-/**
- * The longest shown value that also opens in a tooltip when it is cut. The
- * tooltip is at most 320px wide, about 44 monospace characters a line, so
- * this is three lines. A longer value only scrolls.
- */
-const TOOLTIP_MAX_LENGTH = 132;
-
 // The buttons have the IdChip button look (`chipIconButtonClass`). Each one
 // is its own control (the chip has two), so its icon brightens on its own
 // hover. Its ::after is a 24px target centred on the 13px icon (WCAG 2.5.8).
@@ -349,9 +342,6 @@ function SecretValue({
   }, [value, order]);
 
   const openAttr = open ? '' : undefined;
-  // The tooltip stays mounted while it is off, so the text keeps its element
-  // and blurs in when the chip opens.
-  const tooltipFits = value !== null && value.length <= TOOLTIP_MAX_LENGTH;
 
   const valueText =
     value === null ? null : (
@@ -500,14 +490,8 @@ function SecretValue({
                 'linear-gradient(to var(--secret-value-end, right), black calc(var(--edge) - var(--soft)), transparent var(--edge))',
             }}
           >
-            {tooltipFits ? (
-              <Tooltip disableHoverablePopup disabled={!(shown && scrolls)}>
-                <TooltipTrigger render={valueText ?? <code />} />
-                <TooltipContent className="font-mono break-all">{value}</TooltipContent>
-              </Tooltip>
-            ) : (
-              valueText
-            )}
+            {/* No tooltip with the value: a cut value scrolls, and Copy gives all of it. */}
+            {valueText}
           </span>
           {/* Outside the layer, so its mask does not fade the focus ring. */}
           <span

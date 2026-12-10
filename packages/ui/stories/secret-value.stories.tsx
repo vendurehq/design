@@ -7,6 +7,7 @@ import {
   type Load,
   VARIABLES,
   VariablesTable,
+  copyName,
   showName,
 } from './secret-value-fixtures.tsx';
 
@@ -176,21 +177,28 @@ export const StateRevealedFits = stateStory('fast', ['LOG_LEVEL', 'WORKER_CONCUR
 export const StateRevealedOverflows = stateStory('fast', ['STOREFRONT_TOKEN', 'DATABASE_URL', 'JWT_PUBLIC_KEY']);
 
 /**
- * A value that scrolls and is short enough for a tooltip shows all of itself
- * there on hover and focus. The longest only scroll.
+ * The tooltip of a button names its action. Here: the copy button of a shown
+ * value. A cut value has no tooltip: it scrolls, and Copy gives all of it.
  */
-export const StateValueTooltip: Story = {
+export const StateButtonTooltip: Story = {
   ...stateStory('fast', []),
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
-    const light = canvasElement.querySelector<HTMLElement>('[data-theme-frame=light]')!;
-    await userEvent.click(within(light).getByRole('button', { name: showName('DATABASE_URL') }));
-    await waitFor(() =>
-      expect(within(light).getByTestId('DATABASE_URL')).toHaveAttribute('data-state', 'revealed'),
-    );
+    for (const frame of canvasElement.querySelectorAll<HTMLElement>('[data-theme-frame]')) {
+      await userEvent.click(within(frame).getByRole('button', { name: showName('DATABASE_URL') }));
+      await waitFor(() =>
+        expect(within(frame).getByTestId('DATABASE_URL')).toHaveAttribute('data-state', 'revealed'),
+      );
+    }
     await settled(canvasElement);
-    within(light).getByRole('group', { name: 'Value of DATABASE_URL' }).focus();
-    await waitFor(() => expect(document.querySelector('[data-slot=tooltip-content]')).toBeVisible());
+    (document.activeElement as HTMLElement | null)?.blur();
+    const light = canvasElement.querySelector<HTMLElement>('[data-theme-frame=light]')!;
+    await userEvent.hover(within(light).getByRole('button', { name: copyName('DATABASE_URL') }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot=tooltip-content]')).toHaveTextContent(
+        copyName('DATABASE_URL'),
+      ),
+    );
   },
 };
 

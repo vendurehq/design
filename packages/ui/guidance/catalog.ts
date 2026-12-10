@@ -1567,7 +1567,7 @@ export const uiGuidance = [
       },
       {
         title: 'The value never goes in a title or label',
-        body: 'The value is visible text only after a deliberate reveal. Never put it in a title or an accessible label. Only a shown value that its chip cuts opens in full in a tooltip, and only when it is short enough for one.',
+        body: 'The value is visible text only after a deliberate reveal. Never put it in a title, an accessible label or a tooltip. A cut value stays reachable by scrolling and by Copy.',
       },
       {
         title: 'A shown value moves nothing',

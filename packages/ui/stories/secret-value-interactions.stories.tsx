@@ -11,6 +11,7 @@ import {
   VARIABLES,
   VariablesTable,
   copyName,
+  hideName,
   showName,
 } from './secret-value-fixtures.tsx';
 
@@ -630,7 +631,7 @@ async function checkLoading(canvas: ReturnType<typeof within>, card: HTMLElement
   opening.disconnect();
 }
 
-/** Tooltips: on each button, and the full value of a cut one that is short enough. */
+/** Tooltips are on the buttons only. A cut value has none: it scrolls, and Copy gives all of it. */
 async function checkTooltips(card: HTMLElement) {
   const tooltip = () => document.querySelector<HTMLElement>('[data-slot=tooltip-content]');
   const hover = async (element: HTMLElement, text: string | RegExp) => {
@@ -641,6 +642,9 @@ async function checkTooltips(card: HTMLElement) {
   };
   await hover(within(card).getByRole('button', { name: showName('API_URL') }), showName('API_URL'));
   await hover(within(card).getByRole('button', { name: copyName('API_URL') }), copyName('API_URL'));
+  await userEvent.click(within(card).getByRole('button', { name: showName('API_URL') }));
+  await waitFor(() => expect(within(card).getByTestId('API_URL')).toHaveAttribute('data-state', 'revealed'));
+  await hover(within(card).getByRole('button', { name: hideName('API_URL') }), hideName('API_URL'));
 
   for (const key of ['LOG_LEVEL', 'DATABASE_URL', 'JWT_PUBLIC_KEY']) {
     await userEvent.click(within(card).getByRole('button', { name: showName(key) }));
@@ -650,19 +654,16 @@ async function checkTooltips(card: HTMLElement) {
   // A value that fits takes no focus and has no tooltip: it shows all of itself.
   const fits = within(card).getByTestId('LOG_LEVEL').querySelector<HTMLElement>(TEXT)!;
   await expect(fits).not.toHaveAttribute('tabindex');
-  // A cut value takes focus, and shows in full in a tooltip.
-  const cut = within(card).getByRole('group', { name: 'Value of DATABASE_URL' });
-  cut.focus();
-  await waitFor(() => expect(tooltip()).toHaveTextContent(DATABASE_URL));
-  cut.blur();
-  await waitFor(() => expect(tooltip()).toBeNull());
-  // A very long one only scrolls.
-  const long = within(card).getByRole('group', { name: 'Value of JWT_PUBLIC_KEY' });
-  long.focus();
-  await userEvent.hover(long);
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  await expect(tooltip()).toBeNull();
-  long.blur();
+  // A cut value takes focus so it can scroll, but opens no tooltip, on focus or on hover.
+  for (const key of ['DATABASE_URL', 'JWT_PUBLIC_KEY']) {
+    const cut = within(card).getByRole('group', { name: `Value of ${key}` });
+    cut.focus();
+    await userEvent.hover(cut);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await expect(tooltip()).toBeNull();
+    await userEvent.unhover(cut);
+    cut.blur();
+  }
 }
 
 const checkTags = ['!dev', '!autodocs'];
@@ -701,7 +702,7 @@ export const InTableLoading: Story = {
   },
 };
 
-/** Tooltips on the buttons, and on a cut value. */
+/** Tooltips on the buttons, none on a cut value. */
 export const InTableTooltips: Story = {
   render: () => <TableHarness />,
   tags: checkTags,
