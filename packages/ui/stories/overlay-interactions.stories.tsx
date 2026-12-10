@@ -406,6 +406,65 @@ export const SelectAlignedLook: Story = {
   },
 };
 
+export const SelectPickOverTrigger: Story = {
+  render: SelectAlignedLook.render,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', { name: 'Currency' });
+    // Pick above and below the current value. Inspect the last visible frame
+    // before Base UI hides the popup and returns the field to the page.
+    for (const name of ['Euro', 'US dollar']) {
+      await userEvent.click(trigger);
+      const popup = await findSlot('select-content');
+      await waitFor(() => expect(popup.dataset.selectPlaced).toBe(''));
+      await Promise.all(popup.getAnimations().map((animation) => animation.finished));
+      const picked = within(popup).getByRole('option', { name });
+      const selected = within(popup).getByRole('option', { selected: true });
+      const surface = getComputedStyle(selected, '::before');
+      await expect(surface.content).not.toBe('none');
+      const fill = surface.backgroundColor;
+      await expect(fill).toBe(getComputedStyle(trigger).backgroundColor);
+      await userEvent.hover(picked);
+      await expect(getComputedStyle(picked, '::before').content).not.toBe('none');
+      await expect(getComputedStyle(picked, '::before').backgroundColor).toBe(fill);
+
+      const mark = popup.querySelector<SVGElement>('[data-slot=select-fold-mark]')!;
+      const chevron = trigger.querySelector('[data-slot=select-chevron]')!;
+      const markOffset = () => {
+        const icon = mark.getBoundingClientRect();
+        const fieldIcon = chevron.getBoundingClientRect();
+        return Math.max(Math.abs(icon.left - fieldIcon.left), Math.abs(icon.top - fieldIcon.top));
+      };
+      await expect(markOffset(), 'Open checkmark stays on the field icon').toBeLessThan(1);
+
+      const lastFrame = new Promise<[DOMRect, DOMRect, number]>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!popup.hasAttribute('data-picking')) return;
+          observer.disconnect();
+          const animations = popup.getAnimations({ subtree: true });
+          let maxOffset = 0;
+          for (const fraction of [0, 0.25, 0.5, 0.75, 0.999]) {
+            for (const animation of animations) {
+              const duration = Number(animation.effect?.getTiming().duration);
+              if (duration > 0) animation.currentTime = duration * fraction;
+            }
+            maxOffset = Math.max(maxOffset, markOffset());
+          }
+          resolve([picked.getBoundingClientRect(), picked.firstElementChild!.getBoundingClientRect(), maxOffset]);
+        });
+        observer.observe(popup, { attributes: true, attributeFilter: ['data-picking'] });
+      });
+      await userEvent.click(picked);
+      const [row, label, maxOffset] = await lastFrame;
+      const field = trigger.getBoundingClientRect();
+      await expect(Math.abs(row.top + row.height / 2 - (field.top + field.height / 2)), 'row centre at handoff').toBeLessThan(1);
+      await expect(Math.abs(label.top + label.height / 2 - (row.top + row.height / 2)), 'label centre at handoff').toBeLessThan(1);
+      await expect(maxOffset, 'The icon stays on the chevron throughout the pick').toBeLessThan(1);
+      await waitFor(() => expect(popup.parentElement?.hidden || !popup.isConnected).toBe(true));
+      await expect(trigger).toHaveTextContent(name);
+    }
+  },
+};
+
 export const ComboboxLook: Story = {
   render: () => (
     <Combobox items={['Austria', 'France', 'Germany']}>
