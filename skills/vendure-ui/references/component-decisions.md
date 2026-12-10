@@ -77,10 +77,10 @@ Use one Alert for a page or region notice, toned by its consequence for the view
 
 Components: `Alert`, `AlertAction`.
 
-- **Tone follows consequence:** `warning` means the user must act or a risk exists; `info` is a fact worth noticing with no valence; `destructive` is a failure. Tone follows consequence, as in the state dictionary.
-- **Tone is not volume:** Never use a tone to make a routine notice louder. A routine notice stays `default`.
+- **Tone follows consequence:** `warning` means the user must act or a risk exists; `info` is a fact worth noticing with no valence; `critical` is a failure; `success` confirms a result. `progress` and `neutral` complete the six tones of the state dictionary. Tone follows consequence, as in the state dictionary.
+- **Tone is not volume:** Never use a tone to make a routine notice louder. A routine notice has no tone: leave out `tone`.
 - **A page notice is one Alert:** Set the tone with the Alert `tone` prop. Do not wrap Alert to hand-color its icon or stack several Alerts for one notice.
-- **A toned Alert carries its tone icon:** Put the tone icon first in every `warning`, `info` and `destructive` Alert: TriangleAlert, Info or CircleAlert. The faint tint alone is not enough cue, and the warning tint is never the only cue.
+- **A toned Alert carries its tone icon:** A toned Alert shows its tone icon itself, the same one a StatusBadge of that tone shows, so do not put an icon in `children`. Pass `icon` to replace it and `icon={false}` to show none. The faint tint alone is not enough cue, and the warning tint is never the only cue. `variant` is deprecated: use `tone`, where `destructive` is `critical`.
 - **Actions go in AlertAction:** Put buttons in AlertAction with `size="sm"` or `size="xs"`, so they fit the first line of text. Do not place actions in a row under AlertDescription; a narrow Alert moves AlertAction under the text itself.
 - **Several findings are one ActionNeeded list, not a stack of Alerts:** When a page or card lists several problems that each wait on the user, such as the setup problems of a store, use ActionNeeded: a header that folds the list (the title, then one count badge per tone while folded) over plain rows with a divider between them, each with a tone icon, a short title, one sentence and one action button named for what it does ("Change password", not "Open"). Do not stack Alerts or put tinted boxes inside a card. Give each finding a stable `key` and pass a `memoryKey`, so a folded list stays folded and opens again only for a new finding.
 
@@ -560,6 +560,7 @@ Components: `Field`, `FieldSet`, `FieldReset`, `FieldError`, `Input`, `Textarea`
 - **Actions close the form hierarchy:** Place one primary submit action last, a neutral cancel beside it, and destructive actions outside the normal save path.
 - **Pending submission preserves context:** Disable duplicate submission, communicate progress on the submit action, retain entered values, and surface server errors near the responsible region.
 - **Form state is host-owned:** Dashboard extensions use the form APIs exported by @vendure/dashboard. Standalone consumers keep their existing form-state library.
+- **A value the user may not change is read-only, not disabled:** Set `readOnly` on an Input or Textarea, also inside an InputGroup, to show a value the user can select and copy but not edit. It takes the read-only fill, a visible step above the field fill, and keeps the cursor and the tab stop. `disabled` is for a control that is unavailable and takes the half-strength fill. Do not draw the read-only look with a muted class.
 - **Pick the control by the value:** Text is Input, long text is Textarea. An on/off setting that applies at once is a Switch; a yes/no answer that is saved with the form is a Checkbox. One of a few options is a RadioGroup, one of many is a Select or a Combobox. A number in a range the user drags is a Slider. A one-time code is InputOTP. Do not style a Checkbox as a toggle or build a slider from a range input.
 - **Group, label and select with the field parts:** Group related controls in a FieldSet with a FieldLegend. Label a control with FieldLabel inside a Field; Label alone is for a control outside a Field. NativeSelect is for a long or plain list where the browser picker is better, such as a country on a phone; otherwise use Select.
 

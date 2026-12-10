@@ -53,11 +53,11 @@ export const uiGuidance = [
     rules: [
       {
         title: 'Tone follows consequence',
-        body: '`warning` means the user must act or a risk exists; `info` is a fact worth noticing with no valence; `destructive` is a failure. Tone follows consequence, as in the state dictionary.',
+        body: '`warning` means the user must act or a risk exists; `info` is a fact worth noticing with no valence; `critical` is a failure; `success` confirms a result. `progress` and `neutral` complete the six tones of the state dictionary. Tone follows consequence, as in the state dictionary.',
       },
       {
         title: 'Tone is not volume',
-        body: 'Never use a tone to make a routine notice louder. A routine notice stays `default`.',
+        body: 'Never use a tone to make a routine notice louder. A routine notice has no tone: leave out `tone`.',
       },
       {
         title: 'A page notice is one Alert',
@@ -65,7 +65,7 @@ export const uiGuidance = [
       },
       {
         title: 'A toned Alert carries its tone icon',
-        body: 'Put the tone icon first in every `warning`, `info` and `destructive` Alert: TriangleAlert, Info or CircleAlert. The faint tint alone is not enough cue, and the warning tint is never the only cue.',
+        body: 'A toned Alert shows its tone icon itself, the same one a StatusBadge of that tone shows, so do not put an icon in `children`. Pass `icon` to replace it and `icon={false}` to show none. The faint tint alone is not enough cue, and the warning tint is never the only cue. `variant` is deprecated: use `tone`, where `destructive` is `critical`.',
       },
       {
         title: 'Actions go in AlertAction',
@@ -1133,6 +1133,10 @@ export const uiGuidance = [
       {
         title: 'Form state is host-owned',
         body: 'Dashboard extensions use the form APIs exported by @vendure/dashboard. Standalone consumers keep their existing form-state library.',
+      },
+      {
+        title: 'A value the user may not change is read-only, not disabled',
+        body: 'Set `readOnly` on an Input or Textarea, also inside an InputGroup, to show a value the user can select and copy but not edit. It takes the read-only fill, a visible step above the field fill, and keeps the cursor and the tab stop. `disabled` is for a control that is unavailable and takes the half-strength fill. Do not draw the read-only look with a muted class.',
       },
       {
         title: 'Pick the control by the value',
