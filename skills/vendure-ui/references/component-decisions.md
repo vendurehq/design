@@ -955,7 +955,7 @@ Use a SegmentedControl for two to five short options where one is always picked,
 
 Components: `SegmentedControl`.
 
-- **Two to five short options, one always picked:** Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label, or an icon and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.
+- **Two to five short options, one always picked:** Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label (a string or an element that renders text), an icon and a label, or an icon alone with `iconOnly` and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.
 - **Name the control:** Give the SegmentedControl an `aria-label`, or point `aria-labelledby` at a visible Label.
 - **Panels are Tabs, pages are TabsNav:** When each option shows its own panel of content, use Tabs. When each option is a page with its own URL, use TabsNav. More than five options, or labels that do not fit on one row, belong in a Select or a RadioGroup.
 

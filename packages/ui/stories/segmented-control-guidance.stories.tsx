@@ -84,10 +84,10 @@ export const PickOne: Story = {
               <SegmentedControlItem value="50">≤ 50</SegmentedControlItem>
             </SegmentedControl>
             <SegmentedControl aria-label="Layout" defaultValue="list">
-              <SegmentedControlItem value="list" aria-label="List">
+              <SegmentedControlItem value="list" iconOnly aria-label="List">
                 <List />
               </SegmentedControlItem>
-              <SegmentedControlItem value="grid" aria-label="Grid">
+              <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
                 <LayoutGrid />
               </SegmentedControlItem>
             </SegmentedControl>
