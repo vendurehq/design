@@ -9,6 +9,19 @@ The repository publishes two portable skills for agents building or reviewing de
 
 Both skills use the portable Agent Skills `SKILL.md` format and work with OpenAI Codex and Claude Code. OpenAI-specific interface metadata is isolated under `agents/openai.yaml`; the skill instructions and references remain agent-neutral.
 
+## Ship with the package
+
+`@vendure-io/ui` includes both skills in its `skills/` directory. After `bun add @vendure-io/ui`, they are at:
+
+```text
+node_modules/@vendure-io/ui/skills/vendure-ui/SKILL.md
+node_modules/@vendure-io/ui/skills/vendure-tokens/SKILL.md
+```
+
+That copy matches the installed version, so its component guidance and the components the agent inspects agree. Point the agent at it, or copy the two folders into the project's agent skills directory (`.agents/skills` for Codex, `.claude/skills` for Claude Code). The global install below follows `main` instead.
+
+The repository keeps one source, `skills/`. `bun pm pack` copies it into `packages/ui/skills` through the `prepack` script (the copy is git-ignored), and `bun run pack:check` fails when a skill file is missing from the tarball.
+
 ## Install globally
 
 Install both skills from the GitHub repository and select the agents interactively:
@@ -37,7 +50,7 @@ Install a single skill by removing the other `--skill` option.
 
 ## Update
 
-The installed skills track the guidance on this repository's `main` branch. Refresh them after design-system releases or material guidance changes:
+The globally installed skills track the guidance on this repository's `main` branch. The copy in `node_modules/@vendure-io/ui/skills` changes only with the package version. Refresh them after design-system releases or material guidance changes:
 
 ```sh
 npx skills update --global vendure-ui vendure-tokens

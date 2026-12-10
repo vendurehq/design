@@ -35,6 +35,10 @@ import { cn } from "@vendure-io/ui/lib/utils";
 See the repository's [component guide](../../docs/ui-components.md) for the full
 atom and molecule inventory.
 
+## Agent skills
+
+The package ships the `vendure-ui` and `vendure-tokens` agent skills for the installed version, in `node_modules/@vendure-io/ui/skills`. Point a coding agent at them, or copy both folders into your project's agent skills directory. They tell the agent which part to use instead of building its own.
+
 ## Customizing wrapper components
 
 The components under `components/atoms/*` are thin wrappers around [`@base-ui/react`](https://base-ui.com/) primitives. To override a single subcomponent (e.g. swap `DialogTitle` for one with a different font) while re-using the rest, import the underlying primitive namespace from `@vendure-io/ui/lib/base-ui` rather than from `@base-ui/react` directly:
