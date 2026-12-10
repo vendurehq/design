@@ -97,20 +97,68 @@ describe('SegmentedControl', () => {
     );
   });
 
-  test('an icon alone makes a square segment; an icon with a label does not', () => {
-    const html = renderToStaticMarkup(
-      <SegmentedControl aria-label="View" value="grid">
-        <SegmentedControlItem value="grid" aria-label="Grid">
-          <svg />
-        </SegmentedControlItem>
-        <SegmentedControlItem value="list">
-          <svg />
-          List
-        </SegmentedControlItem>
-      </SegmentedControl>,
-    );
-    const grid = html.slice(html.lastIndexOf('<button', html.indexOf('aria-label="Grid"')));
-    expect(grid.slice(0, grid.indexOf('>'))).toContain('data-icon-only=""');
-    expect(itemTag(html, 'List')).not.toContain('data-icon-only=""');
+  describe('icon-only segment', () => {
+    const tag = (html: string, marker: string) =>
+      html.slice(
+        html.lastIndexOf('<button', html.indexOf(marker)),
+        html.indexOf('>', html.indexOf(marker)),
+      );
+
+    test('a lone icon with `iconOnly` makes a square segment', () => {
+      const html = renderToStaticMarkup(
+        <SegmentedControl aria-label="View" value="grid">
+          <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
+            <svg />
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      expect(tag(html, 'aria-label="Grid"')).toContain('data-icon-only=""');
+    });
+
+    test('an element that renders text keeps the text layout', () => {
+      const Label = () => <span>AND</span>;
+      const html = renderToStaticMarkup(
+        <SegmentedControl aria-label="Combine" value="and">
+          <SegmentedControlItem value="and">
+            <Label />
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      expect(itemTag(html, 'AND')).not.toContain('data-icon-only=""');
+    });
+
+    test('an icon with a label keeps the text layout', () => {
+      const html = renderToStaticMarkup(
+        <SegmentedControl aria-label="View" value="list">
+          <SegmentedControlItem value="list">
+            <svg />
+            List
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      expect(itemTag(html, 'List')).not.toContain('data-icon-only=""');
+    });
+
+    test('a lone icon without `iconOnly` is not guessed to be an icon', () => {
+      const html = renderToStaticMarkup(
+        <SegmentedControl aria-label="View" value="grid">
+          <SegmentedControlItem value="grid">
+            <svg />
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      expect(html).not.toContain('data-icon-only=""');
+    });
+
+    test('does not leak `iconOnly` to the DOM', () => {
+      const html = renderToStaticMarkup(
+        <SegmentedControl aria-label="View" value="grid">
+          <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
+            <svg />
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      expect(html.toLowerCase()).not.toContain('icononly');
+    });
   });
 });

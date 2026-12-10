@@ -9,7 +9,7 @@ import { useFieldControlProps } from '@vendure-io/ui/components/atoms/field';
 import { cn } from '@vendure-io/ui/lib/utils';
 import { cva } from 'class-variance-authority';
 import { CheckIcon } from 'lucide-react';
-import { motion, useReducedMotionConfig } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
 import { interactiveCardVariants } from './interactive-card.tsx';
@@ -153,7 +153,9 @@ function SelectedEdge({ edgeId, input }: { edgeId: string; input: ChoiceCardInpu
     const card = ref.current?.parentElement;
     if (card) setRadius(Number.parseFloat(getComputedStyle(card).borderTopLeftRadius));
   }, []);
-  const reduce = useReducedMotionConfig();
+  // The OS setting itself: useReducedMotionConfig reads 'never' unless an app
+  // wraps it in MotionConfig.
+  const reduce = useReducedMotion() ?? false;
   // `input` is null on the first render of the group: nothing animates then.
   const jump = reduce || input === 'keyboard';
   return (

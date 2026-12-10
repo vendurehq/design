@@ -274,3 +274,15 @@ describe('ChoiceCard selected edge', () => {
     );
   });
 });
+
+// `useReducedMotionConfig` reads 'never' unless an app wraps the tree in
+// `MotionConfig`, so it ignores the system setting. The edge asks for the
+// system setting itself. A server render cannot see the media query, and a
+// module mock would leak into the other test files, so this reads the source.
+describe('ChoiceCard selected edge, reduced motion', () => {
+  test('reads the system setting, not the Motion config value', () => {
+    const code = readFileSync(join(import.meta.dir, 'choice-card.tsx'), 'utf8');
+    expect(code).toMatch(/\buseReducedMotion\(\)/);
+    expect(code).not.toMatch(/\buseReducedMotionConfig\(\)/);
+  });
+});

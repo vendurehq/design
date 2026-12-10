@@ -2800,8 +2800,14 @@ type SegmentedControlProps = RadioGroupPrimitive.Props & {
     size?: SegmentedControlSize;
 };
 declare function SegmentedControl({ className, size, value, defaultValue, onValueChange, onKeyDown, onPointerDown, children, ...props }: SegmentedControlProps): import("react/jsx-runtime").JSX.Element;
-type SegmentedControlItemProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
-declare function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps): import("react/jsx-runtime").JSX.Element;
+type SegmentedControlItemBaseProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
+type SegmentedControlItemProps = (SegmentedControlItemBaseProps & {
+    iconOnly?: false;
+}) | (SegmentedControlItemBaseProps & {
+    iconOnly: true;
+    'aria-label': string;
+});
+declare function SegmentedControlItem({ className, children, iconOnly, ...props }: SegmentedControlItemProps): import("react/jsx-runtime").JSX.Element;
 export { SegmentedControl, SegmentedControlItem };
 export type { SegmentedControlItemProps, SegmentedControlProps, SegmentedControlSize };
 ```

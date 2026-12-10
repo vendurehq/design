@@ -235,17 +235,27 @@ function useThumb(
   return { thumbRef, placed };
 }
 
-type SegmentedControlItemProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
+type SegmentedControlItemBaseProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
+
+// An icon-only segment has no text to name it, so it takes an `aria-label`.
+// The prop is explicit: a label can be one element (`<Trans>AND</Trans>`), so
+// the child's type says nothing about whether it is an icon.
+type SegmentedControlItemProps =
+  | (SegmentedControlItemBaseProps & { iconOnly?: false })
+  | (SegmentedControlItemBaseProps & { iconOnly: true; 'aria-label': string });
 
 /**
- * One option of a SegmentedControl: a text label, an icon and a label, or an
- * icon alone with an `aria-label`.
+ * One option of a SegmentedControl: a text label (a string or an element that
+ * renders text), an icon and a label, or an icon alone. An icon alone sets
+ * `iconOnly` and takes an `aria-label`; the segment is then a square.
  */
-function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps) {
+function SegmentedControlItem({
+  className,
+  children,
+  iconOnly,
+  ...props
+}: SegmentedControlItemProps) {
   const { size } = React.useContext(SegmentedControlContext);
-  // An icon alone (one element, no text) makes a square segment.
-  const parts = React.Children.toArray(children);
-  const iconOnly = parts.length === 1 && React.isValidElement(parts[0]);
   return (
     <RadioPrimitive.Root
       data-slot="segmented-control-item"

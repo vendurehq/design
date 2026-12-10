@@ -60,7 +60,7 @@ export const Sizes: Story = {
   ),
 };
 
-/** An icon before the label, or an icon alone with an `aria-label`. */
+/** An icon before the label, or an icon alone with `iconOnly` and an `aria-label`. */
 export const WithIcons: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-4">
@@ -80,19 +80,45 @@ export const WithIcons: Story = {
       </SegmentedControl>
       {(['sm', 'default', 'lg'] as const).map((size) => (
         <SegmentedControl key={size} aria-label={`View, ${size}`} size={size} defaultValue="grid">
-          <SegmentedControlItem value="grid" aria-label="Grid">
+          <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
             <LayoutGrid />
           </SegmentedControlItem>
-          <SegmentedControlItem value="list" aria-label="List">
+          <SegmentedControlItem value="list" iconOnly aria-label="List">
             <List />
           </SegmentedControlItem>
-          <SegmentedControlItem value="rows" aria-label="Rows">
+          <SegmentedControlItem value="rows" iconOnly aria-label="Rows">
             <Rows3 />
           </SegmentedControlItem>
         </SegmentedControl>
       ))}
     </div>
   ),
+};
+
+/**
+ * A label can be an element, such as a translated string. It gets the text
+ * padding, like a plain string; only an item with `iconOnly` is a square.
+ */
+export const ElementLabels: Story = {
+  render: () => {
+    const Trans = ({ children }: { children: string }) => <span>{children}</span>;
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <SegmentedControl aria-label="Combine filters, string labels" defaultValue="and">
+          <SegmentedControlItem value="and">AND</SegmentedControlItem>
+          <SegmentedControlItem value="or">OR</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Combine filters, element labels" defaultValue="and">
+          <SegmentedControlItem value="and">
+            <Trans>AND</Trans>
+          </SegmentedControlItem>
+          <SegmentedControlItem value="or">
+            <Trans>OR</Trans>
+          </SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+    );
+  },
 };
 
 /** The whole control, or one segment. */
@@ -148,7 +174,7 @@ export const MovingSelection: Story = {
       <SegmentedControlItem value="none">None</SegmentedControlItem>
       <SegmentedControlItem value="day">Day</SegmentedControlItem>
       <SegmentedControlItem value="customer">Customer group</SegmentedControlItem>
-      <SegmentedControlItem value="grid" aria-label="Grid">
+      <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
         <LayoutGrid />
       </SegmentedControlItem>
     </SegmentedControl>

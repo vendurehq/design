@@ -2062,7 +2062,7 @@ export const uiGuidance = [
     rules: [
       {
         title: 'Two to five short options, one always picked',
-        body: 'Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label, or an icon and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.',
+        body: 'Use a SegmentedControl for a choice that changes the view or a value at once: a time range, a list or grid view, a token lifetime. One SegmentedControlItem per option, with a text label (a string or an element that renders text), an icon and a label, or an icon alone with `iconOnly` and an `aria-label`. It is a radio group: `value` is the picked option itself, not an array, and pressing the picked segment again keeps it.',
       },
       {
         title: 'Name the control',
