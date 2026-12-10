@@ -131,6 +131,7 @@
 - `@vendure-io/ui/components/molecules/relative-time` → `./src/components/molecules/relative-time.tsx`
 - `@vendure-io/ui/components/molecules/search-trigger` → `./src/components/molecules/search-trigger.tsx`
 - `@vendure-io/ui/components/molecules/secret-value` → `./src/components/molecules/secret-value.tsx`
+- `@vendure-io/ui/components/molecules/segmented-control` → `./src/components/molecules/segmented-control.tsx`
 - `@vendure-io/ui/components/molecules/skip-link` → `./src/components/molecules/skip-link.tsx`
 - `@vendure-io/ui/components/molecules/stat-card` → `./src/components/molecules/stat-card.tsx`
 - `@vendure-io/ui/components/molecules/state-views/empty-state` → `./src/components/molecules/state-views/empty-state.tsx`
@@ -2787,6 +2788,22 @@ interface SecretValueProps extends Omit<React.ComponentProps<'span'>, 'children'
 declare function SecretValue({ loadValue, copyable, timeout, onCopied, onCopyError, hiddenLabel, showLabel, hideLabel, copyLabel, copiedLabel, loadErrorMessage, loadingLabel, valueLabel, className, style, ...props }: SecretValueProps): import("react/jsx-runtime").JSX.Element;
 export { SecretValue };
 export type { SecretValueProps };
+```
+
+## `@vendure-io/ui/components/molecules/segmented-control`
+
+```ts
+import { Radio as RadioPrimitive } from '@base-ui/react/radio';
+import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
+type SegmentedControlSize = 'sm' | 'default' | 'lg';
+type SegmentedControlProps = RadioGroupPrimitive.Props & {
+    size?: SegmentedControlSize;
+};
+declare function SegmentedControl({ className, size, value, defaultValue, onValueChange, onKeyDown, onPointerDown, children, ...props }: SegmentedControlProps): import("react/jsx-runtime").JSX.Element;
+type SegmentedControlItemProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
+declare function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps): import("react/jsx-runtime").JSX.Element;
+export { SegmentedControl, SegmentedControlItem };
+export type { SegmentedControlItemProps, SegmentedControlProps, SegmentedControlSize };
 ```
 
 ## `@vendure-io/ui/components/molecules/skip-link`

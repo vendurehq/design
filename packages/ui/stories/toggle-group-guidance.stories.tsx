@@ -1,13 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LayoutGrid, List, WrapText } from 'lucide-react';
+import { WrapText } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Toggle } from '../src/components/atoms/toggle.tsx';
 import { ToggleGroup, ToggleGroupItem } from '../src/components/atoms/toggle-group.tsx';
+import {
+  SegmentedControl as SegmentedControlPart,
+  SegmentedControlItem,
+} from '../src/components/molecules/segmented-control.tsx';
 
 /**
- * Guidance, not props. A segmented control is a ToggleGroup; one pressed button
- * is a Toggle. For the component API, see the ToggleGroup stories.
+ * Guidance, not props. Toggles that combine are a ToggleGroup; one pressed
+ * button is a Toggle. A pick of one option is a SegmentedControl. For the component API, see the ToggleGroup stories.
  */
 const meta = {
   title: 'Atoms/Forms/ToggleGroup/Guidance',
@@ -64,29 +68,26 @@ function Example({
 // ── stories ──────────────────────────────────────────────────────────────────
 
 export const SegmentedControl: Story = {
-  name: '1 · A segmented control is a ToggleGroup',
+  name: '1 · Pick one is a SegmentedControl, combine is a ToggleGroup',
   render: () => (
     <Section
-      title="Two to five options that change the view at once"
-      intro="Use a ToggleGroup for a time range, a list or grid switch, or a status filter. Each item has a text label or an aria-label. Pass multiple when the options combine."
+      title="Toggles that combine"
+      intro="A ToggleGroup is for options that are on or off on their own, such as filters by status: pass multiple. When exactly one option is picked, such as a time range or a list or grid view, use a SegmentedControl: a radio group that keeps its pick."
     >
       <div className="grid gap-4 lg:grid-cols-2">
-        <Example verdict="do" caption="ToggleGroup: one pressed item, arrow keys move between them.">
-          <div className="flex flex-wrap items-center gap-3">
-            <ToggleGroup variant="outline" spacing={0} defaultValue={['7d']} aria-label="Time range">
-              <ToggleGroupItem value="24h">24h</ToggleGroupItem>
-              <ToggleGroupItem value="7d">7 days</ToggleGroupItem>
-              <ToggleGroupItem value="30d">30 days</ToggleGroupItem>
-            </ToggleGroup>
-            <ToggleGroup defaultValue={['list']} aria-label="Layout">
-              <ToggleGroupItem value="list" aria-label="List">
-                <List />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="grid" aria-label="Grid">
-                <LayoutGrid />
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
+        <Example verdict="do" caption="ToggleGroup multiple: each status filter is on or off.">
+          <ToggleGroup variant="outline" spacing={0} multiple defaultValue={['open', 'failed']} aria-label="Status">
+            <ToggleGroupItem value="open">Open</ToggleGroupItem>
+            <ToggleGroupItem value="failed">Failed</ToggleGroupItem>
+            <ToggleGroupItem value="done">Done</ToggleGroupItem>
+          </ToggleGroup>
+        </Example>
+        <Example verdict="do" caption="SegmentedControl: one range is always picked.">
+          <SegmentedControlPart aria-label="Time range" defaultValue="7d">
+            <SegmentedControlItem value="24h">24h</SegmentedControlItem>
+            <SegmentedControlItem value="7d">7 days</SegmentedControlItem>
+            <SegmentedControlItem value="30d">30 days</SegmentedControlItem>
+          </SegmentedControlPart>
         </Example>
         <Example verdict="dont" caption="Buttons that swap variants: no pressed state for assistive tech, no group.">
           <div className="flex gap-1">

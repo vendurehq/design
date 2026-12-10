@@ -1,0 +1,116 @@
+import { describe, expect, test } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SegmentedControl, SegmentedControlItem } from './segmented-control.tsx';
+
+const control = (props: { value?: string; disabled?: boolean; size?: 'sm' | 'lg' } = {}) => (
+  <SegmentedControl
+    aria-label="Threshold"
+    value={props.value}
+    disabled={props.disabled}
+    size={props.size}
+  >
+    <SegmentedControlItem value="5">≤ 5</SegmentedControlItem>
+    <SegmentedControlItem value="10">≤ 10</SegmentedControlItem>
+    <SegmentedControlItem value="20" disabled>
+      ≤ 20
+    </SegmentedControlItem>
+  </SegmentedControl>
+);
+
+// The opening tag of the segment whose text is `text`.
+function itemTag(html: string, text: string) {
+  const index = html.indexOf(text);
+  const start = html.lastIndexOf('<button', index);
+  return html.slice(start, html.indexOf('>', start) + 1);
+}
+
+describe('SegmentedControl', () => {
+  test('is a radio group: one radio per segment, the picked one checked', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('aria-label="Threshold"');
+    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    expect(itemTag(html, '≤ 10')).toContain('aria-checked="true"');
+    expect(itemTag(html, '≤ 5')).toContain('aria-checked="false"');
+  });
+
+  test('segments are buttons, not toggle buttons', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(itemTag(html, '≤ 10').startsWith('<button')).toBe(true);
+    expect(html).not.toContain('aria-pressed');
+  });
+
+  test('draws one raised thumb per control, hidden from assistive tech', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(html.match(/data-slot="segmented-control-thumb"/g)).toHaveLength(1);
+    const thumb = html.slice(html.indexOf('data-slot="segmented-control-thumb"') - 40);
+    expect(thumb).toContain('aria-hidden="true"');
+  });
+
+  test('before the thumb is placed, the picked segment draws the raised surface', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(html).toContain('data-thumb="pending"');
+    const item = itemTag(html, '≤ 10');
+    for (const token of [
+      'data-checked:bg-card',
+      'data-checked:border-border',
+      'data-checked:shadow-control',
+    ]) {
+      expect(item).toContain(`group-data-[thumb=pending]/segmented-control:${token}`);
+    }
+  });
+
+  test('segments that are not picked keep full opacity and the muted text colour', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
+    expect(item).toContain('text-muted-foreground');
+    expect(item).not.toMatch(/(^|\s)opacity-\d/);
+  });
+
+  test('a disabled segment is disabled and dimmed; the control can be disabled whole', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    const item = itemTag(html, '≤ 20');
+    expect(item).toContain('data-disabled');
+    expect(item).toContain('data-disabled:opacity-50');
+    const all = renderToStaticMarkup(control({ value: '10', disabled: true }));
+    expect(all).toContain('aria-disabled="true"');
+    expect(itemTag(all, '≤ 5')).toContain('data-disabled');
+  });
+
+  test('sizes match the control heights: 28, 34 and 40px', () => {
+    const track = (html: string) => html.slice(0, html.indexOf('>') + 1);
+    expect(track(renderToStaticMarkup(control({ size: 'sm' })))).toContain('h-7');
+    expect(track(renderToStaticMarkup(control()))).toContain('h-8.5');
+    expect(track(renderToStaticMarkup(control({ size: 'lg' })))).toContain('h-10');
+  });
+
+  test('uses the design-system focus ring', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
+    expect(item).toContain('focus-visible:outline-2');
+    expect(item).toContain('focus-visible:outline-offset-2');
+    expect(item).toContain('focus-visible:outline-ring');
+  });
+
+  test('the press scale is pointer only and off under reduced motion', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(html).toContain(
+      'motion-safe:group-active/segmented-control-item:not-group-focus-visible/segmented-control-item:scale-[0.97]',
+    );
+  });
+
+  test('an icon alone makes a square segment; an icon with a label does not', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl aria-label="View" value="grid">
+        <SegmentedControlItem value="grid" aria-label="Grid">
+          <svg />
+        </SegmentedControlItem>
+        <SegmentedControlItem value="list">
+          <svg />
+          List
+        </SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    const grid = html.slice(html.lastIndexOf('<button', html.indexOf('aria-label="Grid"')));
+    expect(grid.slice(0, grid.indexOf('>'))).toContain('data-icon-only=""');
+    expect(itemTag(html, 'List')).not.toContain('data-icon-only=""');
+  });
+});

@@ -87,7 +87,7 @@ behavior you need instead of rebuilding it from atoms.
 ### Forms & Inputs
 `button`, `button-group`, `checkbox`, `combobox`, `field`, `input`, `input-group`, `input-otp`, `label`, `native-select`, `radio-group`, `select`, `slider`, `switch`, `textarea`, `toggle`, `toggle-group`
 
-> **Toggle surface.** An outline Toggle, and an outline ToggleGroup with no spacing, sit on the outline Button surface: the card fill and `shadow-control`. A segmented switch beside a ButtonGroup in a toolbar then reads as one control family. The pressed item is the accent tint on that surface.
+> **Toggle surface.** An outline Toggle, and an outline ToggleGroup with no spacing, sit on the outline Button surface: the card fill and `shadow-control`. A row of toggles beside a ButtonGroup in a toolbar then reads as one control family. The pressed item is the accent tint on that surface.
 
 > **Toggle.** A disabled toggle that must say why takes `aria-disabled` in place of `disabled`, with a Tooltip that gives the reason. It keeps its tab stop and the pointer, so the tooltip opens. It looks like a disabled toggle, pressed or not: half opacity, a not-allowed cursor, no hover change. Base UI's Toggle has no `focusableWhenDisabled`, so blocking the press is your job: `onPressedChange={(_, details) => details.cancel()}`. That also stops a ToggleGroup from changing its value. Use plain `disabled` when the page already shows why.
 
@@ -151,7 +151,7 @@ behavior you need instead of rebuilding it from atoms.
 > ```
 
 #### Forms & selection
-`choice-card`, `combobox-free-text`, `file-dropzone`, `multi-select`, `password-input`
+`choice-card`, `combobox-free-text`, `file-dropzone`, `multi-select`, `password-input`, `segmented-control`
 
 > **ChoiceCard.** A card the user picks from a set: a plan, a shipping method, an address, an asset. The card is the control: in a `ChoiceCardGroup` it is a radio (arrow keys move the choice), and in `<ChoiceCardGroup multiple>` a checkbox (Space toggles, `value` is an array). Base UI sets the role, `aria-checked` and the hidden form input. In a single-choice group the selected edge moves to the picked card (a 0.25s spring); arrow keys move it at once, and with reduced motion it fades. Slots: `ChoiceCardMedia` (an icon, or `variant="image"`), `ChoiceCardContent` with `ChoiceCardTitle` and `ChoiceCardDescription`, and `ChoiceCardMeta` at the end (a price). The title names the card; the description and the meta describe it. `variant="media"` is an image tile that the image fills, with the indicator in the corner; give it an `aria-label`. `ChoiceCardBadge` on the title line marks the option the customer already has ("Current"); it is separate from the selection. Slots hold text and images only, never a link or a button. Use a ChoiceCard when each option needs more than a label; a few short labels in a form are a `RadioGroup`, and a long list is a `Select`.
 >
@@ -173,6 +173,15 @@ behavior you need instead of rebuilding it from atoms.
 > **VisibilityIcon.** An eye for a show/hide toggle: `<VisibilityIcon visible={isVisible} />`. When `visible` turns false a line draws across the eye and cuts it; when it turns true the line draws back out. It does not animate on first render, and with reduced motion the change is instant. It sizes and colours like a lucide icon. It is decorative, so label the button or menu item that holds it. An `opacity-*` class on it (to dim a hidden state) fades on the line's timing. PasswordInput and SecretValue use it.
 
 > **FileDropzone texts.** Pass `labels` for the dropzone's own texts, or set `messages.fileDropzone` once in `FormatProvider`. A text with a value in it is a function in `labels` (`remove: (name) => ...`, `fileTooLarge: (size) => ...`, `tooManyFiles: (max) => ...`) and a `{name}`, `{size}` or `{max}` placeholder in `messages`. File sizes show the number in `FormatProvider`'s `locale` (`1,5 Mo` in `fr-FR`) and the unit from `byte`, `kilobyte` and `megabyte` (English `B`, `KB`, `MB`). `formatFileSize(bytes, { locale, units })` does the same outside the component.
+
+> **SegmentedControl.** Two to five short options on a track, one always picked: a time range, a list or grid view, a token lifetime. It is a radio group (Base UI RadioGroup): one tab stop, arrow keys move the pick, and pressing the picked segment again keeps it, so no `onValueChange` guard is needed. `value` is the picked option itself, not an array. The picked segment is raised on the inset track (the card fill, the outline edge and `shadow-control`); the others keep full opacity in the muted text colour. The raised segment glides to a pointer pick (a 0.25s spring, interruptible); an arrow-key pick moves it at once, and with reduced motion it fades in at the new segment. Sizes `sm`, `default` and `lg` match the Button heights. An icon-only segment takes an `aria-label`. Give the control an `aria-label` or `aria-labelledby`. Use `multiple` ToggleGroup for toggles that combine, Tabs for panels and TabsNav for pages.
+>
+> ```tsx
+> <SegmentedControl aria-label="Low stock threshold" value={threshold} onValueChange={setThreshold}>
+>   <SegmentedControlItem value="5">≤ 5</SegmentedControlItem>
+>   <SegmentedControlItem value="10">≤ 10</SegmentedControlItem>
+> </SegmentedControl>
+> ```
 
 #### Date & number entry/display
 `date-picker`, `date-time-picker`, `date-range-picker`, `date-time`, `relative-time`, `elapsed-time`, `money`, `format-provider`
