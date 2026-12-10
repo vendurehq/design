@@ -4,7 +4,7 @@
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
 import { cva } from 'class-variance-authority';
-import { useAnimate, useReducedMotionConfig } from 'motion/react';
+import { useAnimate, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils.ts';
@@ -171,7 +171,9 @@ function useThumb(
 ) {
   const [thumbRef, animate] = useAnimate<HTMLSpanElement>();
   const [placed, setPlaced] = React.useState(false);
-  const reduce = useReducedMotionConfig();
+  // The OS setting itself: useReducedMotionConfig reads 'never' unless an app
+  // wraps it in MotionConfig.
+  const reduce = useReducedMotion() ?? false;
   const shown = React.useRef(false);
 
   const place = React.useCallback(
