@@ -9,8 +9,8 @@ follows its entry.
 
 - Source: https://github.com/paragonhq/stealth-ui
 - Commit: `b7f23382e7dbbac3815dee70cb1b4759c040205c`
-- Adapted from: `components/ui/checklist.tsx`
-- Used in: `src/components/molecules/checklist/checklist.tsx`
+- Adapted from: `components/ui/checklist.tsx`, `components/ui/segmented-control.tsx`
+- Used in: `src/components/molecules/checklist/checklist.tsx`, `src/components/molecules/segmented-control.tsx`
 - Licence: MIT
 
 ```
