@@ -17,6 +17,9 @@ const control = (props: { value?: string; disabled?: boolean; size?: 'sm' | 'lg'
   </SegmentedControl>
 );
 
+// The group's inner radius: its radius minus the 1px edge.
+const INNER_RADIUS = 'rounded-[calc(var(--radius-xl)-1px)]';
+
 // The opening tag of the segment whose text is `text`.
 function itemTag(html: string, text: string) {
   const index = html.indexOf(text);
@@ -40,7 +43,7 @@ describe('SegmentedControl', () => {
     expect(html).not.toContain('aria-pressed');
   });
 
-  test('draws one fill per control, hidden from assistive tech and clipped to the corners', () => {
+  test('draws one rounded fill per control, hidden from assistive tech, inside the edge', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html.match(/data-slot="segmented-control-thumb"/g)).toHaveLength(1);
     const thumbAt = html.indexOf('data-slot="segmented-control-thumb"');
@@ -49,52 +52,75 @@ describe('SegmentedControl', () => {
       thumbAt,
     );
     expect(layer).toContain('aria-hidden="true"');
-    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', 'rounded-[inherit]']) {
+    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', INNER_RADIUS]) {
       expect(layer).toContain(token);
     }
     const thumb = html.slice(thumbAt, html.indexOf('>', thumbAt));
-    expect(thumb).toContain('bg-accent');
-    expect(thumb).toContain('inset-y-0');
+    for (const token of ['bg-accent', 'inset-y-0', INNER_RADIUS]) {
+      expect(thumb).toContain(token);
+    }
     expect(thumb).not.toContain('shadow');
     expect(thumb).not.toContain('border');
   });
 
-  test('the group is the outline ToggleGroup: card fill, shadow, xl corners, no padding, no track', () => {
+  test('the group draws the outline: edge, card fill, shadow, xl corners, no padding, no track', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     const group = html.slice(0, html.indexOf('>') + 1);
-    for (const token of ['bg-card', 'shadow-control', 'rounded-xl']) {
-      expect(group).toContain(token);
+    for (const token of ['border', 'border-border', 'bg-card', 'shadow-control', 'rounded-xl']) {
+      expect(group.split(/[\s"]/)).toContain(token);
     }
     expect(group).not.toMatch(/(^|\s)p-\S+/);
     expect(group).not.toContain('bg-inset');
     // Like the ToggleGroup, it overflows whole instead of shrinking under its segments.
     expect(group).not.toContain('max-w-full');
-    expect(group).not.toMatch(/(^|\s)border(\s|")/);
   });
 
-  test('segments carry the edge: dividers between them, the outer corners on the ends only', () => {
+  test('segments sit 1px apart with a divider line in the gap; the ends take the inner radius', () => {
     const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
     for (const token of [
-      'border',
-      'border-s-0',
-      'border-border',
-      'first-of-type:border-s',
+      'not-first-of-type:ms-px',
+      'before:absolute',
+      'before:-start-px',
+      'before:w-px',
+      'before:bg-border',
+      'first-of-type:before:hidden',
       'rounded-none',
-      'first-of-type:rounded-s-xl',
-      'last-of-type:rounded-e-xl',
+      `first-of-type:rounded-s-[calc(var(--radius-xl)-1px)]`,
+      `last-of-type:rounded-e-[calc(var(--radius-xl)-1px)]`,
       'z-10',
       'bg-transparent',
       'px-2',
     ]) {
       expect(item.split(/[\s"]/)).toContain(token);
     }
+    expect(item.split(/[\s"]/)).not.toContain('border');
   });
 
-  test('before the fill is placed, the picked segment draws it', () => {
+  test('the dividers on both sides of the picked segment fade out, driven by the pick', () => {
+    // The markup escapes `&` in the class names.
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5').replaceAll(
+      '&amp;',
+      '&',
+    );
+    for (const token of [
+      // the divider before the picked segment
+      'data-checked:before:opacity-0',
+      // the divider after it, past the hidden input Base UI adds
+      '[[data-checked]+&]:before:opacity-0',
+      '[[data-checked]+input+&]:before:opacity-0',
+      'before:[transition:opacity_var(--transition-duration-quick)_var(--ease-default)]',
+    ]) {
+      expect(item.split(/[\s"]/)).toContain(token);
+    }
+  });
+
+  test('before the fill is placed, the picked segment draws it, rounded', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html).toContain('data-thumb="pending"');
-    expect(itemTag(html, '≤ 10')).toContain(
-      'group-data-[thumb=pending]/segmented-control:data-checked:bg-accent',
+    const item = itemTag(html, '≤ 10');
+    expect(item).toContain('group-data-[thumb=pending]/segmented-control:data-checked:bg-accent');
+    expect(item).toContain(
+      `group-data-[thumb=pending]/segmented-control:data-checked:${INNER_RADIUS}`,
     );
   });
 

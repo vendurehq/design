@@ -18,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A short row of options in one outlined group, one always picked. It draws the joined outline ToggleGroup: segments flush with the edge, a divider between them, the accent fill on the picked segment. The fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. The moving selection follows the Stealth UI segmented control (MIT).',
+          'A short row of options in one outlined group, one always picked. It draws an outlined group like the outline ToggleGroup: segments flush with the edge, a divider between them. The picked segment has a rounded accent fill that sits in the corners of the group at the ends, and the dividers beside it are hidden. The fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. The moving selection follows the Stealth UI segmented control (MIT).',
       },
     },
   },
@@ -166,7 +166,8 @@ export const Controlled: Story = {
 
 /**
  * The fill glides to a pointer pick and moves at once on an arrow-key pick.
- * It passes under the dividers and keeps the group's corners at the ends.
+ * It keeps its rounded corners and passes under the dividers; the dividers
+ * beside the picked segment fade out.
  */
 export const MovingSelection: Story = {
   name: 'Moving selection',
@@ -217,51 +218,114 @@ export const MovingSelection: Story = {
 
 const SIZES = ['sm', 'default', 'lg'] as const;
 
+const TEXT = [
+  { value: '5', label: '≤ 5' },
+  { value: '10', label: '≤ 10' },
+  { value: '20', label: '≤ 20' },
+];
+const ICONS = [
+  { value: 'grid', label: 'Grid', icon: <LayoutGrid /> },
+  { value: 'list', label: 'List', icon: <List /> },
+  { value: 'rows', label: 'Rows', icon: <Rows3 /> },
+];
+const MIXED = [
+  { value: 'count', label: 'Order count' },
+  { value: 'total', label: 'Total' },
+  { value: 'average', label: 'Average order value' },
+];
+const POSITIONS = [
+  { name: 'first', text: '5', icon: 'grid', mixed: 'count' },
+  { name: 'middle', text: '10', icon: 'list', mixed: 'total' },
+  { name: 'last', text: '20', icon: 'rows', mixed: 'average' },
+] as const;
+
 /**
- * The outline ToggleGroup above, the SegmentedControl below it, with the same
- * options at each size: text, icons alone, and labels of mixed widths. The
- * two draw the same group: edge, corners, height, dividers and picked fill.
+ * Each size, with the pick first, in the middle and last: the outline
+ * ToggleGroup above, the SegmentedControl below it, with the same options:
+ * text, icons alone, and labels of mixed widths. The two draw the same group:
+ * edge, corners, height and segment widths. The one difference is on
+ * purpose: the SegmentedControl's picked fill is rounded on all four corners
+ * and the dividers beside it are hidden.
  */
 export const ComparedWithToggleGroup: Story = {
   name: 'Compared with ToggleGroup',
   render: () => (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {SIZES.map((size) => (
-        <div key={size} className="grid grid-cols-3 items-start gap-x-8 gap-y-2">
-          <ToggleGroup variant="outline" size={size} defaultValue={['and']} aria-label={`Operator, ${size}, ToggleGroup`}>
-            <ToggleGroupItem value="and">AND</ToggleGroupItem>
-            <ToggleGroupItem value="or">OR</ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup variant="outline" size={size} defaultValue={['grid']} aria-label={`View, ${size}, ToggleGroup`}>
-            <ToggleGroupItem value="grid" aria-label="Grid">
-              <LayoutGrid />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List">
-              <List />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup variant="outline" size={size} defaultValue={['total']} aria-label={`Metric, ${size}, ToggleGroup`}>
-            <ToggleGroupItem value="count">Order count</ToggleGroupItem>
-            <ToggleGroupItem value="total">Total</ToggleGroupItem>
-            <ToggleGroupItem value="average">Average order value</ToggleGroupItem>
-          </ToggleGroup>
-          <SegmentedControl size={size} defaultValue="and" aria-label={`Operator, ${size}`}>
-            <SegmentedControlItem value="and">AND</SegmentedControlItem>
-            <SegmentedControlItem value="or">OR</SegmentedControlItem>
-          </SegmentedControl>
-          <SegmentedControl size={size} defaultValue="grid" aria-label={`View, ${size}`}>
-            <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
-              <LayoutGrid />
-            </SegmentedControlItem>
-            <SegmentedControlItem value="list" iconOnly aria-label="List">
-              <List />
-            </SegmentedControlItem>
-          </SegmentedControl>
-          <SegmentedControl size={size} defaultValue="total" aria-label={`Metric, ${size}`}>
-            <SegmentedControlItem value="count">Order count</SegmentedControlItem>
-            <SegmentedControlItem value="total">Total</SegmentedControlItem>
-            <SegmentedControlItem value="average">Average order value</SegmentedControlItem>
-          </SegmentedControl>
+        <div key={size} className="flex flex-col gap-4">
+          {POSITIONS.map(({ name, text, icon, mixed }) => (
+            <div key={name} className="grid grid-cols-3 items-start gap-x-8 gap-y-2">
+              <ToggleGroup
+                variant="outline"
+                size={size}
+                defaultValue={[text]}
+                aria-label={`Threshold, ${size}, ${name}, ToggleGroup`}
+              >
+                {TEXT.map((o) => (
+                  <ToggleGroupItem key={o.value} value={o.value}>
+                    {o.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <ToggleGroup
+                variant="outline"
+                size={size}
+                defaultValue={[icon]}
+                aria-label={`View, ${size}, ${name}, ToggleGroup`}
+              >
+                {ICONS.map((o) => (
+                  <ToggleGroupItem key={o.value} value={o.value} aria-label={o.label}>
+                    {o.icon}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <ToggleGroup
+                variant="outline"
+                size={size}
+                defaultValue={[mixed]}
+                aria-label={`Metric, ${size}, ${name}, ToggleGroup`}
+              >
+                {MIXED.map((o) => (
+                  <ToggleGroupItem key={o.value} value={o.value}>
+                    {o.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <SegmentedControl
+                size={size}
+                defaultValue={text}
+                aria-label={`Threshold, ${size}, ${name}`}
+              >
+                {TEXT.map((o) => (
+                  <SegmentedControlItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+              <SegmentedControl
+                size={size}
+                defaultValue={icon}
+                aria-label={`View, ${size}, ${name}`}
+              >
+                {ICONS.map((o) => (
+                  <SegmentedControlItem key={o.value} value={o.value} iconOnly aria-label={o.label}>
+                    {o.icon}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+              <SegmentedControl
+                size={size}
+                defaultValue={mixed}
+                aria-label={`Metric, ${size}, ${name}`}
+              >
+                {MIXED.map((o) => (
+                  <SegmentedControlItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+          ))}
         </div>
       ))}
     </div>
