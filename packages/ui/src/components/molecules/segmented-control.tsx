@@ -38,7 +38,7 @@ const SegmentedControlContext = React.createContext<{ size: SegmentedControlSize
 // control sits level with the buttons and fields next to it. The group keeps
 // the xl radius at every size, as the ToggleGroup does.
 const groupVariants = cva(
-  'group/segmented-control relative isolate inline-flex w-fit max-w-full items-stretch rounded-xl bg-card shadow-control data-disabled:cursor-not-allowed',
+  'group/segmented-control relative isolate inline-flex w-fit items-stretch rounded-xl bg-card shadow-control data-disabled:cursor-not-allowed',
   {
     variants: {
       size: {
@@ -57,7 +57,7 @@ const groupVariants = cva(
 // The edge keeps its colour on hover: the group owns it.
 const itemVariants = cva(
   [
-    'group/segmented-control-item relative z-10 flex min-w-0 shrink-0 select-none items-center justify-center gap-1 rounded-none border border-s-0 border-border bg-transparent px-2 font-medium whitespace-nowrap text-foreground outline-none first-of-type:rounded-s-xl first-of-type:border-s last-of-type:rounded-e-xl',
+    'group/segmented-control-item relative z-10 flex shrink-0 select-none items-center justify-center gap-1 rounded-none border border-s-0 border-border bg-transparent px-2 font-medium whitespace-nowrap text-foreground outline-none first-of-type:rounded-s-xl first-of-type:border-s last-of-type:rounded-e-xl',
     '[transition:background-color_var(--transition-duration-quick)_var(--ease-default)]',
     // Hover mixes 4% foreground into the card, as on an outline toggle. The
     // picked segment shows the thumb through it, so it takes no hover fill.

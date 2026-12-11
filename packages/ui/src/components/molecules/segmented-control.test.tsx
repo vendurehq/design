@@ -67,6 +67,8 @@ describe('SegmentedControl', () => {
     }
     expect(group).not.toMatch(/(^|\s)p-\S+/);
     expect(group).not.toContain('bg-inset');
+    // Like the ToggleGroup, it overflows whole instead of shrinking under its segments.
+    expect(group).not.toContain('max-w-full');
     expect(group).not.toMatch(/(^|\s)border(\s|")/);
   });
 
