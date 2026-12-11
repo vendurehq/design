@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { outlineEdge } from '../../lib/outline-edge.ts';
+import { Button } from '../atoms/button.tsx';
 import { SegmentedControl, SegmentedControlItem } from './segmented-control.tsx';
 
 const control = (props: { value?: string; disabled?: boolean; size?: 'sm' | 'lg' } = {}) => (
@@ -40,7 +42,7 @@ describe('SegmentedControl', () => {
     expect(html).not.toContain('aria-pressed');
   });
 
-  test('draws one picked fill per control, hidden from assistive tech, flush with the track', () => {
+  test('draws one picked fill per control, hidden from assistive tech, flush with the inside of the edge', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html.match(/data-slot="segmented-control-thumb"/g)).toHaveLength(1);
     const thumbAt = html.indexOf('data-slot="segmented-control-thumb"');
@@ -49,26 +51,45 @@ describe('SegmentedControl', () => {
       thumbAt,
     );
     expect(layer).toContain('aria-hidden="true"');
-    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', 'rounded-[inherit]']) {
+    // inset-0 of a bordered box is the inside of the border.
+    for (const token of [
+      'absolute',
+      'inset-0',
+      'z-0',
+      'overflow-hidden',
+      'rounded-(--segmented-control-inner-radius)',
+    ]) {
       expect(layer).toContain(token);
     }
     const thumb = html.slice(thumbAt, html.indexOf('>', thumbAt)).split(/[\s"]/);
-    // Full height, the track's radius, the card fill: flat, nothing else.
-    for (const token of ['inset-y-0', 'rounded-xl', 'bg-card']) {
+    // Full inner height, the inner radius, the accent fill: no edge, no shadow.
+    for (const token of ['inset-y-0', 'rounded-(--segmented-control-inner-radius)', 'bg-accent']) {
       expect(thumb).toContain(token);
     }
     expect(thumb.some((c) => /^(shadow|border|ring)/.test(c))).toBe(false);
   });
 
-  test('the track is a flat inset fill: no edge, no shadow, no padding', () => {
+  test('the track is drawn like an outline Button, with no padding inside the edge', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     const track = html.slice(0, html.indexOf('>') + 1).split(/[\s"]/);
-    for (const token of ['bg-inset', 'rounded-xl']) {
+    // The outline Button's edge, fill, clip, shadow and radius.
+    for (const token of [
+      'border',
+      outlineEdge,
+      'bg-card',
+      'bg-clip-padding',
+      'not-dark:bg-clip-border',
+      'shadow-control',
+      'rounded-xl',
+      '[--segmented-control-inner-radius:calc(var(--radius-xl)-1px)]',
+    ]) {
       expect(track).toContain(token);
     }
-    expect(track.some((c) => /^(p[xytrblse]?-|border|shadow|ring|inset-shadow)/.test(c))).toBe(
-      false,
-    );
+    const button = renderToStaticMarkup(<Button variant="outline">Save</Button>).split(/[\s"]/);
+    for (const token of ['border', outlineEdge, 'bg-card', 'shadow-control', 'rounded-xl']) {
+      expect(button).toContain(token);
+    }
+    expect(track.some((c) => /^(p[xytrblse]?-|ring|inset-shadow)/.test(c))).toBe(false);
     // It overflows whole instead of shrinking under its segments.
     expect(track).not.toContain('max-w-full');
   });
@@ -76,14 +97,14 @@ describe('SegmentedControl', () => {
   test('segments draw no divider and no edge', () => {
     const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5').split(/[\s"]/);
     expect(item.some((c) => c.includes('border') || c.includes('before:'))).toBe(false);
-    expect(item).toContain('rounded-xl');
+    expect(item).toContain('rounded-(--segmented-control-inner-radius)');
   });
 
   test('before the fill is placed, the picked segment draws it', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html).toContain('data-thumb="pending"');
     expect(itemTag(html, '≤ 10')).toContain(
-      'group-data-[thumb=pending]/segmented-control:data-checked:bg-card',
+      'group-data-[thumb=pending]/segmented-control:data-checked:bg-accent',
     );
   });
 

@@ -24,7 +24,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A short row of options on a track, one always picked. Two flat fills: the inset track and the card fill of the picked segment, flush with the track. The picked fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. `fullWidth` shares the container width equally. Modelled on the Stealth UI segmented control (MIT).',
+          'A short row of options on a track, one always picked. The track is drawn like an outline Button; the picked segment is a plain accent fill, flush with the inside of the edge. The picked fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. `fullWidth` shares the container width equally. Modelled on the Stealth UI segmented control (MIT).',
       },
     },
   },
@@ -47,7 +47,10 @@ export const Default: Story = {
   ),
 };
 
-/** 28, 34 and 40px: level with a small, default and large Button. */
+/**
+ * 28, 34 and 40px: level with a small, default and large Button. The track
+ * takes the outline Button's edge, fill, shadow and radius.
+ */
 export const Sizes: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-4">
@@ -65,6 +68,27 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buttons = canvas.getAllByRole('button', { name: 'Export' });
+    const tracks = canvas.getAllByRole('radiogroup');
+    const look = (element: Element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.height,
+        style.borderTopWidth,
+        style.borderTopColor,
+        style.borderTopLeftRadius,
+        style.backgroundColor,
+        style.boxShadow,
+      ];
+    };
+    for (const [index, track] of tracks.entries()) {
+      const button = buttons[index];
+      if (!button) throw new Error('missing button');
+      await expect(look(track)).toEqual(look(button));
+    }
+  },
 };
 
 /** An icon before the label, or an icon alone with `iconOnly` and an `aria-label`. */
@@ -223,8 +247,9 @@ export const MovingSelection: Story = {
 
 /**
  * Three controls on a card: icon and label, labels alone, and a full-width
- * time range whose segments share the width equally. The track is the inset
- * fill, the picked segment the card fill on it, flush with the track's edge.
+ * time range whose segments share the width equally. The track is drawn like
+ * an outline Button, the picked segment is an accent fill flush with the
+ * inside of its edge.
  */
 export const OnACard: Story = {
   name: 'On a card',
@@ -292,7 +317,10 @@ export const OnACard: Story = {
   },
 };
 
-/** The same controls on the page background. */
+/**
+ * The same controls on the page background, picked first (grid), in the
+ * middle (board) and last (cycle).
+ */
 export const OnTheBackground: Story = {
   name: 'On the background',
   render: () => (

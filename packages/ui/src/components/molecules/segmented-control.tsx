@@ -7,6 +7,7 @@ import { cva } from 'class-variance-authority';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
+import { outlineEdge } from '../../lib/outline-edge.ts';
 import { cn } from '../../lib/utils.ts';
 
 // A segmented control: a short row of options on a track, one always picked.
@@ -14,15 +15,18 @@ import { cn } from '../../lib/utils.ts';
 // pick, and a screen reader hears "radio, 2 of 4, checked". Unlike a
 // ToggleGroup, pressing the picked segment again keeps it picked.
 //
-// Two flat fills: the track is the inset fill, darker than the surface it
-// sits on, and the picked segment is the card fill on it. No edge, no
-// divider, no shadow. The picked shape is flush with the track: it uses the
-// track's full height and, at either end, reaches its outer side, and it
-// takes the track's radius so it sits exactly in the corner. Segments that are
-// not picked keep full opacity in the muted text colour, so they read as
-// choices, not as disabled; the picked one is in the foreground colour.
+// The track is drawn like an outline Button: the same edge, fill, shadow,
+// radius and height, so the two sit together as one family. The picked
+// segment is a plain accent fill on it, with no edge or shadow of its own and
+// no dividers between segments. The picked fill is flush with the inside of
+// the edge: it uses the track's full inner height and, at either end, reaches
+// the edge. Its corners take the inner radius (the track's radius minus its
+// 1px edge), so it meets the edge's curve with no gap and no overlap.
+// Segments that are not picked keep full opacity in the muted text colour, so
+// they read as choices, not as disabled; the picked one is in the foreground
+// colour.
 //
-// The card fill is one element per control (the "thumb"), placed under the
+// The accent fill is one element per control (the "thumb"), placed under the
 // picked segment. See useThumb for how it moves.
 
 type SegmentedControlSize = 'sm' | 'default' | 'lg';
@@ -34,11 +38,22 @@ const SegmentedControlContext = React.createContext<{ size: SegmentedControlSize
 });
 
 // Heights match Button and Toggle (28, 34 and 40px), so the control sits level
-// with the buttons and fields next to it. The track keeps the xl radius at
-// every size, and the thumb takes the same radius. `fullWidth` stretches the
-// track to its container and shares the width equally between the segments.
+// with the buttons and fields next to it. The heights include the 1px edge, as
+// they do on a Button. The track keeps the xl radius at every size, as the
+// outline Button does; the thumb and the segments take the inner radius.
+// `fullWidth` stretches the track to its container and shares the width
+// equally between the segments.
+// The inner radius: the track's xl radius minus its 1px edge. It is the curve
+// of the inside of the edge, so the thumb meets the edge at the corners.
+// biome-ignore lint/plugin/no-raw-radius: derived from the xl radius step and the 1px edge
+const innerRadius = 'rounded-(--segmented-control-inner-radius)';
+
 const trackVariants = cva(
-  'group/segmented-control relative isolate inline-flex w-fit items-stretch rounded-xl bg-inset data-disabled:cursor-not-allowed data-full-width:flex data-full-width:w-full',
+  [
+    'group/segmented-control relative isolate inline-flex w-fit items-stretch rounded-xl border bg-card bg-clip-padding shadow-control not-dark:bg-clip-border data-disabled:cursor-not-allowed data-full-width:flex data-full-width:w-full',
+    outlineEdge,
+    '[--segmented-control-inner-radius:calc(var(--radius-xl)-1px)]',
+  ],
   {
     variants: {
       size: {
@@ -53,10 +68,11 @@ const trackVariants = cva(
 
 const itemVariants = cva(
   [
-    'group/segmented-control-item relative z-10 flex shrink-0 select-none items-center justify-center rounded-xl font-medium whitespace-nowrap text-muted-foreground outline-none group-data-full-width/segmented-control:flex-1 group-data-full-width/segmented-control:basis-0',
+    'group/segmented-control-item relative z-10 flex shrink-0 select-none items-center justify-center font-medium whitespace-nowrap text-muted-foreground outline-none group-data-full-width/segmented-control:flex-1 group-data-full-width/segmented-control:basis-0',
+    innerRadius,
     '[transition:color_var(--transition-duration-quick)_var(--ease-default)] hover:text-foreground data-checked:text-foreground',
-    // The picked segment draws the card fill itself until the thumb takes over.
-    'group-data-[thumb=pending]/segmented-control:data-checked:bg-card',
+    // The picked segment draws the accent fill itself until the thumb takes over.
+    'group-data-[thumb=pending]/segmented-control:data-checked:bg-accent',
     'focus-visible:z-20 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:text-muted-foreground data-disabled:data-checked:hover:text-foreground',
     // Icons take the label colour, so a picked icon is as strong as its label.
@@ -137,16 +153,20 @@ function SegmentedControl({
         }}
         {...props}
       >
-        {/* The thumb's layer is the track, with its radius. It clips the
-            thumb there; the track itself does not clip, so focus rings show. */}
+        {/* The thumb's layer is the inside of the edge, with the inner
+            radius. It clips the thumb there; the track itself does not clip,
+            so focus rings show. */}
         <span
           aria-hidden="true"
-          className={'pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]'}
+          className={cn('pointer-events-none absolute inset-0 z-0 overflow-hidden', innerRadius)}
         >
           <span
             ref={thumbRef}
             data-slot="segmented-control-thumb"
-            className="absolute inset-y-0 left-0 w-0 rounded-xl bg-card opacity-0 group-data-disabled/segmented-control:[filter:opacity(0.5)]"
+            className={cn(
+              'absolute inset-y-0 left-0 w-0 bg-accent opacity-0 group-data-disabled/segmented-control:[filter:opacity(0.5)]',
+              innerRadius,
+            )}
           />
         </span>
         {children}
