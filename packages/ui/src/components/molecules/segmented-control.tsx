@@ -185,6 +185,11 @@ function useThumb(
   // wraps it in MotionConfig.
   const reduce = useReducedMotion() ?? false;
   const shown = React.useRef(false);
+  // The running glide. A jump or a fade stops it first: an instant animation
+  // does not cancel a spring that is still running, which would pull the
+  // fill back to the old target. A new glide retargets it instead, so it
+  // keeps its speed.
+  const glide = React.useRef<ReturnType<typeof animate> | null>(null);
 
   const place = React.useCallback(
     (how: 'jump' | 'glide' | 'fade') => {
@@ -196,6 +201,7 @@ function useThumb(
       );
       if (!item) {
         shown.current = false;
+        glide.current?.stop();
         animate(thumb, { opacity: 0 }, JUMP);
         return;
       }
@@ -215,8 +221,12 @@ function useThumb(
       const mode = shown.current ? how : 'jump';
       shown.current = true;
       if (mode === 'glide') {
-        animate(thumb, { ...target, opacity: 1 }, { ...GLIDE, opacity: JUMP });
-      } else if (mode === 'fade') {
+        glide.current = animate(thumb, { ...target, opacity: 1 }, { ...GLIDE, opacity: JUMP });
+        return;
+      }
+      glide.current?.stop();
+      glide.current = null;
+      if (mode === 'fade') {
         animate(thumb, { ...target, opacity: [0, 1] }, { x: JUMP, width: JUMP, opacity: FADE });
       } else {
         animate(thumb, { ...target, opacity: 1 }, JUMP);

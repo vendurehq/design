@@ -208,6 +208,10 @@ export const MovingSelection: Story = {
         Math.round(grid.getBoundingClientRect().left),
       ),
     );
+    // A key press during a glide stops it: the fill keeps the new segment's width.
+    await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(
+      Math.round(grid.getBoundingClientRect().width),
+    );
   },
 };
 
