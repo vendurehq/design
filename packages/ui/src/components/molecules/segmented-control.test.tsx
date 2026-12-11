@@ -40,29 +40,71 @@ describe('SegmentedControl', () => {
     expect(html).not.toContain('aria-pressed');
   });
 
-  test('draws one raised thumb per control, hidden from assistive tech', () => {
+  test('draws one fill per control, hidden from assistive tech and clipped to the corners', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html.match(/data-slot="segmented-control-thumb"/g)).toHaveLength(1);
-    const thumb = html.slice(html.indexOf('data-slot="segmented-control-thumb"') - 40);
-    expect(thumb).toContain('aria-hidden="true"');
+    const thumbAt = html.indexOf('data-slot="segmented-control-thumb"');
+    const layer = html.slice(
+      html.lastIndexOf('<span', html.lastIndexOf('<span', thumbAt) - 1),
+      thumbAt,
+    );
+    expect(layer).toContain('aria-hidden="true"');
+    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', 'rounded-[inherit]']) {
+      expect(layer).toContain(token);
+    }
+    const thumb = html.slice(thumbAt, html.indexOf('>', thumbAt));
+    expect(thumb).toContain('bg-accent');
+    expect(thumb).toContain('inset-y-0');
+    expect(thumb).not.toContain('shadow');
+    expect(thumb).not.toContain('border');
   });
 
-  test('before the thumb is placed, the picked segment draws the raised surface', () => {
+  test('the group is the outline ToggleGroup: card fill, shadow, xl corners, no padding, no track', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
-    expect(html).toContain('data-thumb="pending"');
-    const item = itemTag(html, '≤ 10');
+    const group = html.slice(0, html.indexOf('>') + 1);
+    for (const token of ['bg-card', 'shadow-control', 'rounded-xl']) {
+      expect(group).toContain(token);
+    }
+    expect(group).not.toMatch(/(^|\s)p-\S+/);
+    expect(group).not.toContain('bg-inset');
+    expect(group).not.toMatch(/(^|\s)border(\s|")/);
+  });
+
+  test('segments carry the edge: dividers between them, the outer corners on the ends only', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
     for (const token of [
-      'data-checked:bg-card',
-      'data-checked:border-border',
-      'data-checked:shadow-control',
+      'border',
+      'border-s-0',
+      'border-border',
+      'first-of-type:border-s',
+      'rounded-none',
+      'first-of-type:rounded-s-xl',
+      'last-of-type:rounded-e-xl',
+      'z-10',
+      'bg-transparent',
+      'px-2',
     ]) {
-      expect(item).toContain(`group-data-[thumb=pending]/segmented-control:${token}`);
+      expect(item.split(/[\s"]/)).toContain(token);
     }
   });
 
-  test('segments that are not picked keep full opacity and the muted text colour', () => {
+  test('before the fill is placed, the picked segment draws it', () => {
+    const html = renderToStaticMarkup(control({ value: '10' }));
+    expect(html).toContain('data-thumb="pending"');
+    expect(itemTag(html, '≤ 10')).toContain(
+      'group-data-[thumb=pending]/segmented-control:data-checked:bg-accent',
+    );
+  });
+
+  test('the picked segment takes no hover fill, so the fill under it shows', () => {
     const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
-    expect(item).toContain('text-muted-foreground');
+    expect(item).toContain('hover:not-data-checked:bg-');
+  });
+
+  test('segments that are not picked keep full opacity and the foreground text colour', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
+    expect(item).toContain('text-foreground');
+    expect(item).not.toContain('text-muted-foreground');
     expect(item).not.toMatch(/(^|\s)opacity-\d/);
   });
 
@@ -86,6 +128,8 @@ describe('SegmentedControl', () => {
   test('uses the design-system focus ring', () => {
     const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
     expect(item).toContain('focus-visible:outline-2');
+    // The focused segment rises over its neighbours, so their edges do not cover the ring.
+    expect(item).toContain('focus-visible:z-20');
     expect(item).toContain('focus-visible:outline-offset-2');
     expect(item).toContain('focus-visible:outline-ring');
   });
@@ -104,7 +148,7 @@ describe('SegmentedControl', () => {
         html.indexOf('>', html.indexOf(marker)),
       );
 
-    test('a lone icon with `iconOnly` makes a square segment', () => {
+    test('a lone icon with `iconOnly` marks the segment as icon-only', () => {
       const html = renderToStaticMarkup(
         <SegmentedControl aria-label="View" value="grid">
           <SegmentedControlItem value="grid" iconOnly aria-label="Grid">

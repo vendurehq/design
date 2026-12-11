@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Label } from '../src/components/atoms/label.tsx';
+import { ToggleGroup, ToggleGroupItem } from '../src/components/atoms/toggle-group.tsx';
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -17,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A short row of options on a track, one always picked. The picked segment is raised on the track and moves to the new pick. A radio group: one tab stop, arrow keys move the pick. Modelled on the Stealth UI segmented control (MIT).',
+          'A short row of options in one outlined group, one always picked. It draws the joined outline ToggleGroup: segments flush with the edge, a divider between them, the accent fill on the picked segment. The fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. The moving selection follows the Stealth UI segmented control (MIT).',
       },
     },
   },
@@ -96,8 +97,8 @@ export const WithIcons: Story = {
 };
 
 /**
- * A label can be an element, such as a translated string. It gets the text
- * padding, like a plain string; only an item with `iconOnly` is a square.
+ * A label can be an element, such as a translated string. It is laid out
+ * like a plain string.
  */
 export const ElementLabels: Story = {
   render: () => {
@@ -164,8 +165,8 @@ export const Controlled: Story = {
 };
 
 /**
- * The raised segment glides to a pointer pick and moves at once on an
- * arrow-key pick. Segments of different widths keep its edge and corners crisp.
+ * The fill glides to a pointer pick and moves at once on an arrow-key pick.
+ * It passes under the dividers and keeps the group's corners at the ends.
  */
 export const MovingSelection: Story = {
   name: 'Moving selection',
@@ -208,4 +209,57 @@ export const MovingSelection: Story = {
       ),
     );
   },
+};
+
+const SIZES = ['sm', 'default', 'lg'] as const;
+
+/**
+ * The outline ToggleGroup above, the SegmentedControl below it, with the same
+ * options at each size: text, icons alone, and labels of mixed widths. The
+ * two draw the same group: edge, corners, height, dividers and picked fill.
+ */
+export const ComparedWithToggleGroup: Story = {
+  name: 'Compared with ToggleGroup',
+  render: () => (
+    <div className="flex flex-col gap-6">
+      {SIZES.map((size) => (
+        <div key={size} className="grid grid-cols-3 items-start gap-x-8 gap-y-2">
+          <ToggleGroup variant="outline" size={size} defaultValue={['and']} aria-label={`Operator, ${size}, ToggleGroup`}>
+            <ToggleGroupItem value="and">AND</ToggleGroupItem>
+            <ToggleGroupItem value="or">OR</ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup variant="outline" size={size} defaultValue={['grid']} aria-label={`View, ${size}, ToggleGroup`}>
+            <ToggleGroupItem value="grid" aria-label="Grid">
+              <LayoutGrid />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="list" aria-label="List">
+              <List />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup variant="outline" size={size} defaultValue={['total']} aria-label={`Metric, ${size}, ToggleGroup`}>
+            <ToggleGroupItem value="count">Order count</ToggleGroupItem>
+            <ToggleGroupItem value="total">Total</ToggleGroupItem>
+            <ToggleGroupItem value="average">Average order value</ToggleGroupItem>
+          </ToggleGroup>
+          <SegmentedControl size={size} defaultValue="and" aria-label={`Operator, ${size}`}>
+            <SegmentedControlItem value="and">AND</SegmentedControlItem>
+            <SegmentedControlItem value="or">OR</SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl size={size} defaultValue="grid" aria-label={`View, ${size}`}>
+            <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
+              <LayoutGrid />
+            </SegmentedControlItem>
+            <SegmentedControlItem value="list" iconOnly aria-label="List">
+              <List />
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl size={size} defaultValue="total" aria-label={`Metric, ${size}`}>
+            <SegmentedControlItem value="count">Order count</SegmentedControlItem>
+            <SegmentedControlItem value="total">Total</SegmentedControlItem>
+            <SegmentedControlItem value="average">Average order value</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+      ))}
+    </div>
+  ),
 };

@@ -7,22 +7,24 @@ import { cva } from 'class-variance-authority';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
-import { outlineEdge } from '../../lib/outline-edge.ts';
 import { cn } from '../../lib/utils.ts';
 
-// A segmented control: a short row of options on a track, one always picked.
-// It is a radio group (Base UI RadioGroup): one tab stop, arrow keys move the
-// pick, and a screen reader hears "radio, 2 of 4, checked". Unlike a
-// ToggleGroup, pressing the picked segment again keeps it picked.
+// A segmented control: a short row of options in one outlined group, one
+// always picked. It is a radio group (Base UI RadioGroup): one tab stop, arrow
+// keys move the pick, and a screen reader hears "radio, 2 of 4, checked".
+// Unlike a ToggleGroup, pressing the picked segment again keeps it picked.
 //
-// The track is the inset fill with a hairline edge. The picked segment is
-// raised on it: the card fill, the outline edge and `shadow-control`, the
-// same surface as an outline Button. Segments that are not picked keep full
-// opacity and the muted text colour, so they read as choices, not as
-// disabled.
+// It draws the joined outline ToggleGroup: the card fill and `shadow-control`
+// on the group, no padding inside it, segments at the group's full height
+// with a divider between them, the outer corners on the first and last
+// segment only. The picked segment has the accent fill of a pressed toggle.
+// Segments that are not picked keep full opacity and the foreground text
+// colour, so they read as choices, not as disabled.
 //
-// The raised surface is one element per control (the "thumb"), placed under
-// the picked segment. See useThumb for how it moves.
+// The accent fill is one element per control (the "thumb"), placed under the
+// picked segment. See useThumb for how it moves. It sits under the segments,
+// so their edges (the dividers) draw over it, in a layer that clips it to the
+// group's rounded corners.
 
 type SegmentedControlSize = 'sm' | 'default' | 'lg';
 
@@ -32,16 +34,15 @@ const SegmentedControlContext = React.createContext<{ size: SegmentedControlSize
   size: 'default',
 });
 
-// Heights match Button and Toggle (28, 34 and 40px), so the control sits level
-// with the buttons and fields next to it. The track is 8px round with 2px of
-// padding, the segment 6px: the inner corner is the outer corner minus the
-// padding. The small size steps both down one radius.
-const trackVariants = cva(
-  'group/segmented-control relative isolate inline-flex w-fit max-w-full items-stretch rounded-xl border border-border bg-inset p-0.5 data-disabled:cursor-not-allowed',
+// Heights match Button, Toggle and ToggleGroup (28, 34 and 40px), so the
+// control sits level with the buttons and fields next to it. The group keeps
+// the xl radius at every size, as the ToggleGroup does.
+const groupVariants = cva(
+  'group/segmented-control relative isolate inline-flex w-fit max-w-full items-stretch rounded-xl bg-card shadow-control data-disabled:cursor-not-allowed',
   {
     variants: {
       size: {
-        sm: 'h-7 rounded-lg',
+        sm: 'h-7',
         default: 'h-8.5',
         lg: 'h-10',
       },
@@ -50,27 +51,32 @@ const trackVariants = cva(
   },
 );
 
-// The raised surface, shared by the thumb and by the picked segment before
-// the thumb is placed (server markup, the first paint).
-const raisedSurface = cn('border bg-card shadow-control', outlineEdge);
-
+// The segment carries the group's edge, as a joined ToggleGroup item does:
+// the first segment draws the start edge, every segment its top, bottom and
+// end edge, so the end edge of one segment is the divider before the next.
+// The edge keeps its colour on hover: the group owns it.
 const itemVariants = cva(
   [
-    'group/segmented-control-item relative z-10 flex min-w-0 select-none items-center justify-center rounded-lg font-medium whitespace-nowrap text-muted-foreground outline-none',
-    '[transition:color_var(--transition-duration-quick)_var(--ease-default)] hover:text-foreground data-checked:text-foreground',
-    // The picked segment draws its own raised surface until the thumb takes
-    // over; the border stays transparent on the others so nothing shifts.
-    'border border-transparent group-data-[thumb=pending]/segmented-control:data-checked:border-border group-data-[thumb=pending]/segmented-control:data-checked:bg-card group-data-[thumb=pending]/segmented-control:data-checked:shadow-control',
-    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:text-muted-foreground data-disabled:data-checked:hover:text-foreground',
+    'group/segmented-control-item relative z-10 flex min-w-0 shrink-0 select-none items-center justify-center gap-1 rounded-none border border-s-0 border-border bg-transparent px-2 font-medium whitespace-nowrap text-foreground outline-none first-of-type:rounded-s-xl first-of-type:border-s last-of-type:rounded-e-xl',
+    '[transition:background-color_var(--transition-duration-quick)_var(--ease-default)]',
+    // Hover mixes 4% foreground into the card, as on an outline toggle. The
+    // picked segment shows the thumb through it, so it takes no hover fill.
+    'hover:not-data-checked:bg-[color-mix(in_oklab,var(--card),var(--foreground)_4%)]',
+    // The picked segment draws the accent fill itself until the thumb takes over.
+    'group-data-[thumb=pending]/segmented-control:data-checked:bg-accent',
+    'focus-visible:z-20 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent',
+    // Icons follow the toggle's recipe: 55% at rest, 85% under the pointer,
+    // a 1.75 stroke. An icon with its own opacity class keeps it.
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&_svg:not([class*='size-'])]:size-4",
+    "[&_svg:not([role=status]):not([class*='opacity-'])]:opacity-55 hover:[&_svg:not([role=status]):not([class*='opacity-'])]:opacity-85 data-disabled:hover:[&_svg:not([role=status]):not([class*='opacity-'])]:opacity-55 [&_svg]:[transition:opacity_var(--transition-duration-moderate)_var(--ease-default)]",
   ],
   {
     variants: {
       size: {
-        sm: "gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        default: 'gap-1.5 px-2.5 text-sm',
-        lg: 'gap-1.5 px-3 text-sm',
+        sm: "min-w-7 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        default: 'min-w-8.5 text-sm',
+        lg: 'min-w-10 text-sm',
       },
     },
     defaultVariants: { size: 'default' },
@@ -82,7 +88,7 @@ type SegmentedControlProps = RadioGroupPrimitive.Props & {
 };
 
 /**
- * A short row of options on a track, one always picked: a time range, a list
+ * A short row of options in one outlined group, one always picked: a time range, a list
  * or grid view, a lifetime. A radio group; give it an `aria-label` or
  * `aria-labelledby`. `value`, `defaultValue` and `onValueChange` take the
  * picked value itself, not an array.
@@ -116,7 +122,7 @@ function SegmentedControl({
         data-thumb={placed ? 'placed' : 'pending'}
         className={(state) =>
           cn(
-            trackVariants({ size }),
+            groupVariants({ size }),
             typeof className === 'function' ? className(state) : className,
           )
         }
@@ -136,15 +142,18 @@ function SegmentedControl({
         }}
         {...props}
       >
+        {/* The thumb's layer has the group's corners and clips the thumb to
+            them; the group itself does not clip, so focus rings show. */}
         <span
-          ref={thumbRef}
           aria-hidden="true"
-          data-slot="segmented-control-thumb"
-          className={cn(
-            'pointer-events-none absolute inset-y-0.5 left-0 z-0 w-0 rounded-lg opacity-0 group-data-disabled/segmented-control:[filter:opacity(0.5)] group-data-[size=sm]/segmented-control:rounded-md',
-            raisedSurface,
-          )}
-        />
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+        >
+          <span
+            ref={thumbRef}
+            data-slot="segmented-control-thumb"
+            className="absolute inset-y-0 left-0 w-0 bg-accent opacity-0 group-data-disabled/segmented-control:[filter:opacity(0.5)]"
+          />
+        </span>
         {children}
       </RadioGroupPrimitive>
     </SegmentedControlContext.Provider>
@@ -152,9 +161,9 @@ function SegmentedControl({
 }
 
 // The thumb moves to the picked segment. It is placed with a transform and a
-// width, measured from the segment, so its edge, corners and shadow draw at
-// their real size the whole way (a scaled layout animation would stretch the
-// 1px edge between segments of different widths).
+// width, measured from the segment's border box, so it fills the segment up
+// to and under its edges. Its layer clips it to the group's corners, so the
+// first and last segment show it rounded and the inner ones square.
 // - A pointer pick glides on a spring with no bounce (0.25s), the same as the
 //   ChoiceCard selection. A new pick mid-flight retargets from where the thumb
 //   is, with its speed.
@@ -190,7 +199,18 @@ function useThumb(
         animate(thumb, { opacity: 0 }, JUMP);
         return;
       }
-      const target = { x: item.offsetLeft, width: item.offsetWidth };
+      // Fractional rects, not offsetLeft and offsetWidth: those round to
+      // whole pixels, and the fill would show a sliver past the divider. The
+      // ratio undoes a scale on an ancestor, such as a dialog opening.
+      const layer = thumb.parentElement ?? track;
+      const box = layer.getBoundingClientRect();
+      const rect = item.getBoundingClientRect();
+      const layoutWidth = Number.parseFloat(getComputedStyle(layer).width);
+      const scale = layoutWidth > 0 && box.width > 0 ? box.width / layoutWidth : 1;
+      const target = {
+        x: (rect.left - box.left) / scale,
+        width: rect.width / scale,
+      };
       // A thumb that was hidden appears in place: there is nothing to glide from.
       const mode = shown.current ? how : 'jump';
       shown.current = true;
@@ -247,7 +267,7 @@ type SegmentedControlItemProps =
 /**
  * One option of a SegmentedControl: a text label (a string or an element that
  * renders text), an icon and a label, or an icon alone. An icon alone sets
- * `iconOnly` and takes an `aria-label`; the segment is then a square.
+ * `iconOnly` and takes an `aria-label`; it is as wide as an icon toggle.
  */
 function SegmentedControlItem({
   className,
@@ -264,15 +284,11 @@ function SegmentedControlItem({
       nativeButton
       render={<button type="button" />}
       className={(state) =>
-        cn(
-          itemVariants({ size }),
-          'data-icon-only:aspect-square data-icon-only:px-0',
-          typeof className === 'function' ? className(state) : className,
-        )
+        cn(itemVariants({ size }), typeof className === 'function' ? className(state) : className)
       }
       {...props}
     >
-      {/* The content presses for a pointer press; the thumb stays put, so
+      {/* The content presses for a pointer press; the fill stays put, so
           it never looks like it jumped. Holding Space on a focused segment
           does not press, and a disabled button never matches :active. */}
       <span className="flex min-w-0 items-center gap-[inherit] [transition:scale_var(--transition-duration-fast)_var(--ease-press)] motion-safe:group-active/segmented-control-item:not-group-focus-visible/segmented-control-item:scale-[0.97]">
