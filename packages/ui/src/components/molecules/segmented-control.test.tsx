@@ -17,9 +17,6 @@ const control = (props: { value?: string; disabled?: boolean; size?: 'sm' | 'lg'
   </SegmentedControl>
 );
 
-// The group's inner radius: its radius minus the 1px edge.
-const INNER_RADIUS = 'rounded-[calc(var(--radius-xl)-1px)]';
-
 // The opening tag of the segment whose text is `text`.
 function itemTag(html: string, text: string) {
   const index = html.indexOf(text);
@@ -43,7 +40,7 @@ describe('SegmentedControl', () => {
     expect(html).not.toContain('aria-pressed');
   });
 
-  test('draws one rounded fill per control, hidden from assistive tech, inside the edge', () => {
+  test('draws one picked fill per control, hidden from assistive tech, flush with the track', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html.match(/data-slot="segmented-control-thumb"/g)).toHaveLength(1);
     const thumbAt = html.indexOf('data-slot="segmented-control-thumb"');
@@ -52,88 +49,65 @@ describe('SegmentedControl', () => {
       thumbAt,
     );
     expect(layer).toContain('aria-hidden="true"');
-    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', INNER_RADIUS]) {
+    for (const token of ['absolute', 'inset-0', 'z-0', 'overflow-hidden', 'rounded-[inherit]']) {
       expect(layer).toContain(token);
     }
-    const thumb = html.slice(thumbAt, html.indexOf('>', thumbAt));
-    for (const token of ['bg-accent', 'inset-y-0', INNER_RADIUS]) {
+    const thumb = html.slice(thumbAt, html.indexOf('>', thumbAt)).split(/[\s"]/);
+    // Full height, the track's radius, the card fill: flat, nothing else.
+    for (const token of ['inset-y-0', 'rounded-xl', 'bg-card']) {
       expect(thumb).toContain(token);
     }
-    expect(thumb).not.toContain('shadow');
-    expect(thumb).not.toContain('border');
+    expect(thumb.some((c) => /^(shadow|border|ring)/.test(c))).toBe(false);
   });
 
-  test('the group draws the outline: edge, card fill, shadow, xl corners, no padding, no track', () => {
+  test('the track is a flat inset fill: no edge, no shadow, no padding', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
-    const group = html.slice(0, html.indexOf('>') + 1);
-    for (const token of ['border', 'border-border', 'bg-card', 'shadow-control', 'rounded-xl']) {
-      expect(group.split(/[\s"]/)).toContain(token);
+    const track = html.slice(0, html.indexOf('>') + 1).split(/[\s"]/);
+    for (const token of ['bg-inset', 'rounded-xl']) {
+      expect(track).toContain(token);
     }
-    expect(group).not.toMatch(/(^|\s)p-\S+/);
-    expect(group).not.toContain('bg-inset');
-    // Like the ToggleGroup, it overflows whole instead of shrinking under its segments.
-    expect(group).not.toContain('max-w-full');
-  });
-
-  test('segments sit 1px apart with a divider line in the gap; the ends take the inner radius', () => {
-    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
-    for (const token of [
-      'not-first-of-type:ms-px',
-      'before:absolute',
-      'before:-start-px',
-      'before:w-px',
-      'before:bg-border',
-      'first-of-type:before:hidden',
-      'rounded-none',
-      `first-of-type:rounded-s-[calc(var(--radius-xl)-1px)]`,
-      `last-of-type:rounded-e-[calc(var(--radius-xl)-1px)]`,
-      'z-10',
-      'bg-transparent',
-      'px-2',
-    ]) {
-      expect(item.split(/[\s"]/)).toContain(token);
-    }
-    expect(item.split(/[\s"]/)).not.toContain('border');
-  });
-
-  test('the dividers on both sides of the picked segment fade out, driven by the pick', () => {
-    // The markup escapes `&` in the class names.
-    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5').replaceAll(
-      '&amp;',
-      '&',
+    expect(track.some((c) => /^(p[xytrblse]?-|border|shadow|ring|inset-shadow)/.test(c))).toBe(
+      false,
     );
-    for (const token of [
-      // the divider before the picked segment
-      'data-checked:before:opacity-0',
-      // the divider after it, past the hidden input Base UI adds
-      '[[data-checked]+&]:before:opacity-0',
-      '[[data-checked]+input+&]:before:opacity-0',
-      'before:[transition:opacity_var(--transition-duration-quick)_var(--ease-default)]',
-    ]) {
-      expect(item.split(/[\s"]/)).toContain(token);
-    }
+    // It overflows whole instead of shrinking under its segments.
+    expect(track).not.toContain('max-w-full');
   });
 
-  test('before the fill is placed, the picked segment draws it, rounded', () => {
+  test('segments draw no divider and no edge', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5').split(/[\s"]/);
+    expect(item.some((c) => c.includes('border') || c.includes('before:'))).toBe(false);
+    expect(item).toContain('rounded-xl');
+  });
+
+  test('before the fill is placed, the picked segment draws it', () => {
     const html = renderToStaticMarkup(control({ value: '10' }));
     expect(html).toContain('data-thumb="pending"');
-    const item = itemTag(html, '≤ 10');
-    expect(item).toContain('group-data-[thumb=pending]/segmented-control:data-checked:bg-accent');
-    expect(item).toContain(
-      `group-data-[thumb=pending]/segmented-control:data-checked:${INNER_RADIUS}`,
+    expect(itemTag(html, '≤ 10')).toContain(
+      'group-data-[thumb=pending]/segmented-control:data-checked:bg-card',
     );
   });
 
-  test('the picked segment takes no hover fill, so the fill under it shows', () => {
-    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
-    expect(item).toContain('hover:not-data-checked:bg-');
+  test('segments that are not picked keep full opacity in the muted colour; the pick is foreground', () => {
+    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5').split(/[\s"]/);
+    expect(item).toContain('text-muted-foreground');
+    expect(item).toContain('data-checked:text-foreground');
+    expect(item.some((c) => /^opacity-\d/.test(c))).toBe(false);
   });
 
-  test('segments that are not picked keep full opacity and the foreground text colour', () => {
-    const item = itemTag(renderToStaticMarkup(control({ value: '10' })), '≤ 5');
-    expect(item).toContain('text-foreground');
-    expect(item).not.toContain('text-muted-foreground');
-    expect(item).not.toMatch(/(^|\s)opacity-\d/);
+  test('`fullWidth` stretches the track and shares the width equally', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl aria-label="Range" value="30" fullWidth>
+        <SegmentedControlItem value="7">7d</SegmentedControlItem>
+        <SegmentedControlItem value="30">30d</SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    const track = html.slice(0, html.indexOf('>') + 1);
+    expect(track).toContain('data-full-width=""');
+    expect(track).toContain('data-full-width:w-full');
+    const item = itemTag(html, '7d');
+    expect(item).toContain('group-data-full-width/segmented-control:flex-1');
+    expect(item).toContain('group-data-full-width/segmented-control:basis-0');
+    expect(renderToStaticMarkup(control({ value: '10' }))).not.toContain('data-full-width=""');
   });
 
   test('a disabled segment is disabled and dimmed; the control can be disabled whole', () => {
@@ -176,7 +150,7 @@ describe('SegmentedControl', () => {
         html.indexOf('>', html.indexOf(marker)),
       );
 
-    test('a lone icon with `iconOnly` marks the segment as icon-only', () => {
+    test('a lone icon with `iconOnly` makes a square segment', () => {
       const html = renderToStaticMarkup(
         <SegmentedControl aria-label="View" value="grid">
           <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
@@ -184,7 +158,10 @@ describe('SegmentedControl', () => {
           </SegmentedControlItem>
         </SegmentedControl>,
       );
-      expect(tag(html, 'aria-label="Grid"')).toContain('data-icon-only=""');
+      const item = tag(html, 'aria-label="Grid"');
+      expect(item).toContain('data-icon-only=""');
+      expect(item).toContain('data-icon-only:aspect-square');
+      expect(item).toContain('data-icon-only:px-0');
     });
 
     test('an element that renders text keeps the text layout', () => {

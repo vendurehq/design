@@ -1,10 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CalendarDays, LayoutGrid, List, Rows3 } from 'lucide-react';
+import { CalendarDays, Kanban, LayoutGrid, List, Rows3 } from 'lucide-react';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Label } from '../src/components/atoms/label.tsx';
-import { ToggleGroup, ToggleGroupItem } from '../src/components/atoms/toggle-group.tsx';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '../src/components/atoms/card.tsx';
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -18,7 +24,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A short row of options in one outlined group, one always picked. It draws an outlined group like the outline ToggleGroup: segments flush with the edge, a divider between them. The picked segment has a rounded accent fill that sits in the corners of the group at the ends, and the dividers beside it are hidden. The fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. The moving selection follows the Stealth UI segmented control (MIT).',
+          'A short row of options on a track, one always picked. Two flat fills: the inset track and the card fill of the picked segment, flush with the track. The picked fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. `fullWidth` shares the container width equally. Modelled on the Stealth UI segmented control (MIT).',
       },
     },
   },
@@ -165,9 +171,8 @@ export const Controlled: Story = {
 };
 
 /**
- * The fill glides to a pointer pick and moves at once on an arrow-key pick.
- * It keeps its rounded corners and passes under the dividers; the dividers
- * beside the picked segment fade out.
+ * The picked fill glides to a pointer pick and moves at once on an arrow-key
+ * pick. It keeps its rounded corners between segments of different widths.
  */
 export const MovingSelection: Story = {
   name: 'Moving selection',
@@ -216,116 +221,111 @@ export const MovingSelection: Story = {
   },
 };
 
-const SIZES = ['sm', 'default', 'lg'] as const;
-
-const TEXT = [
-  { value: '5', label: '≤ 5' },
-  { value: '10', label: '≤ 10' },
-  { value: '20', label: '≤ 20' },
-];
-const ICONS = [
-  { value: 'grid', label: 'Grid', icon: <LayoutGrid /> },
-  { value: 'list', label: 'List', icon: <List /> },
-  { value: 'rows', label: 'Rows', icon: <Rows3 /> },
-];
-const MIXED = [
-  { value: 'count', label: 'Order count' },
-  { value: 'total', label: 'Total' },
-  { value: 'average', label: 'Average order value' },
-];
-const POSITIONS = [
-  { name: 'first', text: '5', icon: 'grid', mixed: 'count' },
-  { name: 'middle', text: '10', icon: 'list', mixed: 'total' },
-  { name: 'last', text: '20', icon: 'rows', mixed: 'average' },
-] as const;
-
 /**
- * Each size, with the pick first, in the middle and last: the outline
- * ToggleGroup above, the SegmentedControl below it, with the same options:
- * text, icons alone, and labels of mixed widths. The two draw the same group:
- * edge, corners, height and segment widths. The one difference is on
- * purpose: the SegmentedControl's picked fill is rounded on all four corners
- * and the dividers beside it are hidden.
+ * Three controls on a card: icon and label, labels alone, and a full-width
+ * time range whose segments share the width equally. The track is the inset
+ * fill, the picked segment the card fill on it, flush with the track's edge.
  */
-export const ComparedWithToggleGroup: Story = {
-  name: 'Compared with ToggleGroup',
-  render: () => (
-    <div className="flex flex-col gap-8">
-      {SIZES.map((size) => (
-        <div key={size} className="flex flex-col gap-4">
-          {POSITIONS.map(({ name, text, icon, mixed }) => (
-            <div key={name} className="grid grid-cols-3 items-start gap-x-8 gap-y-2">
-              <ToggleGroup
-                variant="outline"
-                size={size}
-                defaultValue={[text]}
-                aria-label={`Threshold, ${size}, ${name}, ToggleGroup`}
-              >
-                {TEXT.map((o) => (
-                  <ToggleGroupItem key={o.value} value={o.value}>
-                    {o.label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <ToggleGroup
-                variant="outline"
-                size={size}
-                defaultValue={[icon]}
-                aria-label={`View, ${size}, ${name}, ToggleGroup`}
-              >
-                {ICONS.map((o) => (
-                  <ToggleGroupItem key={o.value} value={o.value} aria-label={o.label}>
-                    {o.icon}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <ToggleGroup
-                variant="outline"
-                size={size}
-                defaultValue={[mixed]}
-                aria-label={`Metric, ${size}, ${name}, ToggleGroup`}
-              >
-                {MIXED.map((o) => (
-                  <ToggleGroupItem key={o.value} value={o.value}>
-                    {o.label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <SegmentedControl
-                size={size}
-                defaultValue={text}
-                aria-label={`Threshold, ${size}, ${name}`}
-              >
-                {TEXT.map((o) => (
-                  <SegmentedControlItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-              <SegmentedControl
-                size={size}
-                defaultValue={icon}
-                aria-label={`View, ${size}, ${name}`}
-              >
-                {ICONS.map((o) => (
-                  <SegmentedControlItem key={o.value} value={o.value} iconOnly aria-label={o.label}>
-                    {o.icon}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-              <SegmentedControl
-                size={size}
-                defaultValue={mixed}
-                aria-label={`Metric, ${size}, ${name}`}
-              >
-                {MIXED.map((o) => (
-                  <SegmentedControlItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
+export const OnACard: Story = {
+  name: 'On a card',
+  render: function Render() {
+    const [range, setRange] = useState('30');
+    const days: Record<string, string> = { '7': '7 days', '30': '30 days', '90': '90 days', '365': '12 months' };
+    return (
+      <Card className="w-[34rem] max-w-full">
+        <CardHeader>
+          <CardTitle>Checkout issues</CardTitle>
+          <CardAction>
+            <SegmentedControl aria-label="Layout" defaultValue="board">
+              <SegmentedControlItem value="list">
+                <List />
+                List
+              </SegmentedControlItem>
+              <SegmentedControlItem value="board">
+                <Kanban />
+                Board
+              </SegmentedControlItem>
+              <SegmentedControlItem value="timeline">
+                <CalendarDays />
+                Timeline
+              </SegmentedControlItem>
+            </SegmentedControl>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <div className="flex items-center justify-between gap-4">
+            <Label id="group-by">Group by</Label>
+            <SegmentedControl aria-labelledby="group-by" defaultValue="status">
+              <SegmentedControlItem value="status">Status</SegmentedControlItem>
+              <SegmentedControlItem value="assignee">Assignee</SegmentedControlItem>
+              <SegmentedControlItem value="cycle">Cycle</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-4">
+              <Label id="closed-in">Closed in the last</Label>
+              <span className="text-muted-foreground text-sm">{days[range]}</span>
             </div>
-          ))}
+            <SegmentedControl
+              aria-labelledby="closed-in"
+              fullWidth
+              value={range}
+              onValueChange={(next) => setRange(String(next))}
+            >
+              <SegmentedControlItem value="7">7d</SegmentedControlItem>
+              <SegmentedControlItem value="30">30d</SegmentedControlItem>
+              <SegmentedControlItem value="90">90d</SegmentedControlItem>
+              <SegmentedControlItem value="365">12m</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // The full-width control shares the width equally.
+    const control = within(canvasElement).getByRole('radiogroup', { name: 'Closed in the last' });
+    const widths = within(control)
+      .getAllByRole('radio')
+      .map((radio) => Math.round(radio.getBoundingClientRect().width));
+    await expect(new Set(widths).size).toBe(1);
+  },
+};
+
+/** The same controls on the page background. */
+export const OnTheBackground: Story = {
+  name: 'On the background',
+  render: () => (
+    <div className="flex flex-col items-start gap-4">
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <div key={size} className="flex flex-wrap items-center gap-4">
+          <SegmentedControl aria-label={`Layout, ${size}`} size={size} defaultValue="board">
+            <SegmentedControlItem value="list">
+              <List />
+              List
+            </SegmentedControlItem>
+            <SegmentedControlItem value="board">
+              <Kanban />
+              Board
+            </SegmentedControlItem>
+            <SegmentedControlItem value="timeline">
+              <CalendarDays />
+              Timeline
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl aria-label={`View, ${size}`} size={size} defaultValue="grid">
+            <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
+              <LayoutGrid />
+            </SegmentedControlItem>
+            <SegmentedControlItem value="list" iconOnly aria-label="List">
+              <List />
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl aria-label={`Group by, ${size}`} size={size} defaultValue="cycle">
+            <SegmentedControlItem value="status">Status</SegmentedControlItem>
+            <SegmentedControlItem value="assignee">Assignee</SegmentedControlItem>
+            <SegmentedControlItem value="cycle">Cycle</SegmentedControlItem>
+          </SegmentedControl>
         </div>
       ))}
     </div>
