@@ -254,7 +254,8 @@ export const WithItemShortcuts: Story = {
     ];
     const mutedColor = getComputedStyle(plainShortcut).color;
 
-    await expect(items.getByRole('menuitem')).toHaveFocus();
+    // The portalled menu can mount before Base UI transfers focus from the trigger.
+    await waitFor(() => expect(items.getByRole('menuitem')).toHaveFocus());
     await checkCheckedRowLook(menu);
     for (const [index, shortcut] of shortcuts.entries()) {
       if (index > 0) await userEvent.keyboard('{ArrowDown}');

@@ -152,15 +152,16 @@ Exclude your theme-definition files, where raw colors belong. The [package READM
 
 ## Fonts
 
-The design system uses two font families, Inter and Geist Mono:
+Product screens use Inter and JetBrains Mono. Website display headings use Public Sans.
 
-| Role     | Font         | Usage      |
-| -------- | ------------ | ---------- |
-| Body     | Inter        | Default text, UI elements |
-| Headings | Inter        | Headings, display text |
-| Code     | Geist Mono   | Code blocks, monospace |
+| Role     | Font           | Usage |
+| -------- | -------------- | ----- |
+| Body     | Inter          | Default text and UI elements |
+| Headings | Inter          | Product headings |
+| Code     | JetBrains Mono | Code blocks and monospace text |
+| Display  | Public Sans    | Website headings |
 
-`@vendure-io/design-tokens/css/theme` only declares the `--font-*` family tokens — it doesn't load the font files. Import `css/fonts` alongside it to self-host the families (no separate install, no Google Fonts request). `css/fonts` also still loads Public Sans, the heading font before the v3 theme, for apps that set it themselves:
+Import `css/fonts` alongside `css/theme` to self-host all three families. The theme declares the `--font-*` tokens. The fonts import loads the files without a separate install or a Google Fonts request.
 
 ```css
 @import "@vendure-io/design-tokens/css/theme";
@@ -169,17 +170,17 @@ The design system uses two font families, Inter and Geist Mono:
 
 `css/fonts` also sets grayscale font smoothing on `html` and `body`, as the v3 theme renders all text.
 
-If you'd rather load the fonts yourself (custom subsetting, a different CDN), skip the `css/fonts` import, set `-webkit-font-smoothing: antialiased` and `-moz-osx-font-smoothing: grayscale` on `body` yourself, and load the fonts another way, e.g. via [Fontsource](https://fontsource.org/) directly:
+If you load your own fonts, omit `css/fonts` and set `-webkit-font-smoothing: antialiased` and `-moz-osx-font-smoothing: grayscale` on `body`. To load the product fonts directly with [Fontsource](https://fontsource.org/), install both packages and import them in your entry file.
 
 ```bash
 # Fontsource
-npm install @fontsource-variable/inter @fontsource-variable/geist-mono
+bun add @fontsource-variable/inter @fontsource-variable/jetbrains-mono
 ```
 
 ```ts
 // Import in your entry file
 import "@fontsource-variable/inter";
-import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/jetbrains-mono";
 ```
 
 Or via Google Fonts in your HTML `<head>`:
@@ -188,7 +189,7 @@ Or via Google Fonts in your HTML `<head>`:
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
-  href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Geist+Mono&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap"
   rel="stylesheet"
 />
 ```

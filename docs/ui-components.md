@@ -91,7 +91,7 @@ behavior you need instead of rebuilding it from atoms.
 
 > **Toggle.** A disabled toggle that must say why takes `aria-disabled` in place of `disabled`, with a Tooltip that gives the reason. It keeps its tab stop and the pointer, so the tooltip opens. It looks like a disabled toggle, pressed or not: half opacity, a not-allowed cursor, no hover change. Base UI's Toggle has no `focusableWhenDisabled`, so blocking the press is your job: `onPressedChange={(_, details) => details.cancel()}`. That also stops a ToggleGroup from changing its value. Use plain `disabled` when the page already shows why.
 
-> **Switch motion.** The thumb slides and the track fades only when the user toggles the switch (pointer or keyboard). A controlled `checked` that changes from code, such as data that loads after render, a form reset or another control, shows at once with no motion. An uncontrolled switch only changes by the user, so it always moves. Do not add your own wrapper to switch the transition off.
+> **Switch motion.** A pointer toggle slides the thumb and fades the track. Space and programmatic changes update the switch immediately. With reduced motion a pointer toggle fades only the colours.
 
 > **Labelling Checkbox, RadioGroup and Switch:** Base UI puts the `id` on a hidden input, not on the visible control. Because of this, `<Label htmlFor>` does not give the control an accessible name. Set `aria-label` on the control, or `aria-labelledby` with the `id` of the visible label. This note stays until a component fix lands.
 
@@ -1128,7 +1128,7 @@ Inside the row, each cell takes its attributes from the table:
 - `ctx.cellProps(columnId)` returns what a built-in cell of that column carries: `className` (the zero-width select cell `relative w-0 p-0 pl-0!`, the leading cell's checkbox gutter, the content inset), `style` (the column indent) and the `data-column-id` and `data-content-inset-cell` attributes. Spread it on the `TableCell`, and merge your own classes with `cn`. Do not copy the classes: when the table changes them, your rows follow.
 - `ctx.selectProps` gives the row click-to-select: spread it on the `<tr>`, before your own handlers. While rows are selected a click on the row then selects it, a click on the name opens the item, Shift+click extends the selection and row controls keep their own action, as on a built-in row. A press that starts on a row control (a drag handle with `role="button"`, or `data-table-row-control`) or moves more than 4px before release never selects, so a drag never does. Without it, the row's link keeps covering the row while rows are selected.
 - A row that ignores `ctx.ripple` still works. It changes at once, while the rows around it ripple.
-- Returning `ctx.defaultRow` needs nothing: it already has the ripple. Reduced motion: no ripple.
+- Returning `ctx.defaultRow` needs nothing: it already has the ripple. Keyboard selection and reduced motion skip the ripple.
 
 ### DataTable row links
 
@@ -1153,7 +1153,7 @@ const columns: ColumnDef<Variant>[] = [
 ```
 
 - The link's `::after` covers the row. The row has one tab stop, named by the link text, and keyboard focus draws an inset ring around the row.
-- A chevron appears at the end of the row while it is hovered or holds keyboard focus. It fades in and slides 3px toward the end; under reduced motion it only fades. Do not add a chevron after the name.
+- The row-end chevron appears immediately on keyboard focus and stays visible on touchscreens. On hover it fades in and slides 3px toward the end. With reduced motion it only fades. Do not add a chevron after the name.
 - While rows are selected, a click on the row selects it, and only the name opens the item. The link stops covering the row. Hovering the row shows a small chevron after the name; hovering or focusing the name turns it and the chevron `brand-text` blue, and the chevron moves 2px toward the end. The chevron takes no space, so the name and the column do not move. The name stays a tab stop and a link; Enter opens it, and Shift+click on it extends the selection. `DataTableRowLink` does this itself: it is the one way to mark the cell that opens the item. A row you render through `renderRow` does the same when it spreads `ctx.selectProps`; without it, its link keeps covering the row.
 - A link with no visible text (its children are `sr-only`, as when the cell shows the item's code as a copy chip) has no name to click. While rows are selected its target is the chevron at the end of the row: the link covers the row-end chevron slot, the full row height. The chevron shows on row hover and turns `brand-text` blue on the target's hover or focus, and the focus ring goes around the slot. A click anywhere else on the row still selects it.
 - Buttons, links, inputs, Tooltip triggers, the select checkbox and the copy chips (`IdChip`, `AnonymizedToken`, `CopyableText`) stay above the link and keep their own action. Mark any other control with `data-table-row-control`.

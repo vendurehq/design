@@ -64,23 +64,16 @@ function CommandDialog({
         <DialogTitle>{t.title}</DialogTitle>
         <DialogDescription>{t.description}</DialogDescription>
       </DialogHeader>
-      {/* The palette: 600px wide, 12% of the viewport from the top so the
-          list can grow down without moving the input. It opens often, so its
-          motion is smaller than a dialog's: it drops 6px from 98% at the top
-          centre instead of scaling from 96%. It takes a little longer to settle
-          (opacity 160ms, transform 180ms) and closes in 110ms. Reduced motion
-          fades only. data-command-palette scopes the palette styles of the
-          Command parts to this dialog. */}
+      {/* Keep the input fixed while results grow down. Override Dialog's
+          starting styles too, so the first frame is already usable. */}
       <DialogContent
         data-command-palette=""
         className={cn(
-          "shadow-overlay top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-3xl! p-0 ring-0 sm:max-w-150 origin-top transition-[opacity,scale,translate] duration-[var(--transition-duration-palette-enter),var(--transition-duration-palette-move),var(--transition-duration-palette-move)] motion-safe:data-starting-style:-translate-y-1.5 motion-safe:data-starting-style:scale-98 data-ending-style:duration-palette-exit data-ending-style:ease-[var(--ease-soft),var(--ease-out),var(--ease-out)] motion-safe:data-ending-style:scale-98 motion-reduce:transition-opacity motion-reduce:duration-quick motion-reduce:ease-soft",
+          "shadow-overlay top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-3xl! p-0 ring-0 sm:max-w-150 transition-none data-starting-style:opacity-100 motion-safe:data-starting-style:translate-y-0 motion-safe:data-starting-style:scale-none",
           className
         )}
         showCloseButton={showCloseButton}
-        // The palette is transient and keeps the page in view: a lighter scrim
-        // with a 2px blur that fades with the palette.
-        overlayClassName="bg-scrim-subtle duration-palette-enter ease-out data-ending-style:duration-palette-exit supports-backdrop-filter:backdrop-blur-[2px]"
+        overlayClassName="bg-scrim-subtle transition-none data-starting-style:opacity-100 supports-backdrop-filter:backdrop-blur-[2px]"
       >
         {children}
       </DialogContent>
@@ -125,12 +118,7 @@ function CommandInput({
   )
 }
 
-// cmdk measures the list's content and writes it to --cmdk-list-height, so the
-// list eases to its new height as results change. The first measure is not
-// animated (the height starts as auto). Reduced motion drops the animation.
-// The palette list has no motion: a search is typed fast, and each keystroke
-// must show its results at once. It takes its content's height (capped by
-// max-h) in the same frame, not cmdk's measure, which lands a frame later.
+// Natural height follows every keystroke, even before cmdk's next measurement.
 function CommandList({
   className,
   slidingHighlight = false,
@@ -138,10 +126,8 @@ function CommandList({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List> & {
   /**
-   * Draws the selected item's highlight as one fill that follows the
-   * selection from item to item, and eases the list's scroll with it. In the
-   * palette it jumps to the selected item in the same frame. Off by default:
-   * each item then fills itself.
+   * One highlight follows the pointer between items. Keyboard navigation
+   * and the palette always update immediately. Off by default.
    */
   slidingHighlight?: boolean
 }) {
@@ -150,7 +136,7 @@ function CommandList({
       data-slot="command-list"
       data-highlight={slidingHighlight ? "slide" : undefined}
       className={cn(
-        "no-scrollbar h-(--cmdk-list-height) max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none transition-[height] duration-normal ease-height in-data-command-palette:h-auto in-data-command-palette:max-h-95 in-data-command-palette:transition-none motion-reduce:transition-none *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
+        "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-command-palette:max-h-95 *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
         className
       )}
       {...props}
@@ -161,92 +147,16 @@ function CommandList({
   )
 }
 
-// The follower's time constant. Each frame closes 1 - e^(-dt/42ms) of the
-// distance: about 95% in 130ms, with no overshoot.
-const FOLLOW_MS = 42
-const NAVIGATION_KEYS = new Set([
-  "ArrowDown",
-  "ArrowUp",
-  "Home",
-  "End",
-  "PageDown",
-  "PageUp",
-])
-
-// The sliding highlight of a CommandList. It sits in cmdk's list sizer, so it
-// scrolls with the items, and follows the item cmdk marks
-// data-selected="true": a MutationObserver catches the selection moving and
-// the results changing, a ResizeObserver catches layout changes.
-//
-// One follower moves the highlight and the list's scroll together, so they
-// never disagree. It approaches its target exponentially every frame, so a
-// new target while it moves (a held arrow key) continues from where it is
-// instead of restarting. cmdk scrolls the selected item into view at once;
-// after a key press the follower takes that scroll back and eases to it.
-// Wheel and pointer scrolling stay native. Reduced motion jumps.
-//
-// In the palette the highlight and the scroll jump too, in the same frame as
-// the selection: arrow keys repeat and searches are typed fast, and a
-// highlight that eases there trails behind the row the user reads.
+// The highlight lives in the list sizer, so it scrolls natively with its
+// item. Let CSS retarget the transform without a frame loop or scroll writes.
 function CommandHighlight() {
   const ref = React.useRef<HTMLDivElement>(null)
 
   React.useLayoutEffect(() => {
     const highlight = ref.current
     const sizer = highlight?.parentElement
-    const list = sizer?.closest<HTMLElement>("[cmdk-list]")
-    if (!highlight || !sizer || !list) {
-      return
-    }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const inPalette = list.closest("[data-command-palette]") !== null
-    const jumps = () => inPalette || reduced.matches
-
-    // y and h are shown, ty and th are the target. scroll is the list's
-    // shown scroll position, scrollTo its target while the follower scrolls.
-    const f = {
-      y: 0,
-      h: 0,
-      ty: 0,
-      th: 0,
-      scroll: list.scrollTop,
-      scrollTo: null as number | null,
-      placed: false,
-      byKey: false,
-      raf: 0,
-      last: 0,
-    }
-
-    const draw = () => {
-      highlight.style.transform = `translateY(${f.y}px)`
-      highlight.style.height = `${f.h}px`
-    }
-
-    const tick = (time: number) => {
-      const dt = f.last ? Math.min(time - f.last, 48) : 16
-      f.last = time
-      const k = jumps() ? 1 : 1 - Math.exp(-dt / FOLLOW_MS)
-      f.y = Math.abs(f.ty - f.y) < 0.25 ? f.ty : f.y + (f.ty - f.y) * k
-      f.h = Math.abs(f.th - f.h) < 0.25 ? f.th : f.h + (f.th - f.h) * k
-      draw()
-      let moving = f.y !== f.ty || f.h !== f.th
-      if (f.scrollTo !== null) {
-        const next = f.scroll + (f.scrollTo - f.scroll) * k
-        f.scroll = Math.abs(f.scrollTo - next) < 0.5 ? f.scrollTo : next
-        list.scrollTop = f.scroll
-        if (f.scroll === f.scrollTo) {
-          f.scrollTo = null
-        } else {
-          moving = true
-        }
-      }
-      if (moving) {
-        f.raf = requestAnimationFrame(tick)
-      } else {
-        f.raf = 0
-        f.last = 0
-      }
-    }
+    const root = sizer?.closest("[cmdk-root]")
+    if (!highlight || !sizer || !root) return
 
     const place = () => {
       const selected = sizer.querySelector<HTMLElement>(
@@ -254,10 +164,10 @@ function CommandHighlight() {
       )
       if (!selected) {
         delete highlight.dataset.shown
-        f.byKey = false
+        delete highlight.dataset.sliding
         return
       }
-      // Layout offsets, not client rects: they ignore the dialog's scale-in.
+      // Layout offsets stay relative to the list even in a transformed popup.
       let top = 0
       let left = 0
       for (
@@ -270,31 +180,23 @@ function CommandHighlight() {
       }
       highlight.style.left = `${left}px`
       highlight.style.width = `${selected.offsetWidth}px`
-      f.ty = top
-      f.th = selected.offsetHeight
-      if (!f.placed || jumps()) {
-        f.placed = true
-        f.y = f.ty
-        f.h = f.th
-        draw()
-      }
+      highlight.style.height = `${selected.offsetHeight}px`
+      highlight.style.transform = `translateY(${top}px)`
       highlight.dataset.shown = ""
-      // cmdk has already scrolled the item into view. Show the old position
-      // and let the follower ease to cmdk's.
-      if (f.byKey && list.scrollTop !== f.scroll && !jumps()) {
-        f.scrollTo = list.scrollTop
-        list.scrollTop = f.scroll
-      }
-      f.byKey = false
-      if (!f.raf) {
-        f.raf = requestAnimationFrame(tick)
-      }
     }
 
+    const slide = () => {
+      if (highlight.dataset.shown !== undefined && highlight.dataset.sliding === undefined) {
+        highlight.dataset.sliding = ""
+      }
+    }
+    const jump = () => {
+      delete highlight.dataset.sliding
+    }
+    root.addEventListener("pointermove", slide, true)
+    root.addEventListener("keydown", jump, true)
+    root.addEventListener("input", jump, true)
     place()
-    const frame = requestAnimationFrame(() => {
-      highlight.dataset.ready = ""
-    })
     const mutations = new MutationObserver(place)
     mutations.observe(sizer, {
       subtree: true,
@@ -305,38 +207,12 @@ function CommandHighlight() {
     const resize = new ResizeObserver(place)
     resize.observe(sizer)
 
-    const root = sizer.closest("[cmdk-root]")
-    // Only moves between items scroll through the follower. A new query
-    // starts at the top of the list at once.
-    const onKeyDown = (event: Event) => {
-      const { key, ctrlKey } = event as KeyboardEvent
-      f.byKey =
-        NAVIGATION_KEYS.has(key) || (ctrlKey && "npjk".includes(key))
-    }
-    // Scrolling by hand takes over from the follower.
-    const onScroll = () => {
-      if (f.scrollTo === null) {
-        f.scroll = list.scrollTop
-      }
-    }
-    const onManualScroll = () => {
-      f.scrollTo = null
-      f.scroll = list.scrollTop
-    }
-    root?.addEventListener("keydown", onKeyDown)
-    list.addEventListener("scroll", onScroll, { passive: true })
-    list.addEventListener("wheel", onManualScroll, { passive: true })
-    list.addEventListener("pointerdown", onManualScroll)
-
     return () => {
-      cancelAnimationFrame(frame)
-      cancelAnimationFrame(f.raf)
       mutations.disconnect()
       resize.disconnect()
-      root?.removeEventListener("keydown", onKeyDown)
-      list.removeEventListener("scroll", onScroll)
-      list.removeEventListener("wheel", onManualScroll)
-      list.removeEventListener("pointerdown", onManualScroll)
+      root.removeEventListener("pointermove", slide, true)
+      root.removeEventListener("keydown", jump, true)
+      root.removeEventListener("input", jump, true)
     }
   }, [])
 
@@ -346,7 +222,7 @@ function CommandHighlight() {
       aria-hidden="true"
       role="none"
       data-slot="command-highlight"
-      className="bg-muted pointer-events-none absolute top-0 left-0 rounded-sm opacity-0 will-change-transform forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-solid forced-colors:outline-[Highlight] in-data-command-palette:rounded-[calc(var(--radius-3xl)-8px)] data-shown:opacity-100 data-ready:transition-opacity data-ready:duration-fast data-ready:ease-soft in-data-command-palette:transition-none!"
+      className="bg-muted pointer-events-none absolute top-0 left-0 rounded-sm opacity-0 forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-solid forced-colors:outline-[Highlight] in-data-command-palette:rounded-[calc(var(--radius-3xl)-8px)] data-shown:opacity-100 transition-none motion-safe:pointer-fine:data-sliding:transition-[transform] duration-fast ease-out in-data-command-palette:transition-none!"
     />
   )
 }
@@ -429,7 +305,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[selected=true]:bg-muted not-in-data-command-palette:data-[selected=true]:text-accent-foreground not-in-data-command-palette:data-[selected=true]:**:[svg]:text-accent-foreground in-data-[highlight=slide]:data-[selected=true]:bg-transparent! not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-2 not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:-outline-offset-2 not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-solid not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-[Highlight] in-data-command-palette:h-10 in-data-command-palette:gap-3 in-data-command-palette:rounded-[calc(var(--radius-3xl)-8px)] in-data-command-palette:px-2.5 in-data-command-palette:text-foreground-secondary in-data-command-palette:data-[selected=true]:text-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&>svg:not([class*='opacity-'])]:opacity-55 [&>svg:not([class*='opacity-'])]:transition-[opacity,color] [&>svg:not([class*='opacity-'])]:duration-moderate not-in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:opacity-85 in-data-command-palette:[&>svg:not([class*='opacity-'])]:transition-none! in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:opacity-100 in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:text-brand-indicator",
+        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[selected=true]:bg-muted not-in-data-command-palette:data-[selected=true]:text-accent-foreground not-in-data-command-palette:data-[selected=true]:**:[svg]:text-accent-foreground in-data-[highlight=slide]:data-[selected=true]:bg-transparent! not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-2 not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:-outline-offset-2 not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-solid not-in-data-[highlight=slide]:data-[selected=true]:forced-colors:outline-[Highlight] in-data-command-palette:h-10 in-data-command-palette:gap-3 in-data-command-palette:rounded-[calc(var(--radius-3xl)-8px)] in-data-command-palette:px-2.5 in-data-command-palette:text-foreground-secondary in-data-command-palette:data-[selected=true]:text-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='stroke-'])]:stroke-[1.75] [&>svg:not([class*='opacity-'])]:opacity-55 not-in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:opacity-85 in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:opacity-100 in-data-command-palette:data-[selected=true]:[&>svg:not([class*='opacity-'])]:text-brand-indicator",
         className
       )}
       {...props}

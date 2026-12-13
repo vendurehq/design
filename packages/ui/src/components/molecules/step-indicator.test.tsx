@@ -144,7 +144,7 @@ describe('StepIndicator', () => {
     const html = render({ marker: 'icon' });
     const tokens = html.match(/class="[^"]*lucide-circle-check[^"]*"/)?.[0] ?? '';
     expect(tokens).toContain('group-data-ready/step-indicator:starting:opacity-0');
-    expect(tokens).toContain('motion-safe:group-data-ready/step-indicator:starting:scale-85');
+    expect(tokens).toContain('motion-safe:group-data-ready/step-indicator:starting:scale-95');
     expect(tokens).toContain('motion-reduce:transition-opacity');
   });
 

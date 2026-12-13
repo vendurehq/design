@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { type ComponentProps, type ReactNode, useId } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 import { Slider } from '../src/components/atoms/slider.tsx';
 
 /** Slider with a visible label; Base UI passes aria-labelledby to each thumb. */
@@ -26,11 +27,25 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  args: { defaultValue: [50], max: 100 },
+  args: { defaultValue: 50, max: 100 },
+  play: async ({ canvasElement }) => {
+    const thumb = await within(canvasElement).findByRole('slider');
+    await expect(thumb).toHaveAttribute('aria-valuenow', '50');
+    await userEvent.tab();
+    await expect(thumb).toHaveFocus();
+    const ring = getComputedStyle(thumb.closest('[data-slot=slider-thumb]')!);
+    await expect(ring.outlineStyle).toBe('solid');
+    await expect(ring.outlineWidth).toBe('2px');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(thumb).toHaveAttribute('aria-valuenow', '51');
+  },
 };
 
 export const Range: Story = {
   args: { defaultValue: [25, 75], max: 100 },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findAllByRole('slider')).toHaveLength(2);
+  },
 };
 
 export const Vertical: Story = {

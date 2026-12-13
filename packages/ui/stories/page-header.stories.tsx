@@ -203,7 +203,7 @@ function FactLinkHeader() {
 /**
  * A fact that opens another site, such as the hostname. On hover or keyboard
  * focus its text goes to full foreground, its icon turns brand blue, and the
- * diagonal arrow brightens and moves 1.5px out. No underline. The play
+ * diagonal arrow brightens. Hover also moves the arrow 1.5px out. The play
  * function checks the icon and the arrow at rest and that the
  * link is one tab stop.
  */
@@ -219,7 +219,9 @@ export const WithFactLink: Story = {
     await userEvent.click(canvasElement.ownerDocument.body);
     await userEvent.tab();
     await expect(link).toHaveFocus();
-
+    await expect(getComputedStyle(icon).opacity).toBe('1');
+    await expect(getComputedStyle(arrow).opacity).toBe('0.85');
+    await expect(getComputedStyle(arrow).translate).toBe('none');
   },
 };
 

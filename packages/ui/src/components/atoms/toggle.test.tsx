@@ -136,13 +136,16 @@ describe('Toggle size and corners match Button', () => {
 });
 
 describe('Toggle motion', () => {
-  test('eases its fill, border and colour in quick on the default curve, like Button', () => {
+  test('responds to pointer presses only, with the press curve on scale', () => {
     const tag = renderToStaticMarkup(<Toggle aria-label="Bold">B</Toggle>).match(/<button[^>]*>/)?.[0] ?? '';
     expect(classTokens(tag)).toEqual(
       expect.arrayContaining([
-        'transition-[background-color,border-color,color,box-shadow]',
+        'transition-[background-color,border-color,color,box-shadow,scale]',
         'duration-quick',
-        'ease-default',
+        'ease-[var(--ease-soft),var(--ease-soft),var(--ease-soft),var(--ease-soft),var(--ease-press)]',
+        'motion-safe:active:not-focus-visible:scale-[0.97]',
+        'aria-disabled:active:scale-none!',
+        'disabled:active:scale-none!',
       ]),
     );
   });

@@ -9,7 +9,7 @@ import { cn } from "@vendure-io/ui/lib/utils"
  * How far a label slides and how long each part takes. `button`: 4px, the
  * label fades in `moderate` and slides and resizes in `normal`. `tooltip`:
  * 6px, on the tooltip label durations (fade 180ms, slide 260ms, resize
- * 320ms).
+ * 260ms).
  */
 const TIMINGS = {
   button:

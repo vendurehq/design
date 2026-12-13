@@ -364,7 +364,7 @@ describe('SidebarLevels', () => {
     const tag = levels('cloud').match(/<[^>]*data-sidebar="level-back"[^>]*>/)?.[0] ?? '';
     const tokens = (tag.match(/class="([^"]*)"/)?.[1] ?? '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').split(/\s+/);
     expect(tokens).toEqual(
-      expect.arrayContaining(['[&>svg:first-child]:opacity-55', 'hover:[&>svg:first-child]:opacity-85', 'hover:[&>svg:first-child]:-translate-x-0.5']),
+      expect.arrayContaining(['[&>svg:first-child]:opacity-55', 'hover:[&>svg:first-child]:opacity-85', 'motion-safe:pointer-fine:hover:[&>svg:first-child]:-translate-x-0.5']),
     );
     expect(tokens).not.toContain('[&>svg:first-child]:opacity-85');
   });

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger } from '../src/components/atoms/alert-dialog.tsx';
 import { Button } from '../src/components/atoms/button.tsx';
 import { TriangleAlert } from 'lucide-react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Input } from '../src/components/atoms/input.tsx';
 import { expectInsidePadding } from './overlay-bounds.ts';
 
@@ -115,8 +115,11 @@ export const WideRow: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Reschedule' }));
     const dialog = await within(document.body).findByRole('alertdialog');
-    await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
-    await expect(dialog).toBeVisible();
+    // The popup mounts one frame before its entrance transition starts.
+    await waitFor(() => {
+      expect(dialog).toBeVisible();
+      expect(dialog.getAnimations()).toHaveLength(0);
+    });
     await expectInsidePadding(dialog);
   },
 };

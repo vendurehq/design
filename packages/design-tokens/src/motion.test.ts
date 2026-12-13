@@ -13,6 +13,24 @@ test('every keyframe an animation runs is defined', () => {
   }
 });
 
+test('routine component motion settles within 300ms', () => {
+  for (const key of [
+    'tooltipResize',
+    'rowEnter',
+    'popupResize',
+    'toastMove',
+    'drawerSlide',
+    'drawerSwipe',
+    'pageSwitch',
+  ] as const) {
+    expect(duration[key]).toEndWith('ms');
+    expect(Number.parseFloat(duration[key]), key).toBeLessThan(300);
+  }
+  expect(Number.parseFloat(duration.drawerSwipe)).toBeLessThan(
+    Number.parseFloat(duration.drawerSlide),
+  );
+});
+
 describe('Page enter', () => {
   test('fades in over pageFade and rises over pageRise, both on the out curve', () => {
     expect(duration.pageFade).toBe('220ms');
@@ -39,8 +57,8 @@ describe('Page enter', () => {
 });
 
 describe('Page switch', () => {
-  test('the brand line grows from the start edge and fades, once, in 420ms on the out curve', () => {
-    expect(duration.pageSwitch).toBe('420ms');
+  test('the brand line grows from the start edge and fades, once, in 280ms on the out curve', () => {
+    expect(duration.pageSwitch).toBe('280ms');
     expect(animation.pageSwitchLine).toBe(
       `page-switch-line ${duration.pageSwitch} ${easing.out} forwards`,
     );

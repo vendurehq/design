@@ -12,7 +12,7 @@ import type * as React from 'react';
 // leading back. A straight direction takes a chevron; an arrow is for a
 // diagonal only, such as a link that leaves the app. On hover or keyboard
 // focus the text reaches full foreground and the chevron full strength, and
-// the chevron moves 2px the way the link goes. Colour eases in `quick`
+// only a fine pointer moves the chevron 2px the way the link goes. Colour eases in `quick`
 // (120ms) on `soft`; the chevron fades in `moderate` on `soft` and moves in
 // `normal` on the strong ease-out. With reduced motion only the colour and
 // opacity change. In a right-to-left layout the chevron points and moves the
@@ -20,7 +20,7 @@ import type * as React from 'react';
 //
 // A link that opens another site (`external`) ends with a 14px up-right arrow
 // at 40% instead of a chevron. On hover or keyboard focus the arrow goes to
-// 85% and moves 1.5px out along its diagonal: it fades in `moderate` on `soft`
+// 85%. A fine pointer moves it 1.5px out along its diagonal: it fades in `moderate` on `soft`
 // and moves in `external-arrow` (220ms) on the strong ease-out. In a
 // right-to-left layout it points up-left and moves that way. With reduced
 // motion it only fades.
@@ -32,8 +32,8 @@ type Direction = 'forward' | 'back' | 'external';
 
 const nudge: Record<Exclude<Direction, 'external'>, string> = {
   forward:
-    'group-hover/arrow-link:translate-x-0.5 group-focus-visible/arrow-link:translate-x-0.5 rtl:group-hover/arrow-link:-translate-x-0.5 rtl:group-focus-visible/arrow-link:-translate-x-0.5',
-  back: 'group-hover/arrow-link:-translate-x-0.5 group-focus-visible/arrow-link:-translate-x-0.5 rtl:group-hover/arrow-link:translate-x-0.5 rtl:group-focus-visible/arrow-link:translate-x-0.5',
+    'pointer-fine:group-hover/arrow-link:translate-x-0.5 rtl:pointer-fine:group-hover/arrow-link:-translate-x-0.5',
+  back: 'pointer-fine:group-hover/arrow-link:-translate-x-0.5 rtl:pointer-fine:group-hover/arrow-link:translate-x-0.5',
 };
 
 // The class names stay literal so Tailwind can scan them.
@@ -41,9 +41,9 @@ const EXTERNAL_ARROW_CLASS = [
   'size-3.5 shrink-0 opacity-40 rtl:-scale-x-100',
   '[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft),translate_var(--transition-duration-external-arrow)_var(--ease-out)]',
   'group-hover/arrow-link:opacity-85 group-focus-visible/arrow-link:opacity-85',
-  'group-hover/arrow-link:translate-x-[--spacing(0.375)] group-hover/arrow-link:-translate-y-[--spacing(0.375)] group-focus-visible/arrow-link:translate-x-[--spacing(0.375)] group-focus-visible/arrow-link:-translate-y-[--spacing(0.375)]',
-  'rtl:group-hover/arrow-link:-translate-x-[--spacing(0.375)] rtl:group-focus-visible/arrow-link:-translate-x-[--spacing(0.375)]',
-  'motion-reduce:translate-none!',
+  'pointer-fine:group-hover/arrow-link:translate-x-[--spacing(0.375)] pointer-fine:group-hover/arrow-link:-translate-y-[--spacing(0.375)]',
+  'rtl:pointer-fine:group-hover/arrow-link:-translate-x-[--spacing(0.375)]',
+  'motion-reduce:translate-none! group-focus-visible/arrow-link:transition-none!',
 ].join(' ');
 
 /**
@@ -86,7 +86,7 @@ function DirectionLink({
           '[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft),translate_var(--transition-duration-normal)_var(--ease-out)]',
           'group-hover/arrow-link:opacity-100 group-focus-visible/arrow-link:opacity-100',
           nudge[direction],
-          'motion-reduce:translate-none!',
+          'motion-reduce:translate-none! group-focus-visible/arrow-link:transition-none!',
         )}
       />
     );
@@ -97,7 +97,7 @@ function DirectionLink({
       {
         className: cn(
           'group/arrow-link inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground-secondary',
-          'transition-colors duration-quick ease-soft',
+          'transition-colors duration-quick ease-soft focus-visible:transition-none',
           'hover:text-foreground focus-visible:text-foreground group-hover/arrow-link:text-foreground',
           'rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,

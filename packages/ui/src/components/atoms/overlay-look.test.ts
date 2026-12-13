@@ -105,8 +105,14 @@ describe('v3 overlay look', () => {
       'data-ending-style:opacity-0',
       'data-ending-style:duration-quick',
       'motion-safe:data-starting-style:scale-96',
-      'motion-safe:data-starting-style:-translate-y-0.5',
-      'motion-safe:data-[side=top]:data-starting-style:translate-y-0.5',
+      'motion-safe:data-starting-style:[translate:var(--popup-shift,none)]',
+      'motion-safe:data-ending-style:[translate:var(--popup-shift,none)]',
+      'data-[side=top]:[--popup-shift:0_--spacing(0.5)]',
+      'data-[side=bottom]:[--popup-shift:0_--spacing(-0.5)]',
+      'data-[side=left]:[--popup-shift:--spacing(0.5)_0]',
+      'data-[side=right]:[--popup-shift:--spacing(-0.5)_0]',
+      'rtl:data-[side=inline-end]:[--popup-shift:--spacing(0.5)_0]',
+      'rtl:data-[side=inline-start]:[--popup-shift:--spacing(-0.5)_0]',
     ]) {
       expect(recipe).toContain(token);
     }

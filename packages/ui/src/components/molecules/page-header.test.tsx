@@ -55,9 +55,9 @@ test('PageHeaderBack: muted 14px text that reaches foreground; the chevron moves
       'size-3.75',
       'opacity-45',
       'group-hover/arrow-link:opacity-100',
-      'group-hover/arrow-link:-translate-x-0.5',
-      'group-focus-visible/arrow-link:-translate-x-0.5',
-      'rtl:group-hover/arrow-link:translate-x-0.5',
+      'pointer-fine:group-hover/arrow-link:-translate-x-0.5',
+      'group-focus-visible/arrow-link:transition-none!',
+      'rtl:pointer-fine:group-hover/arrow-link:translate-x-0.5',
       'motion-reduce:translate-none!',
     ]),
   );

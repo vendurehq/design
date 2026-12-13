@@ -150,24 +150,24 @@ export declare const duration: {
     readonly tooltipDelay: "350ms";
     readonly tooltipLabelFade: "180ms";
     readonly tooltipLabelMove: "260ms";
-    readonly tooltipResize: "320ms";
+    readonly tooltipResize: "260ms";
     readonly progressFill: "240ms";
-    readonly rowEnter: "340ms";
+    readonly rowEnter: "240ms";
     readonly rowSwapOut: "80ms";
     readonly rowSwapDelay: "60ms";
     readonly popupFade: "160ms";
-    readonly popupResize: "350ms";
+    readonly popupResize: "200ms";
     readonly sidebarPill: "280ms";
     readonly toastExitFade: "160ms";
     readonly toastExitMove: "180ms";
     readonly toastFade: "220ms";
-    readonly toastMove: "320ms";
+    readonly toastMove: "260ms";
     readonly checkMarkDelay: "15ms";
     readonly dialogScrim: "180ms";
     readonly dialogEnter: "240ms";
     readonly dialogExit: "140ms";
-    readonly drawerSlide: "450ms";
-    readonly drawerSwipe: "400ms";
+    readonly drawerSlide: "280ms";
+    readonly drawerSwipe: "240ms";
     readonly alertEnter: "240ms";
     readonly foldOpen: "240ms";
     readonly foldClose: "160ms";
@@ -181,7 +181,7 @@ export declare const duration: {
     readonly externalArrow: "220ms";
     readonly pageFade: "220ms";
     readonly pageRise: "260ms";
-    readonly pageSwitch: "420ms";
+    readonly pageSwitch: "280ms";
     readonly pageReloadFade: "240ms";
     readonly pageReloadSettle: "280ms";
     readonly livePulse: "2.4s";
@@ -196,7 +196,7 @@ export declare const animation: {
     readonly pageFade: "page-fade 220ms cubic-bezier(0.19, 1, 0.22, 1)";
     readonly pageReload: "page-reload-fade 240ms cubic-bezier(0.19, 1, 0.22, 1), page-reload-settle 280ms cubic-bezier(0.19, 1, 0.22, 1)";
     readonly pageReloadFade: "page-reload-fade 240ms cubic-bezier(0.19, 1, 0.22, 1)";
-    readonly pageSwitchLine: "page-switch-line 420ms cubic-bezier(0.19, 1, 0.22, 1) forwards";
+    readonly pageSwitchLine: "page-switch-line 280ms cubic-bezier(0.19, 1, 0.22, 1) forwards";
     readonly matchFlash: "match-flash 1.4s cubic-bezier(0, 0, 0.58, 1)";
 };
 export declare const keyframes: {
@@ -493,14 +493,14 @@ export declare const fontFamily: {
     readonly sans: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
     readonly heading: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
     readonly body: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
-    readonly mono: "\"Geist Mono Variable\", \"Geist Mono\", ui-monospace, monospace";
+    readonly mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, monospace";
     readonly display: "\"Public Sans Variable\", \"Public Sans\", system-ui, sans-serif";
 };
 export declare const fontFeatureSettings: {
     readonly sans: "\"cv11\", \"ss01\", \"ss03\"";
     readonly heading: "\"cv11\", \"ss01\", \"ss03\"";
     readonly body: "\"cv11\", \"ss01\", \"ss03\"";
-    readonly mono: "\"liga\" 0, \"calt\" 0";
+    readonly mono: "\"liga\", \"calt\"";
     readonly display: "normal";
 };
 export declare const fontSize: {
@@ -577,7 +577,8 @@ export declare const textStyles: {
         readonly lineHeight: "1.4";
     };
     readonly code: {
-        readonly fontFamily: "\"Geist Mono Variable\", \"Geist Mono\", ui-monospace, monospace";
+        readonly fontFamily: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, monospace";
+        readonly fontFeatureSettings: "\"liga\", \"calt\"";
         readonly fontSize: "0.875rem";
         readonly fontWeight: "400";
         readonly lineHeight: "1.5";

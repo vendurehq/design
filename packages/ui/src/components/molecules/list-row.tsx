@@ -301,9 +301,9 @@ function ListRowSwap({ value, children, className, ...props }: ListRowSwapProps)
 }
 
 // The row-end chevron of ListRow and of a DataTable row with a row link: one
-// recipe, so the two cannot drift. Hidden at rest; while its row is hovered
-// or holds keyboard focus it fades in and slides 3px toward the end (fade only
-// under reduced motion). On a touch screen it always shows. The row is the
+// recipe, so the two cannot drift. Hover slides the chevron in by 3px
+// (fade only under reduced motion). Keyboard focus reveals it immediately.
+// On a touch screen it always shows. The row is the
 // ListRow (`group/list-row`) or the DataTable row (`group/row`). The class
 // names stay literal so Tailwind can scan them.
 const ROW_CHEVRON_CLASS = [
@@ -312,13 +312,14 @@ const ROW_CHEVRON_CLASS = [
   'motion-safe:-translate-x-0.75 motion-safe:rtl:translate-x-0.75',
   'group-hover/list-row:translate-x-0 group-hover/list-row:opacity-100 group-has-[:focus-visible]/list-row:translate-x-0 group-has-[:focus-visible]/list-row:opacity-100',
   'group-hover/row:translate-x-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:translate-x-0 group-has-[:focus-visible]/row:opacity-100',
-  '[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100',
+  'group-has-[:focus-visible]/list-row:transition-none group-has-[:focus-visible]/row:transition-none',
+  'pointer-coarse:translate-x-0 pointer-coarse:opacity-100 [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100',
 ].join(' ');
 
 /**
- * The trailing chevron of a linked row: 15px. While the row is hovered or
- * holds keyboard focus, it fades in and slides 3px toward the end in 100ms
- * (fade only under reduced motion). Decorative: the link carries the name.
+ * The trailing 15px chevron appears instantly on keyboard focus. On hover
+ * it fades and slides 3px in 100ms (fade only under reduced motion).
+ * Decorative: the link carries the name.
  * DataTableRowLink renders the same chevron.
  */
 function ListRowChevron({ className, ...props }: React.ComponentProps<typeof ChevronRight>) {

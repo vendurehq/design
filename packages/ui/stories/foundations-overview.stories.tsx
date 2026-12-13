@@ -215,7 +215,7 @@ const productRoles = [
   ['text-style-card-title', '14px', 'Card title'],
   ['text-style-body', '14px', 'Body text'],
   ['text-style-caption', '12px', 'Caption'],
-  ['text-style-code', '14px', 'order_code'],
+  ['text-style-code', '14px', 'order => order.code'],
 ] as const;
 
 const websiteRoles = [
@@ -296,6 +296,17 @@ export const Overview: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // A declared family can silently fall back if its font files are missing.
+    const faces = await canvasElement.ownerDocument.fonts.load('14px "JetBrains Mono Variable"', '=>');
+    await expect(faces.length).toBeGreaterThan(0);
+    for (const selector of ['.font-mono', '.text-style-code']) {
+      const sample = canvasElement.querySelector(selector);
+      if (!sample) throw new Error(`Missing ${selector} sample`);
+      const style = getComputedStyle(sample);
+      await expect(style.fontFamily.split(',')[0]).toBe('"JetBrains Mono Variable"');
+      await expect(style.fontFeatureSettings.split(', ')).toEqual(expect.arrayContaining(['"liga"', '"calt"']));
+    }
+
     // Every control in a size row has the row's height.
     for (const [size, height] of [
       ['sm', 28],

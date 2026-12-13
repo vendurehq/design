@@ -1,4 +1,34 @@
+import { mergeProps } from '@base-ui/react/merge-props';
 import * as React from 'react';
+
+type ToggleHandlers = Pick<
+  React.ComponentProps<'span'>,
+  'onKeyDownCapture' | 'onPointerDownCapture' | 'onBlurCapture'
+>;
+
+// Base UI forwards both a pointer click and Space through a hidden input
+// with click detail 0. Read the original event before that handoff. Focus
+// alone cannot tell how an already focused control was activated.
+export function toggleMotionProps({
+  onKeyDownCapture,
+  onPointerDownCapture,
+  onBlurCapture,
+}: ToggleHandlers): ToggleHandlers {
+  return mergeProps<'span'>(
+    {
+      onKeyDownCapture(event) {
+        if (event.key === ' ' || event.key === 'Enter') event.currentTarget.dataset.keyToggle = '';
+      },
+      onPointerDownCapture(event) {
+        delete event.currentTarget.dataset.keyToggle;
+      },
+      onBlurCapture(event) {
+        delete event.currentTarget.dataset.keyToggle;
+      },
+    },
+    { onKeyDownCapture, onPointerDownCapture, onBlurCapture },
+  );
+}
 
 type UserToggleMotion = {
   /** The `checked` value seen on the last render. */
@@ -24,13 +54,13 @@ export function settleUserToggleMotion(
 }
 
 /**
- * Tells a Switch whether a `checked` change should move. Only a change the
- * user makes (pointer or keyboard) does. A controlled value that the page sets
- * from code is shown at once.
+ * Tracks user changes to distinguish them from programmatic updates.
+ * The Switch separately skips transitions when toggleMotionProps marks
+ * keyboard activation.
  *
  * Call `markUserToggled` from `onCheckedChange`: it runs before the page sets
  * the new `checked`, so the next render sees the toggle first. An uncontrolled
- * control (`checked` is undefined) only changes by the user, so it always moves.
+ * control (`checked` is undefined) always uses the user interaction styles.
  */
 export function useUserToggleMotion(checked: boolean | undefined) {
   const controlled = checked !== undefined;

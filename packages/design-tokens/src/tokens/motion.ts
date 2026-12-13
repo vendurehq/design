@@ -40,9 +40,7 @@ export const duration = {
   normal: '200ms',
   slow: '300ms',
   slower: '500ms',
-  // The command palette's open and close. It opens often, so they are tuned
-  // to the palette alone. Its results, highlight and rows have no motion.
-  // Use the scale above everywhere else.
+  // Retained for consumers with custom palettes. CommandDialog is instant.
   paletteExit: '110ms', // the palette and its scrim close
   paletteEnter: '160ms', // the palette and its scrim fade in
   paletteMove: '180ms', // the palette drops into place
@@ -58,13 +56,13 @@ export const duration = {
   // bubble eases to the new width in `tooltipResize`.
   tooltipLabelFade: '180ms',
   tooltipLabelMove: '260ms',
-  tooltipResize: '320ms',
+  tooltipResize: '260ms',
   // A Progress fill grows from 0 when it first shows, and eases to a new
   // value, in this time with the `out` curve. Only Progress uses it.
   progressFill: '240ms',
   // A list row the user just added opens its height in this time with the
   // `height` curve. Only ListRow uses it.
-  rowEnter: '340ms',
+  rowEnter: '240ms',
   // A ListRowSwap trades its value for its action: the outgoing one fades in
   // `rowSwapOut`, the incoming one fades in `quick` after `rowSwapDelay`, so
   // the two never show at once. Only ListRow uses them.
@@ -75,7 +73,7 @@ export const duration = {
   popupFade: '160ms',
   // An open NavigationMenu moves and resizes to the next item's content in
   // this time with the `out` curve. Only NavigationMenu uses it.
-  popupResize: '350ms',
+  popupResize: '200ms',
   // The sidebar's sliding pill moves and resizes to the active item in this
   // time with the `drawer` curve. Only the Sidebar menu indicator uses it.
   sidebarPill: '280ms',
@@ -85,7 +83,7 @@ export const duration = {
   toastExitFade: '160ms',
   toastExitMove: '180ms',
   toastFade: '220ms',
-  toastMove: '320ms',
+  toastMove: '260ms',
   // A Checkbox's check mark starts to draw this long after its fill starts
   // to grow, so the mark lands on a fill that is already there. Only
   // Checkbox uses it.
@@ -101,8 +99,8 @@ export const duration = {
   // `drawer` curve. `drawerSwipe` is the time a released swipe at full
   // strength takes to finish: the Drawer scales it by the swipe strength.
   // Only Drawer uses them.
-  drawerSlide: '450ms',
-  drawerSwipe: '400ms',
+  drawerSlide: '280ms',
+  drawerSwipe: '240ms',
   // An Alert that appears moves into place and fades in this time with the
   // `out` curve. Only Alert uses it.
   alertEnter: '240ms',
@@ -139,7 +137,7 @@ export const duration = {
   // 2px brand line under the top bar grows from the start edge once and
   // fades, in this time on the `out` curve. The `page-switch-line`
   // animation below uses it.
-  pageSwitch: '420ms',
+  pageSwitch: '280ms',
   // The same switch brings the new content back in place: it fades up from
   // 35% in `pageReloadFade`, and comes out of a 3px blur and a 3px drop in
   // `pageReloadSettle`, both on the `out` curve. The `page-reload`

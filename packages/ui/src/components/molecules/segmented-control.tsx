@@ -190,14 +190,18 @@ function useThumb(
         animate(thumb, { opacity: 0 }, JUMP);
         return;
       }
-      const target = { x: item.offsetLeft, width: item.offsetWidth };
+      const target = { transform: `translateX(${item.offsetLeft}px)`, width: item.offsetWidth };
       // A thumb that was hidden appears in place: there is nothing to glide from.
       const mode = shown.current ? how : 'jump';
       shown.current = true;
       if (mode === 'glide') {
         animate(thumb, { ...target, opacity: 1 }, { ...GLIDE, opacity: JUMP });
       } else if (mode === 'fade') {
-        animate(thumb, { ...target, opacity: [0, 1] }, { x: JUMP, width: JUMP, opacity: FADE });
+        animate(
+          thumb,
+          { ...target, opacity: [0, 1] },
+          { transform: JUMP, width: JUMP, opacity: FADE },
+        );
       } else {
         animate(thumb, { ...target, opacity: 1 }, JUMP);
       }

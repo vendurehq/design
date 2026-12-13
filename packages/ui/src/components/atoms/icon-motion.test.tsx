@@ -142,17 +142,10 @@ describe('command palette', () => {
     );
   });
 
-  test('drops 6px from 98% to open, closes in 110ms, and only fades under reduced motion', () => {
+  test('shows the palette and scrim in their final position on the first frame', () => {
     const palette = source('atoms/command.tsx');
-    for (const token of [
-      'origin-top',
-      'duration-[var(--transition-duration-palette-enter),var(--transition-duration-palette-move),var(--transition-duration-palette-move)]',
-      'motion-safe:data-starting-style:-translate-y-1.5',
-      'motion-safe:data-starting-style:scale-98',
-      'data-ending-style:duration-palette-exit',
-      'motion-reduce:transition-opacity',
-    ]) {
-      expect(palette).toContain(token);
-    }
+    expect(palette.match(/transition-none data-starting-style:opacity-100/g)).toHaveLength(2);
+    expect(palette).toContain('motion-safe:data-starting-style:translate-y-0');
+    expect(palette).toContain('motion-safe:data-starting-style:scale-none');
   });
 });

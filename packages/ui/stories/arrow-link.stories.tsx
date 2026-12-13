@@ -70,8 +70,8 @@ export const ParentDrivesHover: Story = {
 
 /**
  * A link that opens another site: `direction="external"` ends it with an
- * up-right arrow at 40%. On hover or keyboard focus the arrow goes to 85% and
- * moves 1.5px out along its diagonal. The play function checks the arrow at
+ * up-right arrow at 40%. On hover or keyboard focus the arrow goes to 85%.
+ * Hover also moves it 1.5px out along its diagonal. The play function checks the arrow at
  * rest and that the link is one tab stop.
  */
 export const External: Story = {
@@ -85,7 +85,8 @@ export const External: Story = {
     await userEvent.click(canvasElement.ownerDocument.body);
     await userEvent.tab();
     await expect(link).toHaveFocus();
-
+    await expect(getComputedStyle(arrow).opacity).toBe('0.85');
+    await expect(getComputedStyle(arrow).translate).toBe('none');
   },
 };
 

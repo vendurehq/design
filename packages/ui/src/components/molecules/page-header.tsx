@@ -103,7 +103,7 @@ function PageHeaderFact({ className, ...props }: React.ComponentProps<'span'>) {
 // it reads like PageHeaderFact. On hover or keyboard focus its text goes from
 // `foreground-secondary` to `foreground`, its leading icon from 45% to full
 // strength in `brand-indicator`, and the trailing diagonal arrow brightens
-// and moves 1.5px out (ExternalArrow, the arrow of ArrowLink `external`).
+// immediately on focus. Hover also moves the arrow 1.5px out.
 // No underline. Colour and opacity ease in `moderate` on `soft`. The class
 // names stay literal so Tailwind can scan them.
 const FACT_LINK_ICON =
@@ -129,7 +129,7 @@ function PageHeaderFactLink({
       {
         className: cn(
           'group/arrow-link inline-flex min-w-0 cursor-pointer items-center gap-1.75 [&>svg]:shrink-0 [&>svg:not([data-slot=page-header-fact-arrow])]:size-4 [&>svg:not([data-slot=page-header-fact-arrow])]:stroke-[1.75] [&>svg:not([data-slot=page-header-fact-arrow])]:opacity-45',
-          'transition-colors duration-moderate ease-soft hover:text-foreground focus-visible:text-foreground',
+          'transition-colors duration-moderate ease-soft hover:text-foreground focus-visible:text-foreground focus-visible:transition-none focus-visible:[&>svg]:transition-none!',
           FACT_LINK_ICON,
           'rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,

@@ -85,7 +85,7 @@ const ITEMS = ['Ship to customer', 'Send invoice', 'Notify warehouse'] as const;
  * first, to the middle, and reveals the check mark as it goes: the mark shows
  * only where the fill already is. Unchecking plays it back, quicker: the fill
  * opens from the middle out and takes the mark with it. A press shrinks the
- * box a little. Space toggles with the same motion. "All tasks" goes
+ * box a little. Space toggles immediately. "All tasks" goes
  * indeterminate while some tasks are checked, and the fill reveals its line
  * the same way. Toggle fast: every step reverses from where it is. Under
  * reduced motion the fill and the mark only fade.
@@ -175,14 +175,14 @@ export const Toggle: Story = {
       );
     });
 
-    await step('Space toggles with the same motion', async () => {
+    await step('Space toggles immediately', async () => {
       box('Send invoice').focus();
       await userEvent.keyboard(' ');
-      await settled('Send invoice');
+      await expect(box('Send invoice').getAnimations({ subtree: true })).toHaveLength(0);
       await expect(box('Send invoice')).toHaveAttribute('data-checked');
       await expect(hole('Send invoice')).toBe('0');
       await userEvent.keyboard(' ');
-      await settled('Send invoice');
+      await expect(box('Send invoice').getAnimations({ subtree: true })).toHaveLength(0);
     });
 
     await step('a partial selection shows the indeterminate line', async () => {
