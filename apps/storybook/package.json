@@ -9,8 +9,7 @@
     "build": "storybook build",
     "check-types": "tsc --noEmit",
     "lint": "biome lint ../../packages/ui/stories",
-    "test-storybook": "test-storybook",
-    "test:visual": "playwright test"
+    "test-storybook": "test-storybook"
   },
   "dependencies": {
     "@vendure-io/design-tokens": "workspace:*",
