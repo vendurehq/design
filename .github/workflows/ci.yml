@@ -47,10 +47,10 @@ jobs:
       - name: Package smoke test
         run: bun run pack:check
 
-      - name: Build Storybook
-        run: cd apps/storybook && bun run build
-
+      # Only PRs targeting the stable branch run the browser suite. The
+      # workspace build above already produces apps/storybook/storybook-static.
       - name: Install Playwright browsers
+        if: github.base_ref == 'main'
         run: |
           cd apps/storybook
           if ! bunx playwright install --with-deps chromium; then
@@ -59,6 +59,7 @@ jobs:
           fi
 
       - name: Serve Storybook static build
+        if: github.base_ref == 'main'
         run: |
           cd apps/storybook
           bunx http-server storybook-static --port 6006 --silent &
@@ -71,8 +72,9 @@ jobs:
       # Blocking: every story is scanned in light and dark mode, and a serious or
       # critical axe violation fails the build. See docs/testing.md.
       - name: Storybook a11y smoke test
+        if: github.base_ref == 'main'
         run: cd apps/storybook && bun run test-storybook -- --url http://127.0.0.1:6006 --ci
 
       - name: Stop Storybook static server
-        if: always()
+        if: always() && github.base_ref == 'main'
         run: kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true

@@ -1,6 +1,6 @@
 # Testing
 
-CI runs the Storybook interaction and accessibility checks in addition to the build and unit tests. For visual review, open the Storybook preview linked on the pull request.
+PRs targeting `main` or `v3` run the workspace build, unit tests, lint, type checks, and package checks. Only PRs targeting the stable branch (`main`) run the Storybook interaction and accessibility suite in CI. For visual review, open the Storybook preview linked on the pull request.
 
 ## Accessibility gate
 
