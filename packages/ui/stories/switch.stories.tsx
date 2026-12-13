@@ -22,6 +22,25 @@ export const Checked: Story = {
   args: { 'aria-label': 'Airplane mode', defaultChecked: true },
 };
 
+export const RightToLeft: Story = {
+  render: () => (
+    <div dir="rtl" className="flex gap-6">
+      <Switch aria-label="Notifications" />
+      <Switch size="sm" aria-label="Sounds" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const control of within(canvasElement).getAllByRole('switch')) {
+      const thumb = control.querySelector<HTMLElement>('[data-slot=switch-thumb]')!;
+      const track = control.getBoundingClientRect();
+      await expect(track.right - thumb.getBoundingClientRect().right).toBeCloseTo(1, 0);
+      await userEvent.click(control);
+      await waitFor(() => expect(thumb.getBoundingClientRect().left - track.left).toBeCloseTo(1, 0));
+      await expect(getComputedStyle(thumb).transformOrigin.split(' ')[0]).toBe('0px');
+    }
+  },
+};
+
 export const Small: Story = {
   args: { 'aria-label': 'Airplane mode', size: 'sm' },
 };
@@ -86,7 +105,7 @@ export const States: Story = {
 };
 
 /**
- * Toggling slides the thumb with `--ease-out` and fades the track colour;
+ * Clicking slides the thumb with `--ease-out` and fades the track colour;
  * pressing stretches the thumb toward the middle of the track (`--ease-press`),
  * which the preview shows with a real mouse down. Under reduced motion the
  * thumb jumps and does not stretch, and only colours fade. Nothing plays on
@@ -116,7 +135,7 @@ export const Toggle: Story = {
 
     await step('a press response is set up: the thumb stretches from its resting side', async () => {
       await expect(getComputedStyle(thumb).transformOrigin.split(' ')[0]).toBe('0px');
-      await expect(getComputedStyle(thumb).transitionProperty).toContain('scale');
+      await expect(getComputedStyle(thumb).transitionProperty.includes('scale')).toBe(!reduced);
     });
 
     await step('toggling on slides the thumb, or jumps under reduced motion', async () => {
@@ -129,12 +148,11 @@ export const Toggle: Story = {
       await expect(getComputedStyle(thumb).transformOrigin.split(' ')[0]).toBe('16px');
     });
 
-    await step('Space toggles back with the same motion', async () => {
+    await step('Space updates the switch immediately', async () => {
       control.focus();
       await userEvent.keyboard(' ');
       await expect(control).toHaveAttribute('aria-checked', 'false');
-      await expect(moves()).toBe(!reduced);
-      await settled();
+      await expect(moves()).toBe(false);
       await expect(offset()).toBeCloseTo(1, 0);
     });
 
@@ -166,7 +184,7 @@ export const ReducedMotion: Story = {
 /**
  * A button outside the Switch flips `checked`, like data that loads after
  * render, a form reset or another control would. The thumb jumps to its new
- * place with no motion. A click or Space on the Switch itself still slides it.
+ * place with no motion. A click slides the thumb and Space moves it immediately.
  */
 export const SetFromCode: Story = {
   render: () => {
@@ -214,12 +232,11 @@ export const SetFromCode: Story = {
       await expect(offset()).toBeCloseTo(15, 0);
     });
 
-    await step('Space slides it back', async () => {
+    await step('Space jumps back', async () => {
       control.focus();
       await userEvent.keyboard(' ');
       await expect(control).toHaveAttribute('aria-checked', 'false');
-      await expect(slides()).toBe(!reduced);
-      await settled();
+      await expect(slides()).toBe(false);
       await expect(offset()).toBeCloseTo(1, 0);
     });
 

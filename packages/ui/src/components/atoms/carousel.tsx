@@ -57,11 +57,17 @@ function Carousel({
   // `aria-roledescription` defaults to `messages.carousel.region`, "carousel".
   const t = useMessages("carousel", { region: roleDescription })
   // Embla scrolls the other way in right to left, so it needs the direction.
-  const direction = useDirection()
+  const inheritedDirection = useDirection()
+  const direction = opts?.direction ?? inheritedDirection
+  const reduce = "(prefers-reduced-motion: reduce)"
   const [carouselRef, api] = useEmblaCarousel(
     {
-      direction,
       ...opts,
+      direction,
+      breakpoints: {
+        ...opts?.breakpoints,
+        [reduce]: { ...opts?.breakpoints?.[reduce], duration: 0 },
+      },
       axis: orientation === "horizontal" ? "x" : "y",
     },
     plugins
@@ -85,18 +91,23 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      // The arrow toward the end side goes to the next slide.
-      const toEnd = direction === "rtl" && orientation === "horizontal" ? "ArrowLeft" : "ArrowRight"
-      const toStart = toEnd === "ArrowLeft" ? "ArrowRight" : "ArrowLeft"
+      // Leave text editing, nested controls and modified shortcuts alone.
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const target = event.target as HTMLElement
+      if (target !== event.currentTarget && !target.closest('[data-slot="carousel-previous"],[data-slot="carousel-next"]')) return
+
+      const vertical = orientation === "vertical"
+      const toEnd = vertical ? "ArrowDown" : direction === "rtl" ? "ArrowLeft" : "ArrowRight"
+      const toStart = vertical ? "ArrowUp" : direction === "rtl" ? "ArrowRight" : "ArrowLeft"
       if (event.key === toStart) {
         event.preventDefault()
-        scrollPrev()
+        api?.scrollPrev(true)
       } else if (event.key === toEnd) {
         event.preventDefault()
-        scrollNext()
+        api?.scrollNext(true)
       }
     },
-    [scrollPrev, scrollNext, direction, orientation]
+    [api, direction, orientation]
   )
 
   React.useEffect(() => {
@@ -111,7 +122,8 @@ function Carousel({
     api.on("select", onSelect)
 
     return () => {
-      api?.off("select", onSelect)
+      api.off("reInit", onSelect)
+      api.off("select", onSelect)
     }
   }, [api, onSelect])
 
@@ -130,12 +142,15 @@ function Carousel({
       }}
     >
       <div
-        onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
         role="region"
         aria-roledescription={t.region}
         data-slot="carousel"
         {...props}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event)
+          handleKeyDown(event)
+        }}
       >
         {children}
       </div>
@@ -201,7 +216,7 @@ function CarouselPrevious({
    */
   label?: string
 }) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const { orientation, api, canScrollPrev } = useCarousel()
   const t = useMessages("carousel", { previous: label })
 
   return (
@@ -217,7 +232,7 @@ function CarouselPrevious({
         className
       )}
       disabled={!canScrollPrev}
-      onClick={scrollPrev}
+      onClick={(event) => api?.scrollPrev(event.detail === 0)}
       {...props}
     >
       <ChevronLeftIcon className={cn(orientation === "horizontal" && "rtl:rotate-180")} />
@@ -239,7 +254,7 @@ function CarouselNext({
    */
   label?: string
 }) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const { orientation, api, canScrollNext } = useCarousel()
   const t = useMessages("carousel", { next: label })
 
   return (
@@ -255,7 +270,7 @@ function CarouselNext({
         className
       )}
       disabled={!canScrollNext}
-      onClick={scrollNext}
+      onClick={(event) => api?.scrollNext(event.detail === 0)}
       {...props}
     >
       <ChevronRightIcon className={cn(orientation === "horizontal" && "rtl:rotate-180")} />

@@ -73,7 +73,7 @@ function NavigationMenuTrigger({
       {...props}
     >
       {children}{" "}
-      <ChevronDownIcon className="relative top-px ms-1 size-3 stroke-2 transition duration-slow group-data-popup-open/navigation-menu-trigger:rotate-180" aria-hidden="true" />
+      <ChevronDownIcon className="relative top-px ms-1 size-3 stroke-2 motion-safe:transition-[rotate] motion-safe:duration-normal motion-safe:ease-out group-focus-visible/navigation-menu-trigger:transition-none group-data-popup-open/navigation-menu-trigger:rotate-180" aria-hidden="true" />
     </NavigationMenuPrimitive.Trigger>
   )
 }
@@ -86,7 +86,7 @@ function NavigationMenuContent({
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
       className={cn(
-        "motion-safe:data-ending-style:data-activation-direction=left:translate-x-[50%] motion-safe:data-ending-style:data-activation-direction=right:translate-x-[-50%] motion-safe:data-starting-style:data-activation-direction=left:translate-x-[-50%] motion-safe:data-starting-style:data-activation-direction=right:translate-x-[50%] h-full w-auto p-2 pe-2.5 transition-[opacity,transform,translate] duration-popup-resize ease-out motion-reduce:transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0",
+        "motion-safe:data-ending-style:data-[activation-direction=left]:translate-x-1 motion-safe:data-ending-style:data-[activation-direction=right]:-translate-x-1 motion-safe:data-starting-style:data-[activation-direction=left]:-translate-x-1 motion-safe:data-starting-style:data-[activation-direction=right]:translate-x-1 h-full w-auto p-2 pe-2.5 transition-[opacity,translate] duration-popup-resize ease-out motion-reduce:transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -117,7 +117,7 @@ function NavigationMenuPositioner({
         )}
         {...props}
       >
-        {/* Opens with popupMotion. While open, it resizes to the next item's content in `popup-resize` (350ms). */}
+        {/* Opens with popupMotion. While open, it resizes to the next item's content in `popup-resize` (200ms). */}
         <NavigationMenuPrimitive.Popup className={cn("bg-popover text-popover-foreground shadow-overlay xs:w-(--popup-width) relative h-(--popup-height) w-(--popup-width) rounded-2xl outline-none", popupMotion, "transition-[opacity,scale,translate,width,height] [transition-duration:var(--transition-duration-popup-fade),var(--transition-duration-normal),var(--transition-duration-normal),var(--transition-duration-popup-resize),var(--transition-duration-popup-resize)] motion-reduce:transition-opacity")}>
           <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
         </NavigationMenuPrimitive.Popup>

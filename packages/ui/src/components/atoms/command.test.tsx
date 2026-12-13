@@ -215,16 +215,11 @@ describe('CommandInput end slot', () => {
 });
 
 describe('CommandList', () => {
-  test('eases to the height cmdk measures, and not under reduced motion', () => {
+  test('tracks results at their natural height on every keystroke', () => {
     const list = slotTokens(render(), 'command-list');
-    expect(list).toEqual(
-      expect.arrayContaining([
-        'h-(--cmdk-list-height)',
-        'transition-[height]',
-        'ease-height',
-        'motion-reduce:transition-none',
-      ]),
-    );
+    expect(list).not.toContain('h-(--cmdk-list-height)');
+    expect(list).not.toContain('transition-[height]');
+    expect(list).toContain('in-data-command-palette:max-h-95');
   });
 
   test('has no sliding highlight by default', () => {
@@ -249,14 +244,13 @@ describe('CommandList', () => {
     expect(highlight).toContain('role="none"');
     expect(slotTokens(html, 'command-highlight')).toEqual(
       expect.arrayContaining([
-        'data-ready:transition-opacity',
-        'will-change-transform',
+        'transition-none',
+        'motion-safe:pointer-fine:data-sliding:transition-[transform]',
+        'in-data-command-palette:transition-none!',
         'bg-muted',
         'forced-colors:outline-[Highlight]',
       ]),
     );
-    // The follower moves it from script, not through a CSS transition.
-    expect(slotTokens(html, 'command-highlight').some((token) => token.includes('transition-[transform'))).toBe(false);
     expect(slotTokens(html, 'command-item')).toContain('in-data-[highlight=slide]:data-[selected=true]:bg-transparent!');
   });
 });
@@ -304,16 +298,9 @@ describe('palette results', () => {
     expect(slotTokens(html, 'command-list').some((token) => token.includes('results-ready'))).toBe(false);
   });
 
-  test('the palette list takes its content height at once', () => {
-    expect(slotTokens(render(), 'command-list')).toEqual(
-      expect.arrayContaining(['in-data-command-palette:h-auto', 'in-data-command-palette:transition-none']),
-    );
-  });
-
   test('palette rows change tint with the selection, without a transition', () => {
     const item = slotTokens(render(), 'command-item');
-    expect(item.some((token) => token.startsWith('in-data-command-palette:transition-['))).toBe(false);
-    expect(item).toContain("in-data-command-palette:[&>svg:not([class*='opacity-'])]:transition-none!");
+    expect(item.some((token) => token.includes('transition-'))).toBe(false);
   });
 });
 

@@ -45,6 +45,12 @@ describe('NavigationMenu', () => {
     }
   });
 
+  test('only animates the chevron rotation when motion is allowed', () => {
+    expect(html).toContain('motion-safe:transition-[rotate]');
+    expect(html).toContain('group-focus-visible/navigation-menu-trigger:transition-none');
+    expect(html).not.toContain(' transition duration-slow');
+  });
+
   test('the trigger is transparent, so it does not show as a patch on cards', () => {
     const trigger = slotTokens(html, 'navigation-menu-trigger');
     expect(trigger).toContain('bg-transparent');

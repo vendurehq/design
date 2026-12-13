@@ -41,12 +41,13 @@ import { cn } from "@vendure-io/ui/lib/utils"
 // `external`: opens in a new tab with `rel="noopener noreferrer"`, ends with a
 // decorative up-right arrow sized to the text (60%, full on hover or focus),
 // and adds "(opens in a new tab)" for screen readers. A word joiner keeps the
-// arrow on the line of the last word; it is hidden with the arrow, so it
+// arrow on the line of the last word. Keep the joiner and the inline SVG
+// together even when the line breaks in RTL. The joiner is hidden so it
 // stays out of the accessible name. In right-to-left the arrow points
 // up-left.
 
 const textLinkVariants = cva(
-  "group/text-link inline w-fit cursor-pointer rounded-sm underline decoration-1 underline-offset-4 box-decoration-clone transition-colors duration-quick ease-soft outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring focus-visible:decoration-transparent",
+  "group/text-link inline w-fit cursor-pointer rounded-sm underline decoration-1 underline-offset-4 box-decoration-clone transition-colors duration-quick ease-soft focus-visible:transition-none outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring focus-visible:decoration-transparent",
   {
     variants: {
       tone: {
@@ -107,7 +108,7 @@ function TextLink({
           <>
             {children}
             <span className="sr-only"> {externalLabel}</span>
-            <span aria-hidden="true">
+            <span aria-hidden="true" className="whitespace-nowrap">
               {"⁠"}
               <ArrowUpRight
                 aria-hidden="true"
@@ -115,7 +116,7 @@ function TextLink({
                 // Crop the empty space at the inline end, leaving room between
                 // the stroke and the ring. Keep the arrow's original scale.
                 viewBox="0 0 19 24"
-                className="ms-0.5 inline-block h-[0.875em] w-[calc(0.875em*19/24)] align-[-0.0625em] opacity-60 transition-opacity duration-moderate ease-soft group-hover/text-link:opacity-100 group-focus-visible/text-link:opacity-100 rtl:-scale-x-100"
+                className="ms-0.5 inline-block h-[0.875em] w-[calc(0.875em*19/24)] align-[-0.0625em] opacity-60 transition-opacity duration-moderate ease-soft group-hover/text-link:opacity-100 group-focus-visible/text-link:opacity-100 group-focus-visible/text-link:transition-none rtl:-scale-x-100"
               />
             </span>
           </>

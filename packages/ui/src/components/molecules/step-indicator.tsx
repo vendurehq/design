@@ -195,10 +195,10 @@ function StepIndicatorStep({
 }
 
 // A glyph that takes the place of another, when a step changes state after
-// the first render, scales up from 85% and fades in, in `normal` on the
+// the first render, scales up from 95% and fades in, in `normal` on the
 // strong ease-out. Reduced motion keeps the fade.
 const ENTER =
-  'transition-[opacity,scale] duration-normal ease-out group-data-ready/step-indicator:starting:opacity-0 motion-safe:group-data-ready/step-indicator:starting:scale-85 motion-reduce:transition-opacity';
+  'transition-[opacity,scale] duration-normal ease-out group-data-ready/step-indicator:starting:opacity-0 motion-safe:group-data-ready/step-indicator:starting:scale-95 motion-reduce:transition-opacity';
 
 // Each state's glyph: the tone icon of the state dictionary, so done, failed
 // and running look as they do in a StatusBadge. The icons are 16px in an

@@ -4,7 +4,7 @@ export const fontFamily = {
   sans: '"Inter Variable", "Inter", system-ui, sans-serif',
   heading: '"Inter Variable", "Inter", system-ui, sans-serif',
   body: '"Inter Variable", "Inter", system-ui, sans-serif',
-  mono: '"Geist Mono Variable", "Geist Mono", ui-monospace, monospace',
+  mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
   // Website headings only (the `text-style-display-*` styles). Product
   // screens keep `heading`. `css/fonts` loads Public Sans.
   display: '"Public Sans Variable", "Public Sans", system-ui, sans-serif',
@@ -13,15 +13,15 @@ export const fontFamily = {
 // Per-family font-feature-settings. The Inter families turn on `cv11`
 // (single-storey a), `ss01` (open digits) and `ss03` (round quotes and
 // commas). Tailwind applies the sans value to the page through preflight and
-// each value to its `font-*` utility. Geist Mono's `liga` joins a space and
-// the following `--` into one glyph, which hides the space in CLI flags.
+// each value to its `font-*` utility. JetBrains Mono uses contextual alternates
+// to join operators like => while preserving each character's advance.
 // Tailwind applies the mono value to `font-mono` and to `code`, `pre`, `kbd`,
 // `samp`.
 export const fontFeatureSettings = {
   sans: '"cv11", "ss01", "ss03"',
   heading: '"cv11", "ss01", "ss03"',
   body: '"cv11", "ss01", "ss03"',
-  mono: '"liga" 0, "calt" 0',
+  mono: '"liga", "calt"',
   // The Inter features above pick Inter glyph variants. Public Sans keeps
   // its own defaults.
   display: 'normal',
@@ -138,6 +138,7 @@ export const textStyles = {
   },
   code: {
     fontFamily: fontFamily.mono,
+    fontFeatureSettings: fontFeatureSettings.mono,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.normal,
     lineHeight: '1.5',

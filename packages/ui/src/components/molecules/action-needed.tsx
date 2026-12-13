@@ -218,8 +218,8 @@ const rowMotionClass = cn(
 const chevronClass = cn(
   'size-5! text-foreground-secondary',
   'motion-safe:[transition-property:rotate,translate,color] motion-safe:duration-normal motion-safe:ease-out motion-reduce:transition-none',
-  'group-hover/action-needed-trigger:text-foreground motion-safe:group-hover/action-needed-trigger:translate-y-px',
-  'group-aria-expanded/action-needed-trigger:rotate-180 motion-safe:group-aria-expanded/action-needed-trigger:group-hover/action-needed-trigger:-translate-y-px',
+  'group-hover/action-needed-trigger:text-foreground motion-safe:pointer-fine:group-hover/action-needed-trigger:translate-y-px',
+  'group-aria-expanded/action-needed-trigger:rotate-180 motion-safe:pointer-fine:group-aria-expanded/action-needed-trigger:group-hover/action-needed-trigger:-translate-y-px',
 );
 
 type ActionNeededRowProps = Omit<ComponentProps<'div'>, 'title'> &

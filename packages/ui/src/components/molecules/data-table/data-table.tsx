@@ -62,7 +62,7 @@ import { ListRowChevron } from '@vendure-io/ui/components/molecules/list-row';
 import { SkeletonLine } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
 import { cn } from '@vendure-io/ui/lib/utils';
 import { ChevronRight } from 'lucide-react';
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { isDevelopment } from '../../../lib/env.ts';
@@ -358,14 +358,13 @@ function headerLabelText<TData>(column: Column<TData, unknown>): string {
   return typeof header === 'string' ? header : column.id;
 }
 
-// The controls/bulk replace-on-select swap: the outgoing row drifts slightly
-// up as it fades, the incoming row rises in from below — a subtle vertical
-// hand-off (4px) rather than a plain crossfade.
+// Exchanging controls for bulk actions is frequent. Cross the two opacity
+// fades without moving the row or creating a transformed containing block.
 const bandRowFade = {
-  initial: { opacity: 0, y: 4 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -4 },
-  transition: { duration: 0.1, ease: 'easeOut' },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.1, ease: [0.25, 0.1, 0.25, 1] },
 } as const;
 
 // The bulk bar enters after what it replaces has faded out: `bandRowFade`
@@ -435,8 +434,8 @@ const SELECT_CHECKBOX_HIT_CLASS = 'after:hidden';
 //
 // The table carries `data-select-ripple` (select or clear) while it runs.
 // `--select-ripple-length` is when the last row starts: `normal` (200ms) for
-// select all, `fast` (100ms) for clear all and for the keyboard
-// (`data-select-ripple-quick`). It does not grow with the number of rows: 50
+// select all and `fast` (100ms) for clear all. Keyboard selection skips the
+// ripple. The length does not grow with the number of rows: 50
 // rows take as long as 10, each row gets a shorter share (see
 // SELECT_RIPPLE_ROWS). The rows start on an
 // ease-out (sine) curve: a row's start is `asin(index / rows)` of the length,
@@ -456,7 +455,7 @@ const SELECT_CHECKBOX_HIT_CLASS = 'after:hidden';
 // selection changes (useSelectAllRipple). Only `clip-path`, `opacity`, `scale` and the
 // row's existing colour transition move; nothing changes layout.
 const SELECT_RIPPLE_TABLE_CLASS =
-  '[--select-ripple-length:var(--transition-duration-fast)] data-[select-ripple=select]:[--select-ripple-length:var(--transition-duration-normal)] data-select-ripple-quick:[--select-ripple-length:var(--transition-duration-fast)]!';
+  '[--select-ripple-length:var(--transition-duration-fast)] data-[select-ripple=select]:[--select-ripple-length:var(--transition-duration-normal)]';
 const SELECT_RIPPLE_ROW_CLASS = cn(
   '[--row-ripple-delay:calc(var(--select-ripple-length)*var(--ripple-at,0))] [--row-ripple-span:calc(var(--select-ripple-length)*var(--ripple-span,0))]',
   'in-data-select-ripple:[transition-delay:var(--row-ripple-delay)]',
@@ -516,8 +515,8 @@ function rippleTiming(index: number, count: number): React.CSSProperties {
  * ripple's start and the row cursor the click will need. The click then
  * changes only the rows' selection. The pointer is on the header meanwhile,
  * so no row shows its cursor early. A press that ends without a click puts
- * both back. A click without a prepared frame (Space, a fast synthetic click)
- * does the same work in its own frame.
+ * both back. A fast pointer click does the same work in its own frame.
+ * Space updates all rows together.
  */
 function useSelectAllRipple(
   tableRef: React.RefObject<HTMLTableElement | null>,
@@ -543,22 +542,14 @@ function useSelectAllRipple(
       const element = tableRef.current;
       if (!element) return;
       delete element.dataset.selectRipple;
-      delete element.dataset.selectRippleQuick;
     };
-    const setRipple = (element: HTMLElement, value: boolean, quick: boolean) => {
-      element.dataset.selectRipple = value ? 'select' : 'clear';
-      if (quick) element.dataset.selectRippleQuick = '';
-      else delete element.dataset.selectRippleQuick;
-    };
-    // `quick` asks for the keyboard's ripple. A click after a pointer press is
-    // never quick: Base UI hands the checkbox's click over as its hidden
-    // input's click, with detail 0, which reads as the keyboard.
+    // Base UI forwards a pointer press through its hidden input as a click
+    // with detail 0 too. Only skip the ripple if there was no pointer press.
     const toggleAll = <TData,>(table: TanStackTable<TData>, value: boolean, keyboard: boolean) => {
       const prep = prepared.current;
       prepared.current = null;
-      const quick = keyboard && prep == null;
       const element = tableRef.current;
-      if (!element || reduceMotionRef.current) {
+      if (!element || reduceMotionRef.current || (keyboard && prep == null)) {
         end();
         table.toggleAllPageRowsSelected(value);
         return;
@@ -570,7 +561,7 @@ function useSelectAllRipple(
       // rows retarget from where they are.
       const ready = prep?.shown === true && prep.value === value;
       const running = !ready && element.dataset.selectRipple != null;
-      setRipple(element, value, quick);
+      element.dataset.selectRipple = value ? 'select' : 'clear';
       if (!ready && !running) void element.offsetHeight;
       table.toggleAllPageRowsSelected(value);
       window.clearTimeout(timer.current);
@@ -592,7 +583,9 @@ function useSelectAllRipple(
         window.setTimeout(() => {
           if (prepared.current !== prep) return;
           element.toggleAttribute('data-selecting-cursor', selectingAfter);
-          if (!reduceMotionRef.current && prep.ripple == null) setRipple(element, value, false);
+          if (!reduceMotionRef.current && prep.ripple == null) {
+            element.dataset.selectRipple = value ? 'select' : 'clear';
+          }
           requestAnimationFrame(() =>
             window.setTimeout(() => {
               if (prepared.current === prep) prep.shown = true;
@@ -609,7 +602,6 @@ function useSelectAllRipple(
           prepared.current = null;
           if (prep.ripple == null) {
             delete element.dataset.selectRipple;
-            delete element.dataset.selectRippleQuick;
           }
           element.toggleAttribute('data-selecting-cursor', selectingRef.current);
         });
@@ -1342,37 +1334,34 @@ function DataTable<TData>({
   // bar is centred in it; -my-1 lets a bar up to 8px taller (a 32px bar over a
   // 28px row) overhang the band's padding instead of growing the band. Only a
   // bar that wraps grows it. The swap fades out then in, one
-  // --transition-duration-fast (100ms) per phase. Under reduced motion
-  // MotionConfig drops the 4px rise and keeps the fade.
+  // --transition-duration-fast (100ms) per phase.
   const controlsSwapCell = (swapped: React.ReactNode, className?: string) => (
-    <MotionConfig reducedMotion="user">
-      <div className={cn('grid', className)}>
-        <motion.div
-          className="[grid-area:1/1]"
-          initial={false}
-          animate={bulkRender ? controlsSwap.hidden : controlsSwap.shown}
-          inert={bulkRender ? true : undefined}
-        >
-          {swapped}
-        </motion.div>
-        <AnimatePresence initial={false}>
-          {bulkRender && (
-            <motion.div
-              key="bulk-actions"
-              {...bulkBarFade}
-              className="-my-1 self-center [grid-area:1/1]"
-            >
-              <DataTableBulkActions
-                table={table}
-                cache={selectionCache}
-                render={bulkRender}
-                className="min-h-0"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </MotionConfig>
+    <div className={cn('grid', className)}>
+      <motion.div
+        className="[grid-area:1/1]"
+        initial={false}
+        animate={bulkRender ? controlsSwap.hidden : controlsSwap.shown}
+        inert={bulkRender ? true : undefined}
+      >
+        {swapped}
+      </motion.div>
+      <AnimatePresence initial={false}>
+        {bulkRender && (
+          <motion.div
+            key="bulk-actions"
+            {...bulkBarFade}
+            className="-my-1 self-center [grid-area:1/1]"
+          >
+            <DataTableBulkActions
+              table={table}
+              cache={selectionCache}
+              render={bulkRender}
+              className="min-h-0"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 
   const bands = (
@@ -1457,24 +1446,22 @@ function DataTable<TData>({
           // slot: the bar starts where the leading column's label starts, and
           // the wrapper lets the pointer through to the select-all checkbox.
           // First in the DOM, so the bar comes before the rows in tab order.
-          <MotionConfig reducedMotion="user">
-            <AnimatePresence initial={false}>
-              {bulkRender && (
-                <motion.div
-                  key="bulk-over-header"
-                  {...bulkBarFade}
-                  className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-10 items-center ps-10 pe-(--card-px)"
-                >
-                  <DataTableBulkActions
-                    table={table}
-                    cache={selectionCache}
-                    render={bulkRender}
-                    className="pointer-events-auto min-h-0 flex-nowrap"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </MotionConfig>
+          <AnimatePresence initial={false}>
+            {bulkRender && (
+              <motion.div
+                key="bulk-over-header"
+                {...bulkBarFade}
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-10 items-center ps-10 pe-(--card-px)"
+              >
+                <DataTableBulkActions
+                  table={table}
+                  cache={selectionCache}
+                  render={bulkRender}
+                  className="pointer-events-auto min-h-0 flex-nowrap"
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
         <Table
           ref={tableRef}

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Carousel,
   CarouselContent,
@@ -44,4 +45,17 @@ export const Default: Story = {
       </Carousel>
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = canvas.getByRole('button', { name: 'Next slide' });
+    await waitFor(() => expect(next).toBeEnabled());
+    next.focus();
+    const [first, second] = canvas.getAllByRole('group');
+    if (!first || !second) throw new Error('Missing carousel slides');
+    const start = first.getBoundingClientRect().left;
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(second.getBoundingClientRect().left).toBeCloseTo(start, 0);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(first.getBoundingClientRect().left).toBeCloseTo(start, 0);
+  },
 };

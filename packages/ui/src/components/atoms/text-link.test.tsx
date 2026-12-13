@@ -152,5 +152,5 @@ test('external: the word joiner before the arrow is hidden with it, out of the a
       Docs
     </TextLink>,
   );
-  expect(html).toMatch(/<span aria-hidden="true">⁠<svg/);
+  expect(html).toMatch(/<span aria-hidden="true" class="whitespace-nowrap">⁠<svg/);
 });

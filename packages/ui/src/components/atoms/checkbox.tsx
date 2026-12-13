@@ -2,6 +2,7 @@
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 
+import { toggleMotionProps } from "../../hooks/use-user-toggle-motion.ts"
 import { cn } from "@vendure-io/ui/lib/utils"
 import {
   useFieldControlProps,
@@ -33,7 +34,7 @@ import {
 // The DataTable delays the root, the ::before and the indicator for its
 // select-all ripple.
 const rootTransition =
-  "[transition:border-color_var(--transition-duration-fast)_var(--ease-soft),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] data-checked:[transition:border-color_var(--transition-duration-normal)_var(--ease-out),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] data-indeterminate:[transition:border-color_var(--transition-duration-normal)_var(--ease-out),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] not-data-disabled:active:scale-95 motion-reduce:active:scale-100"
+  "[transition:border-color_var(--transition-duration-fast)_var(--ease-soft),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] data-checked:[transition:border-color_var(--transition-duration-normal)_var(--ease-out),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] data-indeterminate:[transition:border-color_var(--transition-duration-normal)_var(--ease-out),box-shadow_var(--transition-duration-fast)_var(--ease-soft),opacity_var(--transition-duration-moderate)_var(--ease-default),scale_var(--transition-duration-fast)_var(--ease-press)] motion-safe:not-data-disabled:active:not-focus-visible:scale-95 data-key-toggle:transition-none! data-key-toggle:before:transition-none! data-key-toggle:[&_[data-slot=checkbox-indicator]]:transition-none! data-key-toggle:[&_path]:transition-none!"
 
 // `--checkbox-hole` is how far open the hole is: 1 leaves no fill, 0 a full
 // box. The root sets it and builds `--checkbox-clip` from it once; the fill
@@ -79,6 +80,7 @@ function Checkbox({ className, indeterminate, ...props }: CheckboxPrimitive.Root
       )}
       indeterminate={indeterminate}
       {...useFieldControlProps(props)}
+      {...toggleMotionProps(props)}
     >
       {/* Kept mounted: the fill reveals the mark while checking and hides it
           again while unchecking. */}

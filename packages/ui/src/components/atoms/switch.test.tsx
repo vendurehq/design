@@ -23,7 +23,9 @@ describe('Switch motion', () => {
   });
 
   test('the thumb slides with translate, not a margin or a position', () => {
-    expect(thumb(html)).toContain('group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)]');
+    expect(thumb(html)).toContain('data-checked:translate-x-[calc(100%-2px)]');
+    expect(thumb(html)).toContain('rtl:data-checked:-translate-x-[calc(100%-2px)]');
+    expect(thumb(html)).toContain('rtl:origin-right rtl:data-checked:origin-left');
     expect(thumb(html)).not.toMatch(/(^|\s)(left|right|ml|mr)-/);
   });
 
@@ -32,7 +34,12 @@ describe('Switch motion', () => {
   test('a press stretches the thumb from its resting side, not while disabled', () => {
     const classes = thumb(html);
     expect(classes).toContain('origin-left data-checked:origin-right');
-    expect(classes).toContain('motion-safe:group-[:active:not([data-disabled])]/switch:scale-x-[1.15]');
+    expect(classes).toContain('motion-safe:group-[:active:not(:focus-visible,[data-disabled],[aria-readonly=true])]/switch:scale-x-[1.15]');
+  });
+
+  test('keyboard activation skips thumb and track transitions', () => {
+    expect(track(html)).toContain('data-key-toggle:transition-none!');
+    expect(thumb(html)).toContain('group-data-key-toggle/switch:transition-none!');
   });
 
   test('moves by transitions only', () => {
@@ -50,8 +57,8 @@ describe('Switch motion', () => {
 });
 
 // A controlled `checked` that the page sets from code shows at once. The
-// press stretch stays; the slide and the colour fades are gone. A click or a
-// Space press moves the thumb: that path is covered by the story play tests
+// press stretch stays; the slide and the colour fades are gone. Only pointer toggles slide
+// the thumb: that path is covered by the story play tests
 // (the `SetFromCode` and `Toggle` stories), because the package has no DOM
 // test environment. `use-user-toggle-motion.test.ts` pins the decision.
 describe('Switch programmatic changes', () => {
@@ -63,7 +70,7 @@ describe('Switch programmatic changes', () => {
       expect(classes).not.toMatch(/\[transition:[^\]]*(translate|background-color|border-color)/);
     }
     expect(thumb(controlled)).toContain('[transition:scale_var(--transition-duration-fast)_var(--ease-press)]');
-    expect(thumb(controlled)).toContain('motion-safe:group-[:active:not([data-disabled])]/switch:scale-x-[1.15]');
+    expect(thumb(controlled)).toContain('motion-safe:group-[:active:not(:focus-visible,[data-disabled],[aria-readonly=true])]/switch:scale-x-[1.15]');
   });
 
   test('an uncontrolled switch only changes by the user, so it keeps the motion', () => {

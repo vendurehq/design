@@ -19,6 +19,7 @@ describe('Button press feedback', () => {
   test('scales on :active, with a reduced-motion fallback', () => {
     const tokens = buttonTokens(<Button>Save</Button>);
     expect(tokens).toContain('active:scale-[0.97]');
+    expect(tokens).toContain('focus-visible:active:scale-none');
     expect(tokens).toContain('motion-reduce:active:scale-none');
     expect(tokens).not.toContain('motion-reduce:active:scale-100');
     expect(tokens).toContain(

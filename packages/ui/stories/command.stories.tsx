@@ -278,8 +278,7 @@ function PaletteBody() {
  * each keystroke shows the new results at once, at their new height, with the
  * highlight already on the first result. The highlight and the row tint move
  * with the selection in the same frame, also on a held arrow key.
- * Only the dialog moves: it drops 6px from 98% as it opens and closes in
- * 110ms. Under reduced motion it only fades.
+ * The palette and its scrim open and close immediately.
  */
 export const Palette: Story = {
   parameters: { docs: { story: { inline: false, height: '560px' } } },
@@ -300,7 +299,12 @@ export const Palette: Story = {
     const document = canvasElement.ownerDocument;
     const body = within(document.body);
     const input = await body.findByRole('combobox');
-    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    for (const slot of ['dialog-content', 'dialog-overlay']) {
+      const element = document.querySelector<HTMLElement>(`[data-slot=${slot}]`);
+      if (!element) throw new Error(`Missing ${slot}`);
+      await expect(getComputedStyle(element).transitionProperty).toBe('none');
+      await expect(getComputedStyle(element).opacity).toBe('1');
+    }
     const list = document.querySelector<HTMLElement>('[cmdk-list]');
     if (!list) throw new Error('The palette has no list');
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -371,8 +375,7 @@ export const PaletteMessages: Story = {
 
 /**
  * The sliding highlight and the footer without the dialog. Outside the
- * palette the highlight eases from item to item. Move with the arrow keys or
- * the pointer. Pinned to the light page theme.
+ * palette the highlight follows the pointer. Arrow keys move it immediately. Pinned to the light page theme.
  */
 export const SlidingHighlight: Story = {
   globals: { theme: 'light' },
@@ -385,4 +388,16 @@ export const SlidingHighlight: Story = {
       )}
     </LightAndDark>
   ),
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getAllByRole('combobox')[0];
+    const root = input?.closest('[cmdk-root]');
+    if (!input || !root) throw new Error('Missing command input');
+    input.focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    const highlight = root.querySelector<HTMLElement>('[data-slot=command-highlight]');
+    const selected = root.querySelector<HTMLElement>('[cmdk-item][data-selected=true]');
+    if (!highlight || !selected) throw new Error('Missing highlight or selection');
+    await expect(highlight.getBoundingClientRect().top).toBeCloseTo(selected.getBoundingClientRect().top, 0);
+    await expect(highlight.getAnimations()).toHaveLength(0);
+  },
 };

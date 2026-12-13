@@ -137,8 +137,8 @@ function SingleChoiceCardGroup({
 // so Motion glides it between them.
 // - A pointer pick glides on a spring with no bounce (0.25s). A new pick
 //   mid-flight retargets from where the edge is.
-// - Arrow keys repeat, so the edge jumps there and fades in `fast`.
-// - Reduced motion: no glide, the same `fast` fade.
+// - Arrow keys repeat, so the edge jumps there immediately.
+// - Reduced motion: a pointer pick fades in `fast`.
 // - The first render and a remount do not animate.
 // The 2px line is an inset box-shadow, not a border: Motion corrects a shadow
 // and a pixel radius while the edge stretches between cards of different
@@ -157,7 +157,8 @@ function SelectedEdge({ edgeId, input }: { edgeId: string; input: ChoiceCardInpu
   // wraps it in MotionConfig.
   const reduce = useReducedMotion() ?? false;
   // `input` is null on the first render of the group: nothing animates then.
-  const jump = reduce || input === 'keyboard';
+  const fade = reduce && input === 'pointer';
+  const jump = input !== 'pointer' || reduce;
   return (
     <motion.span
       ref={ref}
@@ -171,9 +172,13 @@ function SelectedEdge({ edgeId, input }: { edgeId: string; input: ChoiceCardInpu
         // biome-ignore lint/plugin/no-raw-radius: motion measures the radius for the layout animation
         ...(radius !== undefined ? { borderRadius: radius } : null),
       }}
-      initial={jump && input !== null ? { opacity: 0 } : false}
+      initial={fade ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
-      transition={jump ? { layout: { duration: 0 }, opacity: FADE } : { layout: GLIDE }}
+      transition={
+        jump
+          ? { layout: { duration: 0 }, opacity: fade ? FADE : { duration: 0 } }
+          : { layout: GLIDE }
+      }
     />
   );
 }

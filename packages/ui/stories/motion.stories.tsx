@@ -70,7 +70,7 @@ function PageSwitchDemo() {
  * new content comes back with `animate-page-reload`: from 35% opacity, a 3px
  * blur and a 3px drop (opacity 240ms, blur and position 280ms, on `ease-out`).
  * At the same time a 2px brand line under the top bar grows from the start
- * edge once with `animate-page-switch-line` (`duration-page-switch`, 420ms).
+ * edge once with `animate-page-switch-line` (`duration-page-switch`, 280ms).
  * With reduced motion the content only fades
  * (`motion-reduce:animate-page-reload-fade`) and the line is hidden.
  */
