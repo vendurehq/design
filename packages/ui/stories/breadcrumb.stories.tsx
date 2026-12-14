@@ -505,6 +505,8 @@ export const WithMenuLongName: Story = {
     await expect(crumb.getBoundingClientRect().right).toBeLessThanOrEqual(trail.getBoundingClientRect().right);
     await expect(shown().scrollWidth).toBeGreaterThan(shown().clientWidth);
     await expect(getComputedStyle(shown()).textOverflow).toBe('ellipsis');
+    // The tooltip listens for the pointer from the first painted frame on.
+    await painted();
     await userEvent.hover(crumb);
     const tooltip = await within(document.body).findByText('Feature: checkout redesign with saved payment methods', {
       selector: '[data-slot="tooltip-content"]',
