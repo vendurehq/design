@@ -58,7 +58,7 @@ jobs:
             printf 'Storybook-Preview-URL: %s\n\nBuilt from commit %s.\n\nNo story links: the list could not be created. %s.\n' \
               "$PREVIEW_URL" "$commit" "$run" > "$COMMENT_FILE"
           else
-            printf 'Storybook-Preview-URL: none\n\n**The preview for the latest commit %s failed.** There is no Storybook link for it. %s.\n' \
+            printf 'Storybook-Preview-URL: none\n\n**The preview for commit %s failed.** There is no Storybook link for it. %s.\n' \
               "$commit" "$run" > "$COMMENT_FILE"
           fi
 

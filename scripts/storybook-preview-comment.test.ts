@@ -463,7 +463,7 @@ describe('deploy-preview workflow', () => {
     expect(comments).toEqual([
       `Storybook-Preview-URL: none
 
-**The preview for the latest commit [\`${head.slice(0, 7)}\`](https://github.com/vendurehq/design/pull/7/commits/${head}) failed.** There is no Storybook link for it. [Open the failed run](https://github.com/vendurehq/design/actions/runs/99/attempts/2).
+**The preview for commit [\`${head.slice(0, 7)}\`](https://github.com/vendurehq/design/pull/7/commits/${head}) failed.** There is no Storybook link for it. [Open the failed run](https://github.com/vendurehq/design/actions/runs/99/attempts/2).
 `,
     ]);
     runWorkflow(comments, { head });
