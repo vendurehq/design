@@ -183,6 +183,15 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;');
 }
 
+/**
+ * Puts a `<br>` in each empty line of Shiki's HTML. An empty line is an empty
+ * grid row with no height, and a text selection skips it. A `min-height` would
+ * give the height only. Token text is escaped, so only line elements match.
+ */
+function fillBlankLines(html: string): string {
+  return html.replace(/(<span class="line[^"]*">)(?=<\/span>)/g, '$1<br>');
+}
+
 const darkModeClassNames = cn(
   'dark:[&_.shiki]:!text-[var(--shiki-dark)]',
   'dark:[&_.shiki]:![font-style:var(--shiki-dark-font-style)]',
@@ -426,15 +435,6 @@ const codeBlockContentClassName = cn(
   '[&_.line]:w-full',
   '[&_.line]:relative',
 );
-
-/**
- * Puts a `<br>` in each empty line of Shiki's HTML. An empty line is an empty
- * grid row with no height, and a text selection skips it. A `min-height` would
- * give the height only. Token text is escaped, so only line elements match.
- */
-function fillBlankLines(html: string): string {
-  return html.replace(/(<span class="line[^"]*">)(?=<\/span>)/g, '$1<br>');
-}
 
 interface SyntaxHighlightedContentProps {
   code: string;

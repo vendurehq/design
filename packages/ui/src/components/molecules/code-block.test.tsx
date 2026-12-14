@@ -297,21 +297,6 @@ describe('matchFileTypeIcon', () => {
   });
 });
 
-describe('CodeBlock', () => {
-  test('the module exports only the component API', () => {
-    expect(Object.keys(codeBlock).sort()).toEqual(['CodeBlock', 'CodeBlockAction']);
-  });
-
-  test('the root sets no outer margin', () => {
-    const html = renderToStaticMarkup(
-      <codeBlock.CodeBlock language="bash">npm install</codeBlock.CodeBlock>,
-    );
-    const root = html.match(/<div[^>]*data-slot="code-block"[^>]*>/)?.[0] ?? '';
-    expect(root).not.toBe('');
-    expect(root).not.toMatch(/\bm[trblxy]?-\d/);
-  });
-});
-
 describe('CodeBlock blank lines', () => {
   const { CodeBlock } = codeBlock;
   const lines = (code: string) =>
@@ -328,6 +313,21 @@ describe('CodeBlock blank lines', () => {
 
   test('a line of spaces and a line of code stay as they are', () => {
     expect(lines('a\n  \nb')).toEqual(['a', '  ', 'b']);
+  });
+});
+
+describe('CodeBlock', () => {
+  test('the module exports only the component API', () => {
+    expect(Object.keys(codeBlock).sort()).toEqual(['CodeBlock', 'CodeBlockAction']);
+  });
+
+  test('the root sets no outer margin', () => {
+    const html = renderToStaticMarkup(
+      <codeBlock.CodeBlock language="bash">npm install</codeBlock.CodeBlock>,
+    );
+    const root = html.match(/<div[^>]*data-slot="code-block"[^>]*>/)?.[0] ?? '';
+    expect(root).not.toBe('');
+    expect(root).not.toMatch(/\bm[trblxy]?-\d/);
   });
 });
 

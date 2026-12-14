@@ -1092,33 +1092,6 @@ export const CopyOptionsWithActions: Story = {
 };
 
 /**
- * Four versions in a narrow block with a long filename. All four fit. They
- * cover the filename while open.
- */
-export const CopyOptionsNarrow: Story = {
-  args: {
-    language: 'bash',
-    filename: 'scripts/create-a-new-shop.sh',
-    children: NPM_CREATE.value,
-    copyOptions: CREATE_COMMANDS,
-  },
-  render: (args) => (
-    <div className="w-[320px]">
-      <CodeBlock {...args} />
-    </div>
-  ),
-  beforeEach: firstVisit,
-  play: async ({ canvasElement }) => {
-    const { block, group, main, option } = copyParts(canvasElement);
-    await hoverUntil(main, () => group.hasAttribute('data-open'));
-    await expect(option('npm').getBoundingClientRect().left).toBeGreaterThan(
-      block.getBoundingClientRect().left,
-    );
-    await userEvent.unhover(group);
-  },
-};
-
-/**
  * Four versions and an extra action in a 290px block, in both directions. The
  * options take less room around their names, so all four fit beside the action.
  */
@@ -1181,5 +1154,32 @@ export const CopyOptionsNarrowWithActions: Story = {
       await userEvent.unhover(far);
       main.blur();
     }
+  },
+};
+
+/**
+ * Four versions in a narrow block with a long filename. All four fit. They
+ * cover the filename while open.
+ */
+export const CopyOptionsNarrow: Story = {
+  args: {
+    language: 'bash',
+    filename: 'scripts/create-a-new-shop.sh',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+  },
+  render: (args) => (
+    <div className="w-[320px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  beforeEach: firstVisit,
+  play: async ({ canvasElement }) => {
+    const { block, group, main, option } = copyParts(canvasElement);
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await expect(option('npm').getBoundingClientRect().left).toBeGreaterThan(
+      block.getBoundingClientRect().left,
+    );
+    await userEvent.unhover(group);
   },
 };
