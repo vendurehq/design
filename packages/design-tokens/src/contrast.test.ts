@@ -305,6 +305,12 @@ const alertFill = (themeName: string, tone: string) =>
   themeName === 'dark'
     ? `color-mix(in oklab, ${tone} ${alertDarkMix}%, transparent)`
     : `color-mix(in oklab, ${tone} ${alertLightMix}%, var(--card))`;
+// Keyword and property colours of CodeBlock's Shiki themes, github-light and
+// github-dark-default, before any replacement.
+const codeBlockSyntaxColors: Record<string, Record<string, string>> = {
+  light: { keyword: '#d73a49', property: '#e36209' },
+  dark: { keyword: '#ff7b72', property: '#ffa657' },
+};
 const textPairs = [
   ['card-foreground', 'card'],
   ['popover-foreground', 'popover'],
@@ -507,7 +513,7 @@ for (const [themeName, theme] of Object.entries(themes)) {
       }
     }
 
-    // CodeBlock swaps github-light's orange for a darker one; light mode only.
+    // CodeBlock swaps some github-light colours for darker ones; light mode only.
     if (themeName === 'light') {
       for (const [from, to] of Object.entries(githubLightReplacements)) {
         for (const surface of surfaces) {
@@ -517,6 +523,27 @@ for (const [themeName, theme] of Object.entries(themes)) {
             ).toBeGreaterThanOrEqual(MIN_CONTRAST);
           });
         }
+      }
+
+      test('the github-light keyword red fails on a highlighted CodeBlock line', () => {
+        expect(contrastOfValues(theme, '#d73a49', 'var(--code-highlight)', 'card')).toBeLessThan(
+          MIN_CONTRAST,
+        );
+      });
+    }
+
+    // The colours CodeBlock shows on its tinted lines, which sit on the card.
+    // Listed by their original theme colour, not read from the replacements: a
+    // colour that loses its replacement is then measured as the theme has it.
+    for (const [token, original] of Object.entries(codeBlockSyntaxColors[themeName] ?? {})) {
+      const shown =
+        themeName === 'light' ? (githubLightReplacements[original] ?? original) : original;
+      for (const fill of ['card', 'code-highlight', 'code-diff-add', 'code-diff-remove']) {
+        test(`CodeBlock ${token} (${original} in the theme) on ${fill} >= 4.5`, () => {
+          expect(contrastOfValues(theme, shown, `var(--${fill})`, 'card')).toBeGreaterThanOrEqual(
+            MIN_CONTRAST,
+          );
+        });
       }
     }
 
