@@ -150,16 +150,34 @@ describe('copyTextOf', () => {
     expect(await shown(language, code)).toBe(code);
   });
 
-  // Shiki empties these strings on screen. The copied code must still run.
-  const strings: [string, string][] = [
-    ['sh', 'echo "# [!code ++]"'],
-    ['sh', "echo '[!code highlight]'"],
-    ['json', '[\n  "# [!code hl]"\n]'],
-    ['ts', "'[!code hl]'"],
-    ['yaml', 'a: "[!code focus] b"'],
+  // Shiki hides these markers on screen, but they are not comments. The copied
+  // code must still run.
+  const literals: [string, string, string][] = [
+    ['a double-quoted string', 'sh', 'echo "# [!code ++]"'],
+    ['a single-quoted string', 'sh', "echo '[!code highlight]'"],
+    ['a JSON string', 'json', '[\n  "# [!code hl]"\n]'],
+    ['a YAML string', 'yaml', 'a: "[!code focus] b"'],
+    ['a plain YAML value', 'yaml', 'a:\n  - // [!code hl]'],
+    ['a quoted plain-text value', 'text', 'a="[!code hl]"\n"# [!code hl]"'],
+    ['an unquoted shell word', 'sh', 'echo // [!code hl]'],
+    ['escaped quotes', 'ts', String.raw`'it\'s // [!code hl]'`],
+    ['escaped double quotes', 'sh', String.raw`echo "a \"b\" // [!code hl]"`],
+    ['interpolation', 'sh', 'echo "$HOME // [!code hl]"'],
+    ['a template literal line', 'ts', 'const t = `\n// [!code highlight]\n  # [!code ++]\n`;'],
+    ['template interpolation', 'ts', 'const t = `\n$' + '{a} // [!code hl]\n// [!code hl]\n`;'],
+    ['JSX text', 'tsx', '<p>\n  // [!code hl]\n</p>'],
+    ['a Python docstring', 'py', '"""\n# [!code hl]\n"""'],
+    ['a heredoc', 'sh', 'cat <<EOF\n# [!code hl]\nEOF'],
   ];
-  test.each(strings)('keeps a string at the end of a line: %s %s', async (language, code) => {
+  test.each(literals)('keeps a marker in %s', async (_, language, code) => {
     expect(await copied(language, code)).toBe(code);
+  });
+
+  test('leaves out an annotation after a quoted marker', async () => {
+    expect(await copied('sh', `echo "# [!code ++]" '[!code hl]' # [!code hl]`)).toBe(
+      `echo "# [!code ++]" '[!code hl]'`,
+    );
+    expect(await copied('ts', 'f(`a // [!code hl]`); // [!code ++]')).toBe('f(`a // [!code hl]`);');
   });
 
   test('keeps indentation, blank lines and each line ending', async () => {

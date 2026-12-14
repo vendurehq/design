@@ -91,28 +91,60 @@ function withoutNotations(source: string, shown: string): string {
   return (source.slice(0, end) + shown.slice(end)).trimEnd();
 }
 
+type Highlighter = Awaited<ReturnType<typeof getHighlighter>>;
+
+/**
+ * Tells whether the text at a place in the source is a comment. Shiki also reads
+ * a string that ends a line (`echo "# [!code ++]"`) or a line of a template
+ * literal as a notation, and hides it. That text is code, so the copy keeps it.
+ * `ini` also stands in for languages without a grammar, so there only a string
+ * is known not to be a comment.
+ */
+function commentFinder(highlighter: Highlighter, code: string, language: SupportedLanguage) {
+  const lines = highlighter.codeToTokensBase(code, {
+    lang: language,
+    theme: 'github-light',
+    includeExplanation: 'scopeName',
+  });
+  return (line: number, column: number) => {
+    let end = 0;
+    const part = lines[line]
+      ?.flatMap((token) => token.explanation ?? [])
+      .find(({ content }) => {
+        end += content.length;
+        return end > column;
+      });
+    const isIn = (kind: string) =>
+      part?.scopes.some(({ scopeName }) => scopeName.split('.')[0] === kind) ?? false;
+    return language === 'ini' ? !isIn('string') : isIn('comment');
+  };
+}
+
 /**
  * Passes on the source without the notations that the transformers before it
  * removed. Lines without a notation, and all line endings, stay as they are.
  */
-function transformerCopyText(source: string, onText: (text: string) => void): ShikiTransformer {
+function transformerCopyText(
+  source: string,
+  isComment: ReturnType<typeof commentFinder>,
+  onText: (text: string) => void,
+): ShikiTransformer {
   // Line texts at the even indexes, the line endings between them at the odd ones.
   const parts = source.split(/(\r?\n)/);
-  const lines: { node: LineNode; isString: boolean }[] = [];
+  const lines: LineNode[] = [];
   return {
     name: 'vendure:copy-text',
     line(node) {
-      // Shiki also reads a string at the end of a line as a comment, and empties
-      // it. Its text is code, so the copy keeps it.
-      const lastToken = node.children.at(-1);
-      lines.push({ node, isString: /^\s*["']/.test(lastToken ? textOf(lastToken) : '') });
+      lines.push(node);
     },
     code(code) {
       const shown = new Set<unknown>(code.children);
       let text: string | undefined;
-      lines.forEach(({ node, isString }, index) => {
+      lines.forEach((node, index) => {
         let line = parts[index * 2] ?? '';
-        if (NOTATION.test(line) && !isString) {
+        // Shiki reads notations at the end of a line only, so the last one decides.
+        const notation = line.toLowerCase().lastIndexOf('[!code');
+        if (notation !== -1 && isComment(index, notation)) {
           if (!shown.has(node)) return;
           line = withoutNotations(line, node.children.map(textOf).join(''));
         }
@@ -153,9 +185,13 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
         transformerNotationFocus({ matchAlgorithm: 'v3' }),
         transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
         // Last: it reads what the others removed.
-        transformerCopyText(code, (text) => {
-          copyText = text;
-        }),
+        ...(NOTATION.test(code)
+          ? [
+              transformerCopyText(code, commentFinder(highlighter, code, language), (text) => {
+                copyText = text;
+              }),
+            ]
+          : []),
       ],
     });
     return { html, copyText };
