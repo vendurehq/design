@@ -699,6 +699,22 @@ describe('DataTable empty state', () => {
     expect(markup).toContain('No countries yet');
     expect(markup).not.toContain('No results');
   });
+
+  // Without the block, the copy centres on the whole table and a narrow card
+  // cuts it off. The NarrowEmpty stories measure where it lands.
+  test('every empty state sits in the block that keeps to the visible width', () => {
+    const inBlock = (node: React.ReactElement) =>
+      html(node).match(
+        /<td[^>]*colSpan="2"[^>]*><div data-slot="data-table-empty"[^>]*>(.*?)<\/div><\/td>/,
+      )?.[1];
+    expect(inBlock(<DataTable rows={[]} columns={columns} />)).toBe('No results');
+    expect(inBlock(<DataTable rows={[]} columns={columns} emptyState={<p>None yet</p>} />)).toBe(
+      '<p>None yet</p>',
+    );
+    expect(inBlock(<DataTable rows={undefined} columns={columns} expectedTotal={0} />)).toBe(
+      'No results',
+    );
+  });
 });
 
 describe('DataTable controlled state reports the resolved value', () => {

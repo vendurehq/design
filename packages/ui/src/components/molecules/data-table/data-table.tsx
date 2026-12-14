@@ -100,6 +100,22 @@ const NO_ROWS: never[] = [];
 // The built-in empty-state cell.
 const EMPTY_CELL_CLASS = 'text-muted-foreground h-24 text-center';
 
+// The empty content keeps to the visible part of the table. The cell spans
+// every column, so on a table wider than its container the copy would centre
+// on columns that are scrolled out of view. This block is as wide as the cell
+// less the hidden part, and sticks at the cell's own start padding, so it has
+// the same place at every scroll position. The Table sets the two overflow
+// lengths on its container; their sum does not change with the scroll, so
+// scrolling causes no layout. Both are 0 on a table that fits. The padding
+// keeps the copy clear of the 32px edge fades. Cells do not wrap their text,
+// this block does.
+const EMPTY_CONTENT_CLASS = cn(
+  '[--empty-overflow:calc(var(--table-overflow-start,0px)+var(--table-overflow-end,0px))]',
+  'sticky start-(--card-ps,0px) w-[calc(100%-var(--empty-overflow))]',
+  'px-[max(0px,min(var(--empty-overflow),--spacing(8))-var(--card-px,0px))]',
+  'wrap-anywhere whitespace-normal',
+);
+
 // The row link is a stretched link, like ListRowLink: one real link per row,
 // whose ::after covers the row (the row is `relative`), so a click on any point
 // of the row opens it, while keyboard and screen reader users get one tab stop
@@ -1547,7 +1563,9 @@ function DataTable<TData>({
                 className={cn('hover:bg-transparent', firstLoad && 'invisible')}
               >
                 <TableCell colSpan={Math.max(columnCount, 1)} className={EMPTY_CELL_CLASS}>
-                  {emptyState ?? l.empty}
+                  <div data-slot="data-table-empty" className={EMPTY_CONTENT_CLASS}>
+                    {emptyState ?? l.empty}
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
