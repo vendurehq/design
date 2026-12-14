@@ -305,11 +305,32 @@ const alertFill = (themeName: string, tone: string) =>
   themeName === 'dark'
     ? `color-mix(in oklab, ${tone} ${alertDarkMix}%, transparent)`
     : `color-mix(in oklab, ${tone} ${alertLightMix}%, var(--card))`;
-// Keyword and property colours of CodeBlock's Shiki themes, github-light and
+// Every text colour of CodeBlock's Shiki themes, github-light and
 // github-dark-default, before any replacement.
 const codeBlockSyntaxColors: Record<string, Record<string, string>> = {
-  light: { keyword: '#d73a49', property: '#e36209' },
-  dark: { keyword: '#ff7b72', property: '#ffa657' },
+  light: {
+    text: '#24292e',
+    comment: '#6a737d',
+    keyword: '#d73a49',
+    constant: '#005cc5',
+    function: '#6f42c1',
+    string: '#032f62',
+    tag: '#22863a',
+    parameter: '#e36209',
+    bracket: '#586069',
+    invalid: '#b31d28',
+  },
+  dark: {
+    text: '#e6edf3',
+    comment: '#8b949e',
+    keyword: '#ff7b72',
+    constant: '#79c0ff',
+    function: '#d2a8ff',
+    string: '#a5d6ff',
+    tag: '#7ee787',
+    parameter: '#ffa657',
+    invalid: '#ffa198',
+  },
 };
 const textPairs = [
   ['card-foreground', 'card'],
@@ -524,15 +545,10 @@ for (const [themeName, theme] of Object.entries(themes)) {
           });
         }
       }
-
-      test('the github-light keyword red fails on a highlighted CodeBlock line', () => {
-        expect(contrastOfValues(theme, '#d73a49', 'var(--code-highlight)', 'card')).toBeLessThan(
-          MIN_CONTRAST,
-        );
-      });
     }
 
-    // The colours CodeBlock shows on its tinted lines, which sit on the card.
+    // The colours CodeBlock shows on a plain line and on each tinted line, which
+    // all sit on the card.
     // Listed by their original theme colour, not read from the replacements: a
     // colour that loses its replacement is then measured as the theme has it.
     for (const [token, original] of Object.entries(codeBlockSyntaxColors[themeName] ?? {})) {
