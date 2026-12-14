@@ -1,0 +1,243 @@
+import { fontFamily } from '@vendure-io/design-tokens';
+import type { Meta, StoryObj } from '@storybook/react';
+import { ChevronDownIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbMenu,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '../src/components/atoms/breadcrumb.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../src/components/atoms/table.tsx';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../src/components/molecules/segmented-control.tsx';
+
+const meta = {
+  title: 'Foundations/Typography',
+  tags: ['!autodocs'],
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+// The stack a browser uses until Inter arrives: the token without Inter.
+const beforeInter = fontFamily.sans
+  .split(', ')
+  .filter((name) => name !== '"Inter Variable"' && name !== '"Inter"')
+  .join(', ');
+
+const labels = [
+  { text: 'Global settings', spec: '14px regular', className: 'text-sm' },
+  { text: 'Products', spec: '14px regular', className: 'text-sm' },
+  { text: 'Product variants', spec: '14px medium', className: 'text-sm font-medium' },
+  { text: 'Administrators', spec: '14px semibold', className: 'text-style-card-title' },
+  { text: 'Order total', spec: '14px bold', className: 'text-sm font-bold' },
+  { text: 'Shipping methods', spec: '16px semibold', className: 'text-style-section-title' },
+  { text: 'Global settings', spec: '22px semibold', className: 'text-style-page-title' },
+  { text: 'Příliš žluťoučký kůň', spec: 'Czech, 14px regular', className: 'text-sm' },
+  { text: 'Phương thức thanh toán', spec: 'Vietnamese, 14px medium', className: 'text-sm font-medium' },
+  { text: 'Настройки магазина', spec: 'Russian, 14px regular', className: 'text-sm' },
+  {
+    text: 'Standardversandkategorie für neue Produktvarianten',
+    spec: 'German, 14px medium',
+    className: 'text-sm font-medium',
+  },
+  { text: 'الإعدادات العامة', spec: 'Arabic (not in Inter), 14px regular', className: 'text-sm' },
+];
+
+const sections = [
+  { value: 'global-settings', label: 'Global settings' },
+  { value: 'products', label: 'Products' },
+  { value: 'shipping-methods', label: 'Shipping methods' },
+];
+
+const sampleText = labels.map((label) => label.text).join('');
+const px = (value: number) => `${value.toFixed(1)}px`;
+
+/** Loads every Inter file the labels need, so the loaded text is really Inter. */
+function useInterLoaded() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let current = true;
+    document.fonts.load('400 14px "Inter Variable"', sampleText).then(() => {
+      if (current) setLoaded(true);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return loaded;
+}
+
+function ComparisonRow({ text, spec, className, loaded }: (typeof labels)[number] & { loaded: boolean }) {
+  const before = useRef<HTMLSpanElement>(null);
+  const after = useRef<HTMLSpanElement>(null);
+  const [widths, setWidths] = useState<{ before: number; after: number }>();
+  useEffect(() => {
+    if (!loaded || !before.current || !after.current) return;
+    setWidths({
+      before: before.current.getBoundingClientRect().width,
+      after: after.current.getBoundingClientRect().width,
+    });
+  }, [loaded]);
+  return (
+    <TableRow data-testid="comparison">
+      <TableCell className="text-muted-foreground">{spec}</TableCell>
+      <TableCell>
+        <span ref={before} data-stage="before" className={className} style={{ fontFamily: beforeInter }}>
+          {text}
+        </span>
+      </TableCell>
+      <TableCell>
+        <span ref={after} data-stage="after" className={className} style={{ fontFamily: fontFamily.sans }}>
+          {text}
+        </span>
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {widths ? px(Math.abs(widths.after - widths.before)) : null}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+/** The section menu is the last crumb (16px) on a list page, and before the page name (14px) on a detail page. */
+function SectionBreadcrumb({ section: initial, page }: { section: string; page?: string }) {
+  const [section, setSection] = useState(initial);
+  return (
+    <Breadcrumb aria-label={page ? 'Detail page' : 'List page'}>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Dashboard</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem aria-current={page ? undefined : 'page'}>
+          <BreadcrumbMenu
+            label="Section"
+            options={sections}
+            value={section}
+            onValueChange={setSection}
+            className={page ? undefined : 'text-base'}
+          />
+        </BreadcrumbItem>
+        {page ? (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{page}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : null}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
+
+function FontLoadingPage() {
+  const loaded = useInterLoaded();
+  const [stage, setStage] = useState('before');
+  return (
+    <div className="bg-background text-foreground max-w-5xl space-y-8 p-6">
+      <header>
+        <h1 className="text-style-page-title">Font loading</h1>
+        <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+          Text shows in an installed font until Inter arrives. css/fonts scales that font to the
+          widths of Inter, so labels and the controls after them barely move. Switch the stage and
+          watch the arrows.
+        </p>
+      </header>
+      <section className="space-y-4">
+        <SegmentedControl aria-label="Stage" value={stage} onValueChange={setStage}>
+          <SegmentedControlItem value="before">Before Inter loads</SegmentedControlItem>
+          <SegmentedControlItem value="after">Inter loaded</SegmentedControlItem>
+        </SegmentedControl>
+        <div
+          data-testid="demo"
+          className="space-y-3 rounded-lg border p-4"
+          style={{ fontFamily: stage === 'before' ? beforeInter : fontFamily.sans }}
+        >
+          <SectionBreadcrumb section="global-settings" />
+          <SectionBreadcrumb section="products" page="Linen shirt" />
+          <p className="flex items-center gap-2">
+            {/* The title role sets the token stack, so the sample font is inherited here. */}
+            <span className="text-style-page-title" style={{ fontFamily: 'inherit' }}>
+              Global settings
+            </span>
+            <ChevronDownIcon data-testid="arrow" aria-hidden="true" className="size-4" />
+          </p>
+        </div>
+      </section>
+      <section>
+        <h2 className="text-style-section-title mb-3">Width of each label</h2>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Text</TableHead>
+              <TableHead>Before Inter loads</TableHead>
+              <TableHead>Inter loaded</TableHead>
+              <TableHead className="text-right">Change</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {labels.map((label) => (
+              <ComparisonRow key={label.spec + label.text} {...label} loaded={loaded} />
+            ))}
+          </TableBody>
+        </Table>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * Compares each label before and after Inter arrives. The first column uses the
+ * token stack without Inter, as a browser does on a slow load.
+ */
+export const FontLoading: Story = {
+  render: () => <FontLoadingPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rows = canvas.getAllByTestId('comparison');
+    await waitFor(() => expect(rows[0]?.lastElementChild).toHaveTextContent('px'));
+
+    const faces = [...document.fonts].filter((face) => face.family.includes('Inter Fallback'));
+    await expect(faces).toHaveLength(4);
+
+    // A computer without Arial or a font of its widths uses the system font.
+    const hasFallback = faces.some((face) => face.status === 'loaded');
+    for (const row of hasFallback ? rows : []) {
+      const before = row.querySelector('[data-stage=before]')!.getBoundingClientRect();
+      const after = row.querySelector('[data-stage=after]')!.getBoundingClientRect();
+      await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(after.width * 0.04);
+      await expect(before.height).toBe(after.height);
+    }
+
+    // The switch changes the font of the sample, and the arrows stay in place.
+    const demo = canvas.getByTestId('demo');
+    const arrows = [
+      ...canvas.getAllByRole('button', { name: /Section/ }).map((menu) => menu.lastElementChild!),
+      canvas.getByTestId('arrow'),
+    ];
+    const before = arrows.map((arrow) => arrow.getBoundingClientRect().x);
+    await userEvent.click(canvas.getByRole('radio', { name: 'Inter loaded' }));
+    await waitFor(() => expect(getComputedStyle(demo).fontFamily).toContain('Inter Variable'));
+    for (const [index, arrow] of hasFallback ? arrows.entries() : []) {
+      const move = Math.abs(arrow.getBoundingClientRect().x - before[index]!);
+      await expect(move).toBeLessThanOrEqual(3);
+    }
+    await userEvent.click(canvas.getByRole('radio', { name: 'Before Inter loads' }));
+    await waitFor(() => expect(getComputedStyle(demo).fontFamily).not.toContain('Inter Variable'));
+  },
+};
