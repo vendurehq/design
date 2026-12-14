@@ -1117,3 +1117,69 @@ export const CopyOptionsNarrow: Story = {
     await userEvent.unhover(group);
   },
 };
+
+/**
+ * Four versions and an extra action in a 290px block, in both directions. The
+ * options take less room around their names, so all four fit beside the action.
+ */
+export const CopyOptionsNarrowWithActions: Story = {
+  args: {
+    language: 'bash',
+    children: NPM_CREATE.value,
+    copyOptions: CREATE_COMMANDS,
+    actions: explainAction,
+  },
+  render: (args) => (
+    <div className="flex w-[390px] max-w-full flex-col gap-4">
+      {(['ltr', 'rtl'] as const).map((direction) => (
+        <DirectionProvider key={direction} direction={direction}>
+          <div dir={direction} className="w-[290px]">
+            <CodeBlock {...args} />
+          </div>
+        </DirectionProvider>
+      ))}
+    </div>
+  ),
+  beforeEach: firstVisit,
+  play: async ({ canvasElement }) => {
+    for (const direction of ['ltr', 'rtl'] as const) {
+      const wrapper = canvasElement.querySelector(`div[dir=${direction}]:has([data-slot])`) as HTMLElement;
+      const { block, group, main, option } = copyParts(wrapper);
+      const action = within(wrapper).getByRole('button', { name: 'Explain' });
+      const fixed = () =>
+        [block, action, main].map((element) => element.getBoundingClientRect().toJSON());
+      const atRest = fixed();
+      await hoverUntil(main, () => group.hasAttribute('data-open'));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await expect(fixed()).toEqual(atRest);
+
+      // Each control is the element hit near both of its edges, inside the block.
+      const edges = block.getBoundingClientRect();
+      for (const control of [...CREATE_COMMANDS.map(({ label }) => option(label)), action, main]) {
+        const { left, right, top, height } = control.getBoundingClientRect();
+        await expect(left).toBeGreaterThan(edges.left);
+        await expect(right).toBeLessThan(edges.right);
+        for (const x of [left + 2, right - 2]) {
+          await expect(control.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+        }
+      }
+
+      // The option at the far end: its name stays while its icon shows, and it copies its version.
+      const far = option('npm');
+      const place = far.getBoundingClientRect().toJSON();
+      await userEvent.hover(far);
+      await waitFor(() => expect(far.querySelector('[data-grown]')).not.toBeNull());
+      await expect(far.getBoundingClientRect().toJSON()).toEqual(place);
+      clipboardWrites.length = 0;
+      await userEvent.click(far);
+      await waitFor(() => expect(clipboardWrites).toEqual([NPM_CREATE.value]));
+
+      // Escape gives the header back and returns the focus to the copy button.
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+      await expect(main).toHaveFocus();
+      await userEvent.unhover(far);
+      main.blur();
+    }
+  },
+};

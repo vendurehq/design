@@ -169,6 +169,21 @@ describe('CodeBlock copy options', () => {
   });
 });
 
+describe('CodeBlock copy options in a narrow block', () => {
+  // The browser measures the room; the CopyOptionsNarrowWithActions story checks it.
+  test('tight options take the same room from both sides of the name, so the highlight keeps its clip', () => {
+    const html = render([NPM, PNPM]);
+    const spacing = (name: string) => Number(html.match(new RegExp(`[" ]${name}-([\\d.]+)`))?.[1]);
+    const tight = (name: string) => spacing(`group-data-tight/surface:${name}`);
+    expect(tight('ps')).toBeLessThan(spacing('ps'));
+    expect(spacing('ps') - tight('ps')).toBe(spacing('pe') - tight('pe'));
+  });
+
+  test('the options are not tight before they are measured', () => {
+    expect(render([NPM, PNPM])).not.toContain('data-tight=');
+  });
+});
+
 describe('CodeBlock copy option timing', () => {
   // copy-options.tsx keeps its delays as numbers so the ui source needs no
   // runtime import of the tokens package. They must match the tokens.

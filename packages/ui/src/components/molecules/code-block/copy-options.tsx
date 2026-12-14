@@ -10,6 +10,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -34,6 +35,8 @@ interface CodeBlockCopyOption {
  * the two equal.
  */
 const LEAVE_DELAY = 100;
+/** The least room, in px, between the open options and the edge of the block. */
+const EDGE_ROOM = 4;
 /** A touch held this long on the copy button opens the options instead of copying. */
 const LONG_PRESS = 500;
 
@@ -126,6 +129,7 @@ function CodeBlockCopyOptions({
   const rtl = useDirection() === 'rtl';
   const groupRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -160,6 +164,26 @@ function CodeBlockCopyOptions({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
+
+  // The block clips what passes its edge. Options that would pass it take less
+  // room around their names. The width depends on the labels and the actions,
+  // so it is measured: before the first open frame, and again when the block
+  // changes its width.
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    const block = surface?.closest('[data-slot=code-block]');
+    if (!open || !surface || !block) return;
+    const fit = () => {
+      surface.removeAttribute('data-tight');
+      const options = surface.getBoundingClientRect();
+      const edge = block.getBoundingClientRect();
+      const room = rtl ? edge.right - options.right : options.left - edge.left;
+      surface.toggleAttribute('data-tight', room < EDGE_ROOM);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(block);
+    return () => observer.disconnect();
+  }, [open, rtl]);
 
   const copyShown = async () => {
     if (await onCopy(shown)) setLastCopied({ text: shown });
@@ -335,11 +359,12 @@ function CodeBlockCopyOptions({
           copiedLabel={shownCopiedText}
         />
         <div
+          ref={surfaceRef}
           data-slot="code-block-copy-options-surface"
           inert={!open}
           style={{ clipPath: clip }}
           className={cn(
-            'bg-popover text-popover-foreground border-border absolute top-0 flex h-7 items-stretch rounded-xl border ps-px',
+            'group/surface bg-popover text-popover-foreground border-border absolute top-0 flex h-7 items-stretch rounded-xl border ps-px',
             // Without actions it holds the copy button at its end. With them
             // it ends before the first action and covers none.
             hasActions ? 'end-full me-0.5' : 'end-0 pe-(--copy-button)',
@@ -403,6 +428,8 @@ function CodeBlockCopyOptions({
                   // 12px icon, 6px, and 2px to the next option.
                   className={cn(
                     'group/option relative h-full border-0 ps-2 pe-6 hover:bg-transparent focus-visible:outline-none',
+                    // Tight: 3px less on each side, so the highlight's clip stays the same.
+                    'group-data-tight/surface:ps-1.25 group-data-tight/surface:pe-5.25',
                     // At 12px this draws the same line as the copy button's 1.75 at 16px.
                     "[&_svg:not([class*='stroke-'])]:stroke-[2.333]",
                     option.label === highlighted || current
@@ -439,7 +466,7 @@ function CodeBlockCopyOptions({
                     data-slot="code-block-copy-option-icon"
                     data-shown={option.label === iconOption || undefined}
                     className={cn(
-                      'text-muted-foreground pointer-events-none absolute inset-y-0 end-2 flex items-center',
+                      'text-muted-foreground pointer-events-none absolute inset-y-0 end-2 flex items-center group-data-tight/surface:end-1.5',
                       // It comes out from behind the name with the highlight.
                       'opacity-0 transition-[opacity,translate] duration-moderate ease-out data-shown:opacity-100',
                       'motion-safe:not-data-shown:-translate-x-1 motion-safe:rtl:not-data-shown:translate-x-1',
