@@ -433,7 +433,7 @@ async function checkSizeAppliesAtOnce(canvasElement: HTMLElement, press: string)
     await painted();
     frames.push(read());
   }
-  const last = frames[frames.length - 1];
+  const last = read();
   await expect(Math.abs(last.arrow - before.arrow)).toBeGreaterThan(5);
   const moved = frames.filter(
     (frame) =>
