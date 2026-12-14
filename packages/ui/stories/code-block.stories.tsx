@@ -1091,7 +1091,7 @@ const SETUP_COMMANDS: { name: string; props: ComponentProps<typeof CodeBlock> }[
 
 function SetupCommands({ title, ...props }: { title: string } & ComponentProps<typeof CodeBlock>) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-4">
+    <section aria-label={title} className="flex max-w-[688px] min-w-0 flex-col gap-4">
       <h2 className="text-style-section-title">{title}</h2>
       {SETUP_COMMANDS.map((command) => (
         <div key={command.name} className="flex flex-col gap-2">
@@ -1149,7 +1149,9 @@ const highlighted = (root: Element) =>
 export const CompactSetupCommands: Story = {
   beforeEach: firstVisit,
   render: () => (
-    <div className="grid gap-8 lg:grid-cols-2">
+    // The column stops at 688px, so the three long commands never fit the full
+    // block, also on a wide screen.
+    <div className="grid gap-8 lg:grid-cols-[repeat(2,minmax(0,688px))]">
       <SetupCommands title="Default" />
       <SetupCommands title="Compact and wrap" compact wrap />
     </div>
@@ -1318,6 +1320,67 @@ export const CompactCopyOptions: Story = {
     await expectCodeInFull(block);
     await userEvent.unhover(option('bun'));
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
+};
+
+/**
+ * The same block at 290px, the width of a step in a list on a phone. The open
+ * options are wider than the space beside the action, so they reach past the
+ * edge of the block. All of them show, and the action and the copy button stay
+ * free. Escape closes them and the whole command shows again.
+ */
+export const CompactCopyOptionsNarrow: Story = {
+  args: CompactCopyOptions.args,
+  beforeEach: firstVisit,
+  render: (args) => (
+    <div className="ms-12 w-[290px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const { block, group, main, option } = copyParts(canvasElement);
+    const action = within(block).getByRole('button', { name: 'Explain' });
+    await expectCodeInFull(block);
+    const places = () => [action, main].map((button) => button.getBoundingClientRect().toJSON());
+    const atRest = places();
+    // The button, or the option, is what a pointer hits from edge to edge.
+    const expectReachable = async (button: HTMLElement) => {
+      const { left, right, top, height } = button.getBoundingClientRect();
+      for (const x of [left + 3, (left + right) / 2, right - 3]) {
+        await expect(button.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+      }
+    };
+
+    action.focus();
+    await userEvent.tab();
+    await expect(main).toHaveFocus();
+    await waitFor(() => expect(group).toHaveAttribute('data-open'));
+    await expect(places()).toEqual(atRest);
+    for (const button of [action, main]) await expectReachable(button);
+    await waitFor(async () => {
+      for (const name of ['npm', 'pnpm', 'yarn', 'bun']) await expectReachable(option(name));
+    });
+
+    // The whole command is back: no part of it is under the options.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+    await expect(main).toHaveFocus();
+    await waitFor(async () => {
+      for (const { left, right, top, height } of textBoxes(block)) {
+        for (const x of [left + 1, (left + right) / 2, right - 1]) {
+          await expect(document.elementFromPoint(x, top + height / 2)?.closest('pre')).not.toBeNull();
+        }
+      }
+    });
+
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(option('bun')).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(clipboardWrites).toEqual([LONG_CREATE_COMMANDS[3]?.value]));
+    await userEvent.tab();
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+    await expectCodeInFull(block);
   },
 };
 
