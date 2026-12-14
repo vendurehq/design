@@ -160,12 +160,12 @@ export const ErrorLightAndDark: Story = {
  */
 export const InvalidColors: Story = {
   render: () => (
-    <Card className="w-[760px]">
+    <Card className="w-full max-w-[760px]">
       <CardHeader>
         <CardTitle>New product</CardTitle>
         <CardDescription>Fix the marked fields to save.</CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-x-6 gap-y-5">
+      <CardContent className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
         <Field data-invalid>
           <FieldLabel htmlFor="invalid-sku">SKU</FieldLabel>
           <Input id="invalid-sku" defaultValue="TSHIRT RED M" />
@@ -223,20 +223,20 @@ export const InvalidColors: Story = {
           <Input id="invalid-barcode" defaultValue="4006381" disabled />
           <FieldError>The imported barcode is too short.</FieldError>
         </Field>
-        <Field data-invalid orientation="horizontal" className="col-span-2 border-t pt-5">
+        <Field data-invalid orientation="horizontal" className="border-t pt-5 sm:col-span-2">
           <FieldContent>
             <FieldLabel htmlFor="invalid-stock">Stock level</FieldLabel>
             <FieldDescription>Units in the main warehouse.</FieldDescription>
             <FieldError>Enter a whole number.</FieldError>
           </FieldContent>
-          <Input id="invalid-stock" defaultValue="12.5" className="w-48" />
+          <Input id="invalid-stock" defaultValue="12.5" className="w-28 sm:w-48" />
         </Field>
-        <Field data-invalid orientation="horizontal" className="col-span-2">
+        <Field data-invalid orientation="horizontal" className="sm:col-span-2">
           <FieldContent>
             <FieldTitle id="invalid-delivery">Delivery</FieldTitle>
             <FieldError>Choose a delivery option.</FieldError>
           </FieldContent>
-          <RadioGroup aria-labelledby="invalid-delivery" className="flex w-48 flex-col gap-2">
+          <RadioGroup aria-labelledby="invalid-delivery" className="flex w-28 flex-col gap-2 sm:w-48">
             {(['Standard', 'Express'] as const).map((option) => (
               <Field key={option} orientation="horizontal">
                 <RadioGroupItem id={`invalid-delivery-${option}`} value={option} />
