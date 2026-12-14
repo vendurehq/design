@@ -142,7 +142,8 @@ export const RefreshStates: Story = {
   // The open menus sit in a portal: on the docs page the story gets its own frame.
   parameters: { docs: { story: { inline: false, height: '260px' } } },
   render: () => (
-    <div className="grid h-60 w-[860px] grid-cols-3 content-start gap-x-8 gap-y-4 p-4">
+    // Stacked on a small screen, with room under each trigger for its open menu.
+    <div className="grid w-full max-w-[860px] content-start gap-x-8 gap-y-16 p-4 pb-16 min-[892px]:h-60 min-[892px]:grid-cols-3 min-[892px]:pb-4">
       {states.map(({ label, refreshing }) => (
         <section key={label} aria-label={label} className="flex flex-col items-start gap-4">
           <h3 className="text-style-card-title">{label}</h3>
@@ -204,7 +205,7 @@ function RefreshableOrders() {
   }, [refreshing]);
   const control = { refreshing, onRefresh: () => setRefreshing(true) };
   return (
-    <div className="flex h-40 w-[480px] items-start justify-between gap-3 p-4">
+    <div className="flex h-40 w-full max-w-[480px] flex-col items-start gap-3 p-4 sm:flex-row sm:justify-between">
       <div>
         <h3 className="text-style-card-title">Orders</h3>
         <p role="status" className="text-style-caption text-muted-foreground">
