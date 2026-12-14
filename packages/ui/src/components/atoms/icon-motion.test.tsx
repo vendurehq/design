@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from './button.tsx';
 import { Skeleton } from './skeleton.tsx';
-import { Spinner } from './spinner.tsx';
+import { RefreshIcon, Spinner } from './spinner.tsx';
 import { slotTokens } from '../../test/slot-tokens.ts';
 
 // A menu that takes the shared item recipe is read together with it.
@@ -112,6 +112,7 @@ describe('v3 reduced motion', () => {
   test('spinners stand still', () => {
     const html = renderToStaticMarkup(<Spinner />);
     expect(html).toContain('motion-reduce:animate-none');
+    expect(renderToStaticMarkup(<RefreshIcon spinning />)).toContain('motion-reduce:animate-none');
     expect(source('molecules/status-badge.tsx')).toContain('animate-spin-slow motion-reduce:animate-none');
     expect(source('molecules/status-badge.tsx')).not.toContain('animate-[spin');
   });
