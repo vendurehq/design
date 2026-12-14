@@ -146,14 +146,14 @@ const order = await findOrder(ctx, channel.id);`,
 export const LiteralMarkers: Story = {
   args: {
     language: 'bash',
-    children: `echo "# [!code ++]"
+    children: `echo "# [!code ++]" >> notes.txt
 echo '# [!code highlight]' # [!code highlight]
 pnpm build # [!code later]`,
   },
   play: ({ canvasElement }) =>
     expectCopied(
       canvasElement,
-      `echo "# [!code ++]"
+      `echo "# [!code ++]" >> notes.txt
 echo '# [!code highlight]'
 pnpm build # [!code later]`,
     ),
@@ -204,7 +204,7 @@ export const CopyOptions: Story = {
 const longCode = (annotation: string) =>
   Array.from(
     { length: 60 },
-    (_, i) => `const line${i} = '${'long '.repeat(i === 50 ? 40 : 1)}';${i % 25 === 0 ? annotation : ''}`,
+    (_, i) => `line${i} = '${'long '.repeat(i === 50 ? 40 : 1)}';${i % 25 === 0 ? annotation : ''}`,
   ).join('\n');
 
 /** A collapsed block copies all of its lines. Enter on the copy button works like a click. */
