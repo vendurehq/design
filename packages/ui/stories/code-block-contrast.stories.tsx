@@ -22,9 +22,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The smoke test measures the contrast. This checks that the highlighter uses
-// the replacements. It reads the inline color, which is the light one in both
-// themes. Each story sets it: the test runner ignores a `play` set on `meta`.
+// The accessibility scan measures the contrast, but skips a one-letter token
+// such as the tag. This checks that the highlighter uses every replacement. It
+// reads the inline color, which is the light one in both themes.
 const usesReplacements: Story['play'] = async ({ canvasElement }) => {
   await waitFor(() => expect(canvasElement.querySelector('pre.shiki-themes')).not.toBeNull(), {
     timeout: 5000,
