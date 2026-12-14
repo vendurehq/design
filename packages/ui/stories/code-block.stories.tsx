@@ -141,14 +141,14 @@ export const Notations: Story = {
 };
 
 const BLANK_LINES_SNIPPET = `
-import { VendureConfig } from '@vendure/core';
+import { bootstrap } from '@vendure/core';
 
 
-const port = 3000; // [!code highlight:3]
+start('server'); // [!code highlight:3]
 
-const route = 'mailbox';
+start('worker');
 ${'  '}
-export const config: VendureConfig = { apiOptions: { port } };
+bootstrap(config);
 `;
 
 /**
