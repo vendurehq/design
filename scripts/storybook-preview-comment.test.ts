@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -282,12 +281,15 @@ Built from commit [\`aaaaaaa\`](https://github.com/vendurehq/design/pull/7/commi
   });
 });
 
+// The steps need Bash and Git. CI always runs them.
+const canRunSteps = Boolean(process.env.CI || (Bun.which('bash') && Bun.which('git')));
+
 /**
  * Runs the steps of the real workflow file. The shell steps run in bash, in a
  * checkout of a merge commit. The shared actions, the comment actions and `gh`
  * are replaced, and GitHub is the `comments` array.
  */
-describe('deploy-preview workflow', () => {
+describe.skipIf(!canRunSteps)('deploy-preview workflow', () => {
   interface Step {
     name: string;
     id?: string;
@@ -314,9 +316,28 @@ describe('deploy-preview workflow', () => {
   let checkout: string;
   let head: string;
 
+  /**
+   * The whole environment of each command. It leaves out the caller's `GIT_*`
+   * variables, config and hooks, and no Git transport is allowed.
+   */
+  const isolatedEnv = () => ({
+    PATH: `${join(root, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`,
+    HOME: root,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_ALLOW_PROTOCOL: 'none',
+    GIT_AUTHOR_NAME: 'Test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
+    GIT_COMMITTER_NAME: 'Test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+    GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+  });
   const git = (...args: string[]) => {
-    const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
-    const result = Bun.spawnSync(['git', ...identity, ...args], { cwd: checkout });
+    const result = Bun.spawnSync(['git', '-c', 'core.hooksPath=/dev/null', ...args], {
+      cwd: checkout,
+      env: isolatedEnv(),
+    });
     if (!result.success) throw new Error(result.stderr.toString());
     return result.stdout.toString().trim();
   };
@@ -336,18 +357,18 @@ describe('deploy-preview workflow', () => {
     chmodSync(join(root, 'bin/gh'), 0o755);
 
     mkdirSync(checkout);
-    git('init', '-q', '-b', 'base');
+    git('init', '-q', '--template=', '-b', 'base');
     for (const [path, source] of modules) write(path, source);
     write('.gitignore', 'storybook-static\n');
-    cpSync(
-      join(import.meta.dir, 'storybook-preview-comment.ts'),
-      join(checkout, 'scripts/storybook-preview-comment.ts'),
-    );
-    git('add', '.');
+    const script = 'scripts/storybook-preview-comment.ts';
+    write(script, readFileSync(join(import.meta.dir, 'storybook-preview-comment.ts'), 'utf8'));
+    git('add', '--', '.gitignore', script, ...modules.keys());
     git('commit', '-qm', 'base');
     git('checkout', '-qb', 'feature');
-    write(`${UI}/atoms/button.tsx`, `${modules.get(`${UI}/atoms/button.tsx`)} // changed`);
-    git('commit', '-qam', 'feature');
+    const button = `${UI}/atoms/button.tsx`;
+    write(button, `${modules.get(button)} // changed`);
+    git('add', '--', button);
+    git('commit', '-qm', 'feature');
     head = git('rev-parse', 'HEAD');
     git('checkout', '-q', 'base');
     git('merge', '-q', '--no-ff', '-m', 'merge', 'feature');
@@ -406,7 +427,7 @@ describe('deploy-preview workflow', () => {
           const result = Bun.spawnSync(['bash', '-e', '-c', step.run], {
             cwd: checkout,
             env: {
-              PATH: `${join(root, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`,
+              ...isolatedEnv(),
               GITHUB_SERVER_URL: 'https://github.com',
               GITHUB_REPOSITORY: 'vendurehq/design',
               GITHUB_RUN_ID: '99',
