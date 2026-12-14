@@ -96,8 +96,24 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
    * Filename shown in the header (overrides a `// filename:` first-line directive).
    */
   filename?: string;
-  /** Hide the header bar completely */
+  /**
+   * Hide the header bar completely, with the copy button, copy options and
+   * `actions` in it. `compact` keeps those controls, also when both are set.
+   */
   hideHeader?: boolean;
+  /**
+   * The small form for a command: no header bar, less padding, and the copy
+   * button at the end of the first line. The copy options and `actions` sit
+   * there too. A filename does not show. A long line scrolls, as in the full
+   * block. Add `wrap` to show all of it. @default false
+   */
+  compact?: boolean;
+  /**
+   * Wrap long lines to the width of the block instead of scrolling them
+   * sideways. Only the display changes: a copy has the same text, with no line
+   * breaks added. @default false
+   */
+  wrap?: boolean;
   /**
    * Offer the npm, pnpm, yarn and bun versions of a shell block that contains
    * npm/npx commands. The versions come from the npm command and work like
@@ -127,8 +143,8 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
    * the default of every package-manager block, kept in localStorage. A block
    * without a version for the default shows its own code.
    *
-   * Other options only copy: the shown code stays. The options sit in the
-   * header, so `hideHeader` hides them.
+   * Other options only copy: the shown code stays. The options sit beside the
+   * copy button, so `hideHeader` without `compact` hides them.
    */
   copyOptions?: readonly CodeBlockCopyOption[];
   /** Translate the texts of the header, the copy button and the expander. Each text also reads `FormatProvider`'s `messages.codeBlock`. */
@@ -427,6 +443,19 @@ const codeBlockContentClassName = cn(
   '[&_.line]:relative',
 );
 
+// A one-line command is 40px high inside the border: its text and the 28px
+// copy button beside it share one centre line.
+const compactClassNames = cn('[&_pre]:py-2.5', '[&_.line]:px-3');
+
+// The code takes the width of the block instead of its longest line. A word
+// that is longer than a line, such as a URL, breaks inside.
+const wrapClassNames = cn(
+  '[&_pre]:whitespace-pre-wrap',
+  '[&_pre]:wrap-anywhere',
+  '[&_code]:w-full',
+  '[&_code]:grid-cols-1',
+);
+
 interface SyntaxHighlightedContentProps {
   code: string;
   language: SupportedLanguage;
@@ -490,6 +519,8 @@ export function CodeBlock({
   filename,
   children,
   hideHeader = false,
+  compact = false,
+  wrap = false,
   packageManagerSwitcher = false,
   actions,
   onCopied,
@@ -573,6 +604,54 @@ export function CodeBlock({
 
   const showCollapsed = isCollapsible && !isExpanded;
 
+  const codeArea = (
+    <div className={cn('relative', compact && 'min-w-0 flex-1')}>
+      <motion.div
+        className="overflow-hidden"
+        initial={false}
+        animate={{
+          height: showCollapsed ? COLLAPSED_HEIGHT : 'auto',
+        }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : {
+                duration: 0.3,
+                ease: [0.4, 0, 0.2, 1],
+              }
+        }
+      >
+        {/* Code reads left to right in every page direction. The header
+            mirrors with the page; the code area and its scroll do not. The
+            provider tells the ScrollArea, which reads it for its scroll
+            position. */}
+        <DirectionProvider direction="ltr">
+          <ScrollArea dir="ltr" className="w-full whitespace-nowrap">
+            <div
+              className={cn(
+                codeBlockContentClassName,
+                compact && compactClassNames,
+                wrap && wrapClassNames,
+                lineHighlightClassNames,
+                lineDiffClassNames,
+                lineFocusedClassNames,
+                wordHighlightClassNames,
+                darkModeClassNames,
+              )}
+            >
+              <SyntaxHighlightedContent
+                code={displayCode}
+                language={normalizeLanguage(isCommand ? 'bash' : language)}
+              />
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </DirectionProvider>
+      </motion.div>
+      <FadeOverlay visible={showCollapsed} />
+    </div>
+  );
+
   return (
     <div
       data-slot="code-block"
@@ -582,7 +661,7 @@ export function CodeBlock({
         className,
       )}
     >
-      {!hideHeader && (
+      {!hideHeader && !compact && (
         <CodeBlockHeader
           filename={displayFilename}
           language={language}
@@ -592,49 +671,16 @@ export function CodeBlock({
         />
       )}
 
-      <div className="relative">
-        <motion.div
-          className="overflow-hidden"
-          initial={false}
-          animate={{
-            height: showCollapsed ? COLLAPSED_HEIGHT : 'auto',
-          }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : {
-                  duration: 0.3,
-                  ease: [0.4, 0, 0.2, 1],
-                }
-          }
-        >
-          {/* Code reads left to right in every page direction. The header
-              mirrors with the page; the code area and its scroll do not. The
-              provider tells the ScrollArea, which reads it for its scroll
-              position. */}
-          <DirectionProvider direction="ltr">
-            <ScrollArea dir="ltr" className="w-full whitespace-nowrap">
-              <div
-                className={cn(
-                  codeBlockContentClassName,
-                  lineHighlightClassNames,
-                  lineDiffClassNames,
-                  lineFocusedClassNames,
-                  wordHighlightClassNames,
-                  darkModeClassNames,
-                )}
-              >
-                <SyntaxHighlightedContent
-                  code={displayCode}
-                  language={normalizeLanguage(isCommand ? 'bash' : language)}
-                />
-              </div>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
-          </DirectionProvider>
-        </motion.div>
-        <FadeOverlay visible={showCollapsed} />
-      </div>
+      {compact ? (
+        <div className="flex items-start">
+          {codeArea}
+          <div data-slot="code-block-toolbar" className="shrink-0 p-1.5">
+            {toolbar}
+          </div>
+        </div>
+      ) : (
+        codeArea
+      )}
 
       {isCollapsible && (
         <ExpandButton
