@@ -107,12 +107,12 @@ const EMPTY_CELL_CLASS = 'text-muted-foreground h-24 text-center';
 // the same place at every scroll position. The Table sets the two overflow
 // lengths on its container; their sum does not change with the scroll, so
 // scrolling causes no layout. Both are 0 on a table that fits. The padding
-// keeps the copy clear of the 32px edge fades; an EmptyState has enough padding
-// of its own. Cells do not wrap their text, this block does.
+// keeps the copy clear of the 32px edge fades; an EmptyState or ErrorState has
+// enough padding of its own. Cells do not wrap their text, this block does.
 const EMPTY_CONTENT_CLASS = cn(
   '[--empty-overflow:calc(var(--table-overflow-start,0px)+var(--table-overflow-end,0px))]',
   'sticky start-(--card-ps,0px) w-[calc(100%-var(--empty-overflow))]',
-  'px-[max(0px,min(var(--empty-overflow),--spacing(8))-var(--card-px,0px))] has-data-[slot=empty-state]:px-0',
+  'px-[max(0px,min(var(--empty-overflow),--spacing(8))-var(--card-px,0px))] has-[[data-slot=empty-state],[data-slot=error-state]]:px-0',
   'wrap-anywhere whitespace-normal',
 );
 
