@@ -1158,6 +1158,89 @@ export const CopyOptionsNarrowWithActions: Story = {
 };
 
 /**
+ * Four versions in a 224px block on a 320px screen, in both directions. The
+ * strip holds the four names without their icons, and the check of every copy
+ * shows on the copy button. A wider block brings the icons back.
+ */
+export const CopyOptionsNarrowest: Story = {
+  args: {
+    language: 'bash',
+    children: 'npm install @vendure/core',
+    packageManagerSwitcher: true,
+  },
+  render: (args) => (
+    <div className="flex w-[288px] flex-col gap-4">
+      {(['ltr', 'rtl'] as const).map((direction) => (
+        <DirectionProvider key={direction} direction={direction}>
+          <div dir={direction} className="w-[224px]">
+            <CodeBlock {...args} />
+          </div>
+        </DirectionProvider>
+      ))}
+    </div>
+  ),
+  beforeEach: firstVisit,
+  play: async ({ canvasElement }) => {
+    const commands = {
+      npm: 'npm install @vendure/core',
+      pnpm: 'pnpm add @vendure/core',
+      yarn: 'yarn add @vendure/core',
+      bun: 'bun add @vendure/core',
+    };
+    for (const direction of ['ltr', 'rtl'] as const) {
+      const wrapper = canvasElement.querySelector(`div[dir=${direction}]:has([data-slot])`) as HTMLElement;
+      const { block, group, main, option } = copyParts(wrapper);
+      const surface = group.querySelector('[data-slot=code-block-copy-options-surface]') as HTMLElement;
+      const labels = Object.keys(commands) as (keyof typeof commands)[];
+      const fits = async () => {
+        const edges = block.getBoundingClientRect();
+        for (const control of [...labels.map(option), main]) {
+          const { left, right, top, width, height } = control.getBoundingClientRect();
+          await expect(left).toBeGreaterThan(edges.left);
+          await expect(right).toBeLessThan(edges.right);
+          await expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+          for (const x of [left + 2, right - 2]) {
+            await expect(control.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+          }
+        }
+      };
+      const atRest = main.getBoundingClientRect().toJSON();
+      await hoverUntil(main, () => group.hasAttribute('data-open'));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await expect(surface).toHaveAttribute('data-names-only');
+      await expect(main.getBoundingClientRect().toJSON()).toEqual(atRest);
+      await fits();
+
+      // Each option copies its version. The check shows on the copy button, and nothing moves.
+      const places = () => labels.map((label) => option(label).getBoundingClientRect().toJSON());
+      const before = places();
+      for (const label of [...labels].reverse()) {
+        clipboardWrites.length = 0;
+        await userEvent.click(option(label));
+        await waitFor(() => expect(clipboardWrites).toEqual([commands[label]]));
+        await waitFor(() => expect(main.querySelector('[data-copied]')).not.toBeNull());
+        await expect(option(label)).toHaveAttribute('aria-current', 'true');
+        await expect(places()).toEqual(before);
+      }
+
+      // The open strip follows the width of the block, both ways.
+      wrapper.style.width = '288px';
+      await waitFor(() => expect(surface).not.toHaveAttribute('data-names-only'));
+      await fits();
+      wrapper.style.width = '224px';
+      await waitFor(() => expect(surface).toHaveAttribute('data-names-only'));
+      await fits();
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+      await expect(main).toHaveFocus();
+      await userEvent.unhover(option('npm'));
+      main.blur();
+    }
+  },
+};
+
+/**
  * Four versions in a narrow block with a long filename. All four fit. They
  * cover the filename while open.
  */

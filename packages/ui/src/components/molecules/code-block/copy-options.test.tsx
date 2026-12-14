@@ -179,8 +179,20 @@ describe('CodeBlock copy options in a narrow block', () => {
     expect(spacing('ps') - tight('ps')).toBe(spacing('pe') - tight('pe'));
   });
 
-  test('the options are not tight before they are measured', () => {
-    expect(render([NPM, PNPM])).not.toContain('data-tight=');
+  test('names without icons have even room around them, and the highlight has no icon to clip', () => {
+    const html = render([NPM, PNPM]);
+    const spacing = (name: string) =>
+      Number(html.match(new RegExp(`group-data-names-only/surface:${name}-([\\d.]+)`))?.[1]);
+    // The highlight ends 2px (0.5) before the next option.
+    expect(spacing('pe') - 0.5).toBe(spacing('ps'));
+    expect(html).toContain('group-data-names-only/surface:hidden');
+    expect(html).toContain('data-names-only:[--icon-room:0px]');
+  });
+
+  test('the options are at full size before they are measured', () => {
+    const html = render([NPM, PNPM]);
+    expect(html).not.toContain('data-tight=');
+    expect(html).not.toContain('data-names-only=');
   });
 });
 

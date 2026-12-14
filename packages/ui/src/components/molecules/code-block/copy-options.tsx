@@ -99,6 +99,9 @@ function clearTimer(timer: { current: ReturnType<typeof setTimeout> | null }) {
  * highlight sits behind the shown version's name. It goes to the option under
  * the pointer or the keyboard focus, and grows there to hold a copy icon, which
  * a copy turns into a check. The copy button's own icon is quiet meanwhile.
+ *
+ * In a block too narrow for that icon beside each name, the strip holds the
+ * names only. The copy button's icon then shows the check for every version.
  */
 function CodeBlockCopyOptions({
   shown,
@@ -127,6 +130,8 @@ function CodeBlockCopyOptions({
   const [focusedOption, setFocusedOption] = useState<string>();
   const reduceMotion = useReducedMotion();
   const rtl = useDirection() === 'rtl';
+  // The strip holds the names without their icons, so the copy button shows the feedback.
+  const [namesOnly, setNamesOnly] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -166,19 +171,26 @@ function CodeBlockCopyOptions({
   }, [open]);
 
   // The block clips what passes its edge. Options that would pass it take less
-  // room around their names. The width depends on the labels and the actions,
-  // so it is measured: before the first open frame, and again when the block
-  // changes its width.
+  // room around their names, and then give up the room for their icons. The
+  // width depends on the labels and the actions, so it is measured: before the
+  // first open frame, and again when the block changes its width.
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
     const block = surface?.closest('[data-slot=code-block]');
     if (!open || !surface || !block) return;
-    const fit = () => {
-      surface.removeAttribute('data-tight');
+    const passesEdge = () => {
       const options = surface.getBoundingClientRect();
       const edge = block.getBoundingClientRect();
-      const room = rtl ? edge.right - options.right : options.left - edge.left;
-      surface.toggleAttribute('data-tight', room < EDGE_ROOM);
+      return (rtl ? edge.right - options.right : options.left - edge.left) < EDGE_ROOM;
+    };
+    const fit = () => {
+      surface.removeAttribute('data-tight');
+      surface.removeAttribute('data-names-only');
+      if (passesEdge()) surface.setAttribute('data-tight', '');
+      const withoutIcons = passesEdge();
+      if (withoutIcons) surface.removeAttribute('data-tight');
+      surface.toggleAttribute('data-names-only', withoutIcons);
+      setNamesOnly(withoutIcons);
     };
     const observer = new ResizeObserver(fit);
     observer.observe(block);
@@ -200,6 +212,9 @@ function CodeBlockCopyOptions({
   const pointedOption = hoveredOption ?? focusedOption;
   const iconOption = pointedOption ?? copiedOption;
   const highlighted = iconOption ?? shownLabel;
+  // Without its own icon, the marked option has its check on the copy button.
+  const mainShowsCheck =
+    shownCopied || (namesOnly && copiedOption !== undefined && iconOption === copiedOption);
   const shownCopyText = shownLabel
     ? fillMessage(texts.copyFor, { option: shownLabel })
     : texts.copyCode;
@@ -296,8 +311,9 @@ function CodeBlockCopyOptions({
     : `inset(0px 0px 0px ${closedInset} round var(--radius-xl))`;
   const clip = open || reduceMotion ? 'inset(0px round var(--radius-xl))' : closedClip;
   // At rest the highlight ends 8px after the name. It grows by 14px: the icon
-  // and the 4px before it, less the 2px its end padding is smaller.
-  const nameClip = `inset(0px ${rtl ? '0px 0px 14px' : '14px 0px 0px'} round var(--radius-lg))`;
+  // and the 4px before it, less the 2px its end padding is smaller. Without
+  // icons it has nothing to grow for.
+  const nameClip = `inset(0px ${rtl ? '0px 0px var(--icon-room)' : 'var(--icon-room) 0px 0px'} round var(--radius-lg))`;
   const instant = openedBy === 'keyboard';
 
   return (
@@ -334,7 +350,7 @@ function CodeBlockCopyOptions({
                 // It sits in the strip, where the one highlight marks a version.
                 !hasActions && 'hover:bg-transparent',
                 // One copy icon at a time: an option shows its own.
-                open && pointedOption !== undefined && 'opacity-40',
+                open && pointedOption !== undefined && !namesOnly && 'opacity-40',
               )}
               onFocus={onMainFocus}
               onPointerDown={onMainPointerDown}
@@ -351,7 +367,7 @@ function CodeBlockCopyOptions({
                 void copyShown();
               }}
             >
-              <CopyStateIcon copied={shownCopied} />
+              <CopyStateIcon copied={mainShowsCheck} />
             </Button>
           }
           copied={shownCopied}
@@ -365,6 +381,7 @@ function CodeBlockCopyOptions({
           style={{ clipPath: clip }}
           className={cn(
             'group/surface bg-popover text-popover-foreground border-border absolute top-0 flex h-7 items-stretch rounded-xl border ps-px',
+            '[--icon-room:14px] data-names-only:[--icon-room:0px]',
             // Without actions it holds the copy button at its end. With them
             // it ends before the first action and covers none.
             hasActions ? 'end-full me-0.5' : 'end-0 pe-(--copy-button)',
@@ -430,6 +447,8 @@ function CodeBlockCopyOptions({
                     'group/option relative h-full border-0 ps-2 pe-6 hover:bg-transparent focus-visible:outline-none',
                     // Tight: 3px less on each side, so the highlight's clip stays the same.
                     'group-data-tight/surface:ps-1.25 group-data-tight/surface:pe-5.25',
+                    // Names only: 7px on each side of the name, and 2px to the next option.
+                    'group-data-names-only/surface:ps-1.75 group-data-names-only/surface:pe-2.25',
                     // At 12px this draws the same line as the copy button's 1.75 at 16px.
                     "[&_svg:not([class*='stroke-'])]:stroke-[2.333]",
                     option.label === highlighted || current
@@ -466,7 +485,7 @@ function CodeBlockCopyOptions({
                     data-slot="code-block-copy-option-icon"
                     data-shown={option.label === iconOption || undefined}
                     className={cn(
-                      'text-muted-foreground pointer-events-none absolute inset-y-0 end-2 flex items-center group-data-tight/surface:end-1.5',
+                      'text-muted-foreground pointer-events-none absolute inset-y-0 end-2 flex items-center group-data-tight/surface:end-1.5 group-data-names-only/surface:hidden',
                       // It comes out from behind the name with the highlight.
                       'opacity-0 transition-[opacity,translate] duration-moderate ease-out data-shown:opacity-100',
                       'motion-safe:not-data-shown:-translate-x-1 motion-safe:rtl:not-data-shown:translate-x-1',
