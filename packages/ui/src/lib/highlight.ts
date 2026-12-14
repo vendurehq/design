@@ -5,8 +5,9 @@ import {
   transformerNotationHighlight,
   transformerNotationWordHighlight,
 } from '@shikijs/transformers';
-import { createHighlighterCore } from 'shiki/core';
+import { createHighlighterCore, type ShikiTransformer } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import type { ClipboardSource } from './clipboard.ts';
 import { githubLightReplacements } from './syntax-colors.ts';
 
 /**
@@ -63,24 +64,124 @@ function getHighlighter(): ReturnType<typeof createHighlighterCore> {
   return highlighterPromise;
 }
 
-const highlightedCodeCache = new Map<string, Promise<string>>();
+/** Text that may hold a `[!code ...]` notation. Shiki matches its name in any case. */
+const NOTATION = /\[!code/i;
+
+type LineNode = Parameters<NonNullable<ShikiTransformer['line']>>[0];
+
+function textOf(node: LineNode['children'][number]): string {
+  if (node.type === 'text') return node.value;
+  return node.type === 'element' ? node.children.map(textOf).join('') : '';
+}
 
 /**
- * Highlight code using Shiki with all transformers.
- * Uses Shiki's native notation for highlighting:
- * - // [!code highlight] - highlight a line (use language-appropriate comment)
- * - // [!code ++] / // [!code --] - diff highlighting
- * - // [!code focus] - focus mode (blur other lines)
- * - // [!code word:myVar] - highlight specific word
- * - // [!code error] / // [!code warning] - error levels
+ * The source line without the notations that are missing from its highlighted
+ * text. Shiki rewrites a tab before a comment to a space, so the part the two
+ * have in common comes from the source.
  */
-async function highlightCode(code: string, language: SupportedLanguage): Promise<string> {
+function withoutNotations(source: string, shown: string): string {
+  if (shown === source) return source;
+  let end = 0;
+  while (
+    end < shown.length &&
+    (source[end] === shown[end] || `${source[end]}${shown[end]}`.trim() === '')
+  ) {
+    end++;
+  }
+  return (source.slice(0, end) + shown.slice(end)).trimEnd();
+}
+
+type Highlighter = Awaited<ReturnType<typeof getHighlighter>>;
+
+/**
+ * Tells whether the text at a place in the source is a comment. Shiki also reads
+ * a string that ends a line (`echo "# [!code ++]"`) or a line of a template
+ * literal as a notation, and hides it. That text is code, so the copy keeps it.
+ * `ini` also stands in for languages without a grammar, so there only a string
+ * is known not to be a comment.
+ */
+function commentFinder(highlighter: Highlighter, code: string, language: SupportedLanguage) {
+  const lines = highlighter.codeToTokensBase(code, {
+    lang: language,
+    theme: 'github-light',
+    includeExplanation: 'scopeName',
+    // Shiki throws here when a line reaches its time limit, which the first run can.
+    tokenizeTimeLimit: 0,
+  });
+  return (line: number, column: number) => {
+    let end = 0;
+    const part = lines[line]
+      ?.flatMap((token) => token.explanation ?? [])
+      .find(({ content }) => {
+        end += content.length;
+        return end > column;
+      });
+    const isIn = (kind: string) =>
+      part?.scopes.some(({ scopeName }) => scopeName.split('.')[0] === kind) ?? false;
+    return language === 'ini' ? !isIn('string') : isIn('comment');
+  };
+}
+
+/**
+ * Passes on the text of each source line after the transformers before it, or
+ * `undefined` for a line they removed.
+ */
+function transformerShownLines(onLines: (lines: (string | undefined)[]) => void): ShikiTransformer {
+  const nodes: LineNode[] = [];
+  return {
+    name: 'vendure:shown-lines',
+    line(node) {
+      nodes.push(node);
+    },
+    code(code) {
+      const shown = new Set<unknown>(code.children);
+      onLines(
+        nodes.map((node) => (shown.has(node) ? node.children.map(textOf).join('') : undefined)),
+      );
+    },
+  };
+}
+
+interface HighlightedCode {
+  html: string;
+  shownLines: (string | undefined)[];
+}
+
+/**
+ * The source without the comments that the highlighter hid. Lines without a
+ * notation, and all line endings, stay as they are.
+ */
+function withoutHiddenNotations(
+  source: string,
+  shownLines: HighlightedCode['shownLines'],
+  isComment: ReturnType<typeof commentFinder>,
+): string {
+  // Line texts at the even indexes, the line endings between them at the odd ones.
+  const parts = source.split(/(\r?\n)/);
+  let text: string | undefined;
+  shownLines.forEach((shown, index) => {
+    let line = parts[index * 2] ?? '';
+    // Shiki reads notations at the end of a line only, so the last one decides.
+    const notation = line.toLowerCase().lastIndexOf('[!code');
+    if (notation !== -1 && isComment(index, notation)) {
+      if (shown === undefined) return;
+      line = withoutNotations(line, shown);
+    }
+    text = text === undefined ? line : text + parts[index * 2 - 1] + line;
+  });
+  return text ?? '';
+}
+
+const highlightedCodeCache = new Map<string, Promise<HighlightedCode>>();
+
+function highlight(code: string, language: SupportedLanguage): Promise<HighlightedCode> {
   const cacheKey = `${language}:${code}`;
   const cached = highlightedCodeCache.get(cacheKey);
   if (cached) return cached;
 
-  const highlighted = getHighlighter().then((highlighter) =>
-    highlighter.codeToHtml(code, {
+  const highlighted = getHighlighter().then(async (highlighter) => {
+    let shownLines: HighlightedCode['shownLines'] = [];
+    const html = await highlighter.codeToHtml(code, {
       lang: language,
       themes: {
         light: 'github-light',
@@ -94,11 +195,49 @@ async function highlightCode(code: string, language: SupportedLanguage): Promise
         transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
         transformerNotationFocus({ matchAlgorithm: 'v3' }),
         transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
+        // Last: it reads what the others removed.
+        transformerShownLines((lines) => {
+          shownLines = lines;
+        }),
       ],
-    }),
-  );
+    });
+    return { html, shownLines };
+  });
   highlightedCodeCache.set(cacheKey, highlighted);
   return highlighted;
+}
+
+/**
+ * Highlight code using Shiki with all transformers.
+ * Uses Shiki's native notation for highlighting:
+ * - // [!code highlight] - highlight a line (use language-appropriate comment)
+ * - // [!code ++] / // [!code --] - diff highlighting
+ * - // [!code focus] - focus mode (blur other lines)
+ * - // [!code word:myVar] - highlight specific word
+ * - // [!code error] / // [!code warning] - error levels
+ */
+async function highlightCode(code: string, language: SupportedLanguage): Promise<string> {
+  return (await highlight(code, language)).html;
+}
+
+/**
+ * What to copy for `code`: a string, or a loader when the code may hold
+ * notations. Only the highlighter knows which ones it removes. When it fails,
+ * the block shows the code as given, and so does the copy.
+ */
+function copyTextOf(code: string, language: SupportedLanguage): ClipboardSource {
+  if (!NOTATION.test(code)) return code;
+  return async () => {
+    try {
+      const [highlighter, { shownLines }] = await Promise.all([
+        getHighlighter(),
+        highlight(code, language),
+      ]);
+      return withoutHiddenNotations(code, shownLines, commentFinder(highlighter, code, language));
+    } catch {
+      return code;
+    }
+  };
 }
 
 /**
@@ -169,6 +308,7 @@ function supportsNotationComments(lang?: string): boolean {
 
 export {
   NOTATION_TRANSFORMER_LANGUAGES,
+  copyTextOf,
   getHighlighter,
   highlightCode,
   normalizeLanguage,
