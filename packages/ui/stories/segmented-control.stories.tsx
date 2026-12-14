@@ -213,7 +213,13 @@ export const MovingSelection: Story = {
   play: async ({ canvasElement }) => {
     const control = within(canvasElement).getByTestId('control');
     const thumb = control.querySelector<HTMLElement>('[data-slot=segmented-control-thumb]');
-    if (!thumb) throw new Error('thumb missing');
+    const layer = thumb?.parentElement;
+    if (!thumb || !layer) throw new Error('thumb missing');
+    // The visible part of the fill: its layer clips it at the edge.
+    const fill = () => {
+      const { left, right } = thumb.getBoundingClientRect();
+      return { left, width: Math.min(right, layer.getBoundingClientRect().right) - left };
+    };
     const customer = within(control).getByRole('radio', { name: 'Customer group' });
     await userEvent.click(customer);
     await expect(customer).toBeChecked();
@@ -222,11 +228,11 @@ export const MovingSelection: Story = {
     await expect(customer).toBeChecked();
     // The thumb settles under the picked segment, at its width.
     await waitFor(() =>
-      expect(Math.round(thumb.getBoundingClientRect().left)).toBe(
+      expect(Math.round(fill().left)).toBe(
         Math.round(customer.getBoundingClientRect().left),
       ),
     );
-    await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(
+    await expect(Math.round(fill().width)).toBe(
       Math.round(customer.getBoundingClientRect().width),
     );
     // Arrow keys move the pick and the thumb.
@@ -234,13 +240,19 @@ export const MovingSelection: Story = {
     const grid = within(control).getByRole('radio', { name: 'Grid' });
     await expect(grid).toBeChecked();
     await waitFor(() =>
-      expect(Math.round(thumb.getBoundingClientRect().left)).toBe(
+      expect(Math.round(fill().left)).toBe(
         Math.round(grid.getBoundingClientRect().left),
       ),
     );
-    await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(
+    await expect(Math.round(fill().width)).toBe(
       Math.round(grid.getBoundingClientRect().width),
     );
+
+    // At the far end the fill runs past its layer, which clips it: no hairline
+    // before the edge.
+    await expect(
+      thumb.getBoundingClientRect().right - layer.getBoundingClientRect().right,
+    ).toBeGreaterThan(0.5);
 
     // A key press or a resize during a glide stops it: the next painted frame
     // has the fill under the picked segment, and it stays there.
@@ -250,9 +262,9 @@ export const MovingSelection: Story = {
         requestAnimationFrame(() => setTimeout(resolve));
       });
     const offset = (item: HTMLElement) => {
-      const fill = thumb.getBoundingClientRect();
+      const { left, width } = fill();
       const segment = item.getBoundingClientRect();
-      return Math.max(Math.abs(fill.left - segment.left), Math.abs(fill.width - segment.width));
+      return Math.max(Math.abs(left - segment.left), Math.abs(width - segment.width));
     };
     const glideTo = async (item: HTMLElement) => {
       await userEvent.click(item);

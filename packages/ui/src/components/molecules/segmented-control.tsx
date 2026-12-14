@@ -231,9 +231,13 @@ function useThumb(
       const right = rect.right - Number.parseFloat(edges.borderRightWidth);
       const layoutWidth = Number.parseFloat(getComputedStyle(layer).width);
       const scale = layoutWidth > 0 && box.width > 0 ? box.width / layoutWidth : 1;
+      // The browser snaps the edge to whole pixels but not a transformed
+      // fill, so a pick at the far end could leave a hairline before the edge.
+      // There the fill runs 1px further; its layer clips it at the edge.
+      const reachesEnd = (box.right - right) / scale < 1;
       const target = {
         transform: `translateX(${(left - box.left) / scale}px)`,
-        width: (right - left) / scale,
+        width: (right - left) / scale + (reachesEnd ? 1 : 0),
       };
       // A thumb that was hidden appears in place: there is nothing to glide from.
       const mode = shown.current ? how : 'jump';
