@@ -1724,6 +1724,7 @@ export const uiGuidance = [
       'SkeletonListRow',
       'SkeletonPageHeader',
       'Spinner',
+      'RefreshIcon',
     ],
     rules: [
       {
@@ -1769,6 +1770,10 @@ export const uiGuidance = [
       {
         title: 'A spinner is for a control, not a region',
         body: 'Use Spinner inside a Button or next to a field that is working. A region or page that is loading uses LoadingState or the skeleton parts that match its layout. Never render "Loading…" text alone.',
+      },
+      {
+        title: 'A refresh control turns its own icon',
+        body: 'Give a refresh button or menu item RefreshIcon, set spinning while the reload runs, and put aria-busy on the control. The icon keeps its shape, size and place, and finishes its turn when the reload ends. Never swap the icon for a Spinner, or add animate-spin to an icon. A control that does other work, such as saving, uses Spinner.',
       },
     ],
     replaces: [

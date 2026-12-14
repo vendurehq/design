@@ -807,7 +807,7 @@ Related decisions: `money`.
 
 Render waiting, successful emptiness, and failure as distinct states with the right recovery.
 
-Components: `LoadingState`, `EmptyState`, `ErrorState`, `Empty`, `Skeleton`, `SkeletonCard`, `SkeletonFact`, `SkeletonField`, `SkeletonLine`, `SkeletonListRow`, `SkeletonPageHeader`, `Spinner`.
+Components: `LoadingState`, `EmptyState`, `ErrorState`, `Empty`, `Skeleton`, `SkeletonCard`, `SkeletonFact`, `SkeletonField`, `SkeletonLine`, `SkeletonListRow`, `SkeletonPageHeader`, `Spinner`, `RefreshIcon`.
 
 - **Ask waiting, empty, or failed in that order:** Loading means the answer is in flight, Empty means the request succeeded with nothing, and Error means the system failed.
 - **Empty states teach the first action:** Explain what belongs in the region and offer the one concrete action that creates the first item.
@@ -820,6 +820,7 @@ Components: `LoadingState`, `EmptyState`, `ErrorState`, `Empty`, `Skeleton`, `Sk
 - **A page loads into a skeleton in its own shape:** Pass skeleton parts as LoadingState children, laid out like the loaded page: SkeletonPageHeader for a PageHeader, SkeletonCard for a Card, SkeletonListRow for a ListRow, SkeletonField for a Field with an input, SkeletonFact for a DescriptionList item, and SkeletonLine for any other line of text (size it with the text utility of the text it stands in for). Each part is as tall as its real component, so content fills in place. Use one LoadingState per region that loads together: it is the one live region, and the parts stay silent. A DataTable draws its own loading rows. Do not fall back to the bare rows bars where the shape is known.
 - **Nothing shows for a fast load:** LoadingState stays transparent for its first 150ms (delay), while holding its space, so a fast load never flashes a placeholder. Keep the default. Pass delay={0} only when something else already delays the loading view.
 - **A spinner is for a control, not a region:** Use Spinner inside a Button or next to a field that is working. A region or page that is loading uses LoadingState or the skeleton parts that match its layout. Never render "Loading…" text alone.
+- **A refresh control turns its own icon:** Give a refresh button or menu item RefreshIcon, set spinning while the reload runs, and put aria-busy on the control. The icon keeps its shape, size and place, and finishes its turn when the reload ends. Never swap the icon for a Spinner, or add animate-spin to an icon. A control that does other work, such as saving, uses Spinner.
 
 **Instead of:**
 
