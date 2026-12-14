@@ -238,10 +238,42 @@ export const MovingSelection: Story = {
         Math.round(grid.getBoundingClientRect().left),
       ),
     );
-    // A key press during a glide stops it: the fill keeps the new segment's width.
     await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(
       Math.round(grid.getBoundingClientRect().width),
     );
+
+    // A key press or a resize during a glide stops it: the next painted frame
+    // has the fill under the picked segment, and it stays there.
+    const none = within(control).getByRole('radio', { name: 'None' });
+    const painted = () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve));
+      });
+    const offset = (item: HTMLElement) => {
+      const fill = thumb.getBoundingClientRect();
+      const segment = item.getBoundingClientRect();
+      return Math.max(Math.abs(fill.left - segment.left), Math.abs(fill.width - segment.width));
+    };
+    const glideTo = async (item: HTMLElement) => {
+      await userEvent.click(item);
+      await waitFor(() => expect(offset(item)).toBeGreaterThan(1));
+      for (let frame = 0; frame < 4; frame += 1) await painted();
+    };
+    await glideTo(none);
+    await userEvent.keyboard('{ArrowRight}');
+    const day = within(control).getByRole('radio', { name: 'Day' });
+    await expect(day).toBeChecked();
+    for (let frame = 0; frame < 30; frame += 1) {
+      await painted();
+      await expect(offset(day)).toBeLessThan(0.5);
+    }
+    await glideTo(customer);
+    none.style.width = '7.5rem';
+    for (let frame = 0; frame < 30; frame += 1) {
+      await painted();
+      await expect(offset(customer)).toBeLessThan(0.5);
+    }
+    none.style.width = '';
   },
 };
 

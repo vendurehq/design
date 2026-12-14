@@ -181,7 +181,7 @@ function SegmentedControl({
 // segments of different widths).
 // - A pointer pick glides on a spring with no bounce (0.25s), the same as the
 //   ChoiceCard selection. A new pick mid-flight retargets from where the thumb
-//   is, with its speed.
+//   is.
 // - Arrow keys repeat, so the thumb jumps there with no animation.
 // - Reduced motion: no glide; the thumb fades in at the new segment in `fast`.
 // - The first render, a resize and a font swap do not animate.
@@ -202,8 +202,7 @@ function useThumb(
   const shown = React.useRef(false);
   // The running glide. A jump or a fade stops it first: an instant animation
   // does not cancel a spring that is still running, which would pull the
-  // fill back to the old target. A new glide retargets it instead, so it
-  // keeps its speed.
+  // fill back to the old target. A new glide retargets it instead.
   const glide = React.useRef<ReturnType<typeof animate> | null>(null);
 
   const place = React.useCallback(
@@ -245,6 +244,11 @@ function useThumb(
       }
       glide.current?.stop();
       glide.current = null;
+      // Motion writes on its next frame, but a ResizeObserver runs after this
+      // frame's callbacks: without this write, the frame would paint the fill
+      // where the stopped glide started.
+      thumb.style.transform = target.transform;
+      thumb.style.width = `${target.width}px`;
       if (mode === 'fade') {
         animate(
           thumb,
