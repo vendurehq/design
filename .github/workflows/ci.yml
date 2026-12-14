@@ -39,6 +39,10 @@ jobs:
       - name: Test
         run: bun run test
 
+      # Not part of `bun run test`: it runs the steps of deploy-preview.yml, which need Bash and Git.
+      - name: Test the Storybook preview comment
+        run: bun test scripts/storybook-preview-comment.test.ts
+
       # Fails when an export or an exported type changes and the API report was
       # not updated. Needs the build above (the token types). See docs/releasing.md.
       - name: API report
