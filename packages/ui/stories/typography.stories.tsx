@@ -39,7 +39,7 @@ const beforeInter = fontFamily.sans
   .filter((name) => name !== '"Inter Variable"' && name !== '"Inter"')
   .join(', ');
 
-const labels = [
+const labels: { text: string; spec: string; className: string; notInInter?: boolean }[] = [
   { text: 'Global settings', spec: '14px regular', className: 'text-sm' },
   { text: 'Products', spec: '14px regular', className: 'text-sm' },
   { text: 'Product variants', spec: '14px medium', className: 'text-sm font-medium' },
@@ -55,7 +55,13 @@ const labels = [
     spec: 'German, 14px medium',
     className: 'text-sm font-medium',
   },
-  { text: 'الإعدادات العامة', spec: 'Arabic (not in Inter), 14px regular', className: 'text-sm' },
+  // Inter has no Arabic. The system font draws it in both stages, and may change.
+  {
+    text: 'الإعدادات العامة',
+    spec: 'Arabic (not in Inter), 14px regular',
+    className: 'text-sm',
+    notInInter: true,
+  },
 ];
 
 const sections = [
@@ -82,7 +88,7 @@ function useInterLoaded() {
   return loaded;
 }
 
-function ComparisonRow({ text, spec, className, loaded }: (typeof labels)[number] & { loaded: boolean }) {
+function ComparisonRow({ text, spec, className, notInInter, loaded }: (typeof labels)[number] & { loaded: boolean }) {
   const before = useRef<HTMLSpanElement>(null);
   const after = useRef<HTMLSpanElement>(null);
   const [widths, setWidths] = useState<{ before: number; after: number }>();
@@ -94,7 +100,7 @@ function ComparisonRow({ text, spec, className, loaded }: (typeof labels)[number
     });
   }, [loaded]);
   return (
-    <TableRow data-testid="comparison">
+    <TableRow data-testid="comparison" data-not-in-inter={notInInter}>
       <TableCell className="text-muted-foreground">{spec}</TableCell>
       <TableCell>
         <span ref={before} data-stage="before" className={className} style={{ fontFamily: beforeInter }}>
@@ -217,7 +223,9 @@ export const FontLoading: Story = {
 
     // A computer without Arial or a font of its widths uses the system font.
     const hasFallback = faces.some((face) => face.status === 'loaded');
-    for (const row of hasFallback ? rows : []) {
+    const inInter = rows.filter((row) => !row.dataset.notInInter);
+    await expect(inInter).toHaveLength(labels.length - 1);
+    for (const row of hasFallback ? inInter : []) {
       const before = row.querySelector('[data-stage=before]')!.getBoundingClientRect();
       const after = row.querySelector('[data-stage=after]')!.getBoundingClientRect();
       await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(after.width * 0.04);
