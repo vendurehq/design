@@ -7,6 +7,88 @@
 @import "@fontsource-variable/public-sans";
 @import "@fontsource-variable/jetbrains-mono";
 
+/* "Inter Fallback" draws the text until Inter arrives. It is an installed
+   Arial, or a font with the same widths, scaled so that a text takes about the
+   same width as in Inter. Labels and what follows them then barely move when
+   Inter replaces it. Without such a font the next name in the stack applies.
+
+   Each weight has its own face because Inter grows with its weight and Arial
+   has only a regular and a bold cut. `size-adjust` is the ratio of the Inter
+   width to the Arial width, measured over interface labels in 12 languages.
+   `ascent-override` and `descent-override` are Inter's 96.875% and 24.12%
+   divided by it, so a line keeps its height and its baseline. The ascent gets
+   0.05% more: at 16px Inter's is 15.5px, and Chrome would round ours down.
+
+   `unicode-range` lists only characters that Inter has. A character that it
+   lacks (Arabic, Chinese, a per mille sign) goes to the system font, before and
+   after Inter arrives. typography.test.ts checks these rules. */
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 400;
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"),
+    local("Arimo"), local("NimbusSans-Regular");
+  size-adjust: 106.5%;
+  ascent-override: 91.02%;
+  descent-override: 22.65%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-0148, U+014A-01C3, U+01C5-024F, U+0384-038A, U+038C,
+    U+038E-03A1, U+03A3-03CE, U+0400-045F, U+0490-0491, U+1E00-1E9B, U+1E9D-1EFF, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2020, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20A0-20AF,
+    U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2116, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 500;
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"),
+    local("Arimo"), local("NimbusSans-Regular");
+  size-adjust: 107.8%;
+  ascent-override: 89.92%;
+  descent-override: 22.38%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-0148, U+014A-01C3, U+01C5-024F, U+0384-038A, U+038C,
+    U+038E-03A1, U+03A3-03CE, U+0400-045F, U+0490-0491, U+1E00-1E9B, U+1E9D-1EFF, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2020, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20A0-20AF,
+    U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2116, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 600;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Nimbus Sans Bold"), local("NimbusSans-Bold");
+  size-adjust: 101.3%;
+  ascent-override: 95.69%;
+  descent-override: 23.82%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-0148, U+014A-01C3, U+01C5-024F, U+0384-038A, U+038C,
+    U+038E-03A1, U+03A3-03CE, U+0400-045F, U+0490-0491, U+1E00-1E9B, U+1E9D-1EFF, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2020, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20A0-20AF,
+    U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2116, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 700;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Nimbus Sans Bold"), local("NimbusSans-Bold");
+  size-adjust: 102.4%;
+  ascent-override: 94.66%;
+  descent-override: 23.56%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-0148, U+014A-01C3, U+01C5-024F, U+0384-038A, U+038C,
+    U+038E-03A1, U+03A3-03CE, U+0400-045F, U+0490-0491, U+1E00-1E9B, U+1E9D-1EFF, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2020, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20A0-20AF,
+    U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2116, U+2122, U+2191, U+2193, U+2212;
+}
+
 /* The v3 look renders all text with grayscale antialiasing. macOS otherwise
    draws light text on dark surfaces with subpixel smoothing, which makes
    Inter look heavier than its weight, most visibly in chips and table rows.

@@ -174,9 +174,9 @@
   --shadow-overlay: var(--shadow-overlay);
   --shadow-control: var(--shadow-control);
   --shadow-scrolled: var(--shadow-scrolled);
-  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
-  --font-heading: "Inter Variable", "Inter", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
+  --font-heading: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
   --font-sans--font-feature-settings: "cv11", "ss01", "ss03";
@@ -380,7 +380,7 @@
 }
 
 @utility text-style-page-title {
-  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.018em;
@@ -389,7 +389,7 @@
 }
 
 @utility text-style-section-title {
-  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -398,7 +398,7 @@
 }
 
 @utility text-style-dialog-title {
-  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -407,7 +407,7 @@
 }
 
 @utility text-style-card-title {
-  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -416,7 +416,7 @@
 }
 
 @utility text-style-body {
-  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 0.875rem;
   font-weight: 400;
   line-height: 1.5;

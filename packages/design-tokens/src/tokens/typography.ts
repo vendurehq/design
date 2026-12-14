@@ -1,9 +1,11 @@
 // Fontsource variable fonts register as "<Family> Variable"; the plain names
 // stay as fallbacks for consumers loading static cuts themselves.
+// "Inter Fallback" (css/fonts) is an installed font scaled to Inter's widths, so
+// text barely moves when Inter arrives. Without css/fonts the name is skipped.
 export const fontFamily = {
-  sans: '"Inter Variable", "Inter", system-ui, sans-serif',
-  heading: '"Inter Variable", "Inter", system-ui, sans-serif',
-  body: '"Inter Variable", "Inter", system-ui, sans-serif',
+  sans: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif',
+  heading: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif',
+  body: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif',
   mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
   // Website headings only (the `text-style-display-*` styles). Product
   // screens keep `heading`. `css/fonts` loads Public Sans.
