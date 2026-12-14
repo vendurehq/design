@@ -312,6 +312,25 @@ describe('CodeBlock', () => {
   });
 });
 
+describe('CodeBlock blank lines', () => {
+  const { CodeBlock } = codeBlock;
+  const lines = (code: string) =>
+    [
+      ...renderToStaticMarkup(<CodeBlock language="typescript">{code}</CodeBlock>).matchAll(
+        /<span class="line[^"]*">(.*?)<\/span>/gs,
+      ),
+    ].map(([, content]) => content);
+
+  // Before Shiki loads. The BlankLines story checks the highlighted code.
+  test('every blank line holds a line break, so it keeps its height and its place in a selection', () => {
+    expect(lines('\na\n\n\nb\n')).toEqual(['<br/>', 'a', '<br/>', '<br/>', 'b', '<br/>']);
+  });
+
+  test('a line of spaces and a line of code stay as they are', () => {
+    expect(lines('a\n  \nb')).toEqual(['a', '  ', 'b']);
+  });
+});
+
 describe('CodeBlock texts', () => {
   const { CodeBlock } = codeBlock;
   const html = (node: React.ReactElement) => renderToStaticMarkup(node);

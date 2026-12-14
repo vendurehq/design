@@ -427,6 +427,15 @@ const codeBlockContentClassName = cn(
   '[&_.line]:relative',
 );
 
+/**
+ * Puts a `<br>` in each empty line of Shiki's HTML. An empty line is an empty
+ * grid row with no height, and a text selection skips it. A `min-height` would
+ * give the height only. Token text is escaped, so only line elements match.
+ */
+function fillBlankLines(html: string): string {
+  return html.replace(/(<span class="line[^"]*">)(?=<\/span>)/g, '$1<br>');
+}
+
 interface SyntaxHighlightedContentProps {
   code: string;
   language: SupportedLanguage;
@@ -444,7 +453,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
     };
 
     highlightCode(code, language)
-      .then(showHighlight)
+      .then((html) => showHighlight(fillBlankLines(html)))
       .catch((error) => {
         if (!active) return;
         console.error('Shiki highlighting failed:', error);
@@ -464,7 +473,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
         <code className="grid w-max min-w-full bg-transparent">
           {code.split('\n').map((line, i) => (
             <span key={i} className="line relative w-full px-4">
-              {line}
+              {line || <br />}
             </span>
           ))}
         </code>

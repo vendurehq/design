@@ -140,6 +140,52 @@ export const Notations: Story = {
   },
 };
 
+const BLANK_LINES_SNIPPET = `
+import { VendureConfig } from '@vendure/core';
+
+
+const port = 3000; // [!code highlight:3]
+
+const route = 'mailbox';
+${'  '}
+export const config: VendureConfig = { apiOptions: { port } };
+`;
+
+/**
+ * A blank line is as tall as a line of code: at the start, two in a row, in a
+ * highlighted range, with spaces only, and at the end. Copy writes the source.
+ * A selection holds every blank line too.
+ */
+export const BlankLines: Story = {
+  args: { children: BLANK_LINES_SNIPPET },
+  beforeEach: recordClipboard,
+  play: async ({ canvasElement }) => {
+    // Shiki splits a line into coloured spans and takes the notation out.
+    await waitFor(() => expect(canvasElement.querySelector('pre .line span')).not.toBeNull(), {
+      timeout: 8000,
+    });
+    const lines = [...canvasElement.querySelectorAll<HTMLElement>('pre .line')];
+    await expect(lines).toHaveLength(BLANK_LINES_SNIPPET.split('\n').length);
+    for (const line of lines) {
+      await expect(line.getBoundingClientRect().height).toBe(
+        lines[1]?.getBoundingClientRect().height,
+      );
+    }
+    await expect(lines.map((line) => line.classList.contains('highlighted'))).toEqual(
+      lines.map((_, index) => index >= 4 && index <= 6),
+    );
+
+    const selection = getSelection() as Selection;
+    selection.selectAllChildren(canvasElement.querySelector('pre code') as HTMLElement);
+    const selected = selection.toString();
+    selection.removeAllRanges();
+    await expect(selected).toBe(BLANK_LINES_SNIPPET.replace('// [!code highlight:3]', ''));
+
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Copy code' }));
+    await waitFor(() => expect(lastWrite()).toBe(BLANK_LINES_SNIPPET));
+  },
+};
+
 // Blocks over 40 lines collapse to 300px behind a "Show N more lines" expander,
 // so a long file never dominates the page. Copy still takes the whole snippet.
 export const Collapsible: Story = {
