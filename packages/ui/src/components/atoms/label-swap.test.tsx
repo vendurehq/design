@@ -48,6 +48,23 @@ describe('ButtonLabelSwap and TooltipLabelSwap', () => {
   });
 });
 
+describe('LabelSwap: the size at rest', () => {
+  // Only the active label is in the flow, so CSS sizes the swap to it in the
+  // same frame. The size stories check the frames in a browser.
+  test('the labels that do not show are out of the flow', () => {
+    const html = renderToStaticMarkup(<ButtonLabelSwap labels={['Copy', 'Copied', 'Failed']} active={1} />);
+    expect(slotTokens(html, 'button-label-swap')).toContain('relative');
+    const labelTokens = [...html.matchAll(/<span[^>]*data-swap="(\w+)"[^>]*>/g)].map(
+      ([tag, place]) => [place, tagTokens(tag).includes('absolute')],
+    );
+    expect(labelTokens).toEqual([
+      ['before', true],
+      ['in', false],
+      ['after', true],
+    ]);
+  });
+});
+
 describe('Tooltip width', () => {
   // The bubble side renders in a portal, which server rendering skips; the
   // NeverWiderThan320 story checks it in a browser.

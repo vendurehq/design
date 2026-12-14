@@ -336,7 +336,7 @@ export const InTopBar: Story = {
  * at the normal size. Its label takes the line height of each size, so the
  * crumbs beside it stay on one baseline.
  */
-function SizeChangeCrumbs() {
+function SizeChangeCrumbs({ className }: { className?: string }) {
   const [current, setCurrent] = React.useState(true);
   const [value, setValue] = React.useState('production');
   return (
@@ -357,7 +357,7 @@ function SizeChangeCrumbs() {
               value={value}
               onValueChange={setValue}
               aria-current={current ? 'page' : undefined}
-              className={current ? 'text-base' : undefined}
+              className={[current && 'text-base', className].filter(Boolean).join(' ')}
             />
           </BreadcrumbItem>
           {!current && (
@@ -394,6 +394,78 @@ export const WithMenuSizeChange: Story = {
     await expectPx(textBaseline(shown()) - textBaseline(link), 0);
     await userEvent.click(canvas.getByRole('button', { name: 'Back to the menu page' }));
     await waitFor(() => expectPx(label.getBoundingClientRect().height, 24));
+  },
+};
+
+/** The next frame as it is painted: a task after the frame runs when its layout is final. */
+function painted() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => resolve();
+      port2.postMessage(undefined);
+    });
+  });
+}
+
+/**
+ * Presses a button that changes the crumb's text size, then reads the crumb
+ * on each painted frame for longer than a label swap takes. The text is the
+ * same, so the label has its new size in the first frame: the arrow moves
+ * there once and then stays.
+ */
+async function checkSizeAppliesAtOnce(canvasElement: HTMLElement, press: string) {
+  const canvas = within(canvasElement);
+  const crumb = canvas.getByRole('button', { name: 'Environment: Production' });
+  const arrow = crumb.querySelector('.lucide-chevrons-up-down') as SVGElement;
+  const label = crumb.querySelector('[data-slot="breadcrumb-menu-label"]') as HTMLElement;
+  const read = () => ({
+    arrow: arrow.getBoundingClientRect().left - crumb.getBoundingClientRect().left,
+    width: label.getBoundingClientRect().width,
+    height: label.getBoundingClientRect().height,
+  });
+  const before = read();
+  // A click event only: it renders in the same task, so the next frame is the first.
+  fireEvent.click(canvas.getByRole('button', { name: press }));
+  const frames: ReturnType<typeof read>[] = [];
+  const start = performance.now();
+  while (performance.now() - start < 400) {
+    await painted();
+    frames.push(read());
+  }
+  const last = frames[frames.length - 1];
+  await expect(Math.abs(last.arrow - before.arrow)).toBeGreaterThan(5);
+  const moved = frames.filter(
+    (frame) =>
+      Math.abs(frame.arrow - last.arrow) > 0.1 ||
+      Math.abs(frame.width - last.width) > 0.1 ||
+      Math.abs(frame.height - last.height) > 0.1,
+  );
+  await expect(moved, `"${press}": frames before the final size`).toEqual([]);
+}
+
+/**
+ * Only another name eases the crumb. A new text size applies at once, so the
+ * arrow does not slide after a navigation.
+ */
+export const WithMenuSizeChangeAtOnce: Story = {
+  tags: ['!autodocs'],
+  render: () => <SizeChangeCrumbs />,
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    await checkSizeAppliesAtOnce(canvasElement, 'Open a child page');
+    await checkSizeAppliesAtOnce(canvasElement, 'Back to the menu page');
+  },
+};
+
+/** The same with one line height in both sizes: only the width changes. */
+export const WithMenuWidthChangeAtOnce: Story = {
+  tags: ['!autodocs'],
+  render: () => <SizeChangeCrumbs className="leading-6" />,
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    await checkSizeAppliesAtOnce(canvasElement, 'Open a child page');
+    await checkSizeAppliesAtOnce(canvasElement, 'Back to the menu page');
   },
 };
 
