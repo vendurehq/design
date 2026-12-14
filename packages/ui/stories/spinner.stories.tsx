@@ -139,6 +139,8 @@ const states = [
  * the reload runs.
  */
 export const RefreshStates: Story = {
+  // The open menus sit in a portal: on the docs page the story gets its own frame.
+  parameters: { docs: { story: { inline: false, height: '260px' } } },
   render: () => (
     <div className="grid h-60 w-[860px] grid-cols-3 content-start gap-x-8 gap-y-4 p-4">
       {states.map(({ label, refreshing }) => (
@@ -234,7 +236,10 @@ export const RefreshInteraction: Story = {
     const button = canvas.getByRole('button', { name: 'Refresh' });
     const icon = iconIn(button);
     const atRest = placement(icon);
-    const animation = () => icon.getAnimations()[0] as Animation;
+    const animation = () =>
+      icon
+        .getAnimations()
+        .find((item) => item instanceof CSSAnimation && item.animationName === 'spin') as Animation;
 
     // One live region, outside the controls, says what happens.
     const status = canvas.getByRole('status');
@@ -264,9 +269,18 @@ export const RefreshInteraction: Story = {
       await userEvent.keyboard('{Enter}');
       expect(animation()).toBe(running);
       expect(Number(running.currentTime)).toBeGreaterThanOrEqual(angle);
+      // Another animation on the icon runs while the reload ends.
+      const other = icon.animate([{ opacity: 1 }, { opacity: 0.5 }], {
+        duration: 1000,
+        iterations: 4,
+      });
       await waitFor(() => expect(canvas.getByText('24 orders, refreshed 2×')).toBeVisible(), {
         timeout: 3000,
       });
+      // Only the turn gets an end.
+      await waitFor(() => expect(running.effect?.getTiming().iterations).toBeLessThan(10));
+      expect(other.effect?.getTiming().iterations).toBe(4);
+
       // The last turn ends at rest. Cutting it short would turn the icon back.
       const steps: number[] = [];
       let before = rotation(icon);
@@ -278,6 +292,7 @@ export const RefreshInteraction: Story = {
       }
       expect(steps.length).toBeGreaterThan(1);
       expect(Math.min(...steps)).toBeGreaterThan(-1);
+      other.cancel();
     }
     expect(placement(icon)).toEqual(atRest);
     expect(button).toHaveFocus();
