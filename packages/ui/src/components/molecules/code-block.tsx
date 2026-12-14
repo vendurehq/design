@@ -542,14 +542,15 @@ export function CodeBlock({
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
-  const displayLanguage = normalizeLanguage(isCommand ? 'bash' : language);
   const lastCopy = useRef<ClipboardSource>('');
 
   const copyText = async (text: string) => {
     // A copy option is copied exactly. Other code leaves out its notations.
     const isOption =
       copyOptions && copyOptions.length >= 2 && copyOptions.some(({ value }) => value === text);
-    const source = isOption ? text : copyTextOf(text, displayLanguage);
+    const source = isOption
+      ? text
+      : copyTextOf(text, normalizeLanguage(isCommand ? 'bash' : language));
     lastCopy.current = source;
     // A copy that waits for the highlighter must not overwrite a later one.
     const load = async (): Promise<string> => {
@@ -648,7 +649,10 @@ export function CodeBlock({
                   darkModeClassNames,
                 )}
               >
-                <SyntaxHighlightedContent code={displayCode} language={displayLanguage} />
+                <SyntaxHighlightedContent
+                  code={displayCode}
+                  language={normalizeLanguage(isCommand ? 'bash' : language)}
+                />
               </div>
               <ScrollBar orientation="horizontal" />
             </ScrollArea>
