@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { SparklesIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DirectionProvider } from '../src/components/atoms/direction.tsx';
 import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
 import { expectPx } from './pixel.ts';
@@ -40,6 +40,8 @@ const meta = {
     language: { control: 'text' },
     filename: { control: 'text' },
     hideHeader: { control: 'boolean' },
+    compact: { control: 'boolean' },
+    wrap: { control: 'boolean' },
     packageManagerSwitcher: { control: 'boolean' },
     children: { control: 'text' },
   },
@@ -214,8 +216,9 @@ export const WithActions: Story = {
   },
 };
 
-// hideHeader drops the header bar entirely (filename, language label, tabs and
-// all), leaving just the code and its copy button. For dense inline embeds.
+// hideHeader drops the header bar entirely, with the filename, the language
+// label and the copy button in it. Only the code stays. For a block without a
+// header that still copies, use compact.
 export const HideHeader: Story = {
   args: {
     hideHeader: true,
@@ -1069,5 +1072,279 @@ export const CopyOptionsNarrow: Story = {
       block.getBoundingClientRect().left,
     );
     await userEvent.unhover(group);
+  },
+};
+
+const INIT_COMMAND =
+  'npx @example/hosting@latest init --project 00000000-0000-4000-8000-000000000001 --region eu-west-1 --name demo-shop';
+const ENVIRONMENT_COMMAND =
+  'npx @example/hosting@latest environment create staging --project 00000000-0000-4000-8000-000000000001 --branch main --region eu-west-1';
+const URL_COMMAND = `curl --output catalog.json https://downloads.example.com/${'catalog-export-'.repeat(12)}2026.json`;
+
+/** A set-up page: one command below the other. The last one has package-manager versions. */
+const SETUP_COMMANDS: { name: string; props: ComponentProps<typeof CodeBlock> }[] = [
+  { name: 'Connect the project', props: { children: INIT_COMMAND } },
+  { name: 'Create an environment', props: { children: ENVIRONMENT_COMMAND } },
+  { name: 'Download the catalog', props: { children: URL_COMMAND } },
+  { name: 'Start the server', props: { children: 'npm run dev', packageManagerSwitcher: true } },
+];
+
+function SetupCommands({ title, ...props }: { title: string } & ComponentProps<typeof CodeBlock>) {
+  return (
+    <section aria-label={title} className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-style-section-title">{title}</h2>
+      {SETUP_COMMANDS.map((command) => (
+        <div key={command.name} className="flex flex-col gap-2">
+          <p className="text-style-body text-muted-foreground">{command.name}</p>
+          <CodeBlock language="bash" {...command.props} {...props} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const codeBlocks = (root: Element) => [
+  ...root.querySelectorAll<HTMLElement>('[data-slot=code-block]'),
+];
+
+/** How far the code reaches past its scroll area, in px. */
+function sidewaysScroll(block: HTMLElement) {
+  const viewport = block.querySelector('[data-slot=scroll-area-viewport]') as HTMLElement;
+  return viewport.scrollWidth - viewport.clientWidth;
+}
+
+/** The boxes of the code's text, one for each piece of a line as it is drawn. */
+function textBoxes(block: HTMLElement) {
+  const range = document.createRange();
+  return [...block.querySelectorAll('pre .line')].flatMap((line) => {
+    range.selectNodeContents(line);
+    return [...range.getClientRects()];
+  });
+}
+
+/** Every piece of the code is inside the block and clear of the copy button. */
+async function expectCodeInFull(block: HTMLElement) {
+  await expect(sidewaysScroll(block)).toBe(0);
+  const edge = block.getBoundingClientRect();
+  const toolbar = block.querySelector('[data-slot=code-block-toolbar]') as HTMLElement;
+  for (const box of textBoxes(block)) {
+    await expect(box.left).toBeGreaterThanOrEqual(edge.left);
+    await expect(box.right).toBeLessThanOrEqual(toolbar.getBoundingClientRect().left);
+    await expect(box.bottom).toBeLessThanOrEqual(edge.bottom);
+  }
+}
+
+const highlighted = (root: Element) =>
+  waitFor(
+    () =>
+      expect(root.querySelectorAll('pre.shiki-themes')).toHaveLength(codeBlocks(root).length),
+    { timeout: 5000 },
+  );
+
+/**
+ * The same four commands in the full block and with `compact` and `wrap`. The
+ * full block gives each one a header and scrolls the long ones sideways. The
+ * compact one has no header, and every command shows in full.
+ */
+export const CompactSetupCommands: Story = {
+  beforeEach: firstVisit,
+  render: () => (
+    <div className="grid gap-8 lg:grid-cols-2">
+      <SetupCommands title="Default" />
+      <SetupCommands title="Compact and wrap" compact wrap />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const canvas = within(canvasElement);
+    const full = codeBlocks(canvas.getByRole('region', { name: 'Default' }));
+    const compact = codeBlocks(canvas.getByRole('region', { name: 'Compact and wrap' }));
+
+    for (const block of full.slice(0, 3)) await expect(sidewaysScroll(block)).toBeGreaterThan(0);
+    for (const [index, block] of compact.entries()) {
+      await expect(block.querySelector('[data-slot=code-block-header]')).toBeNull();
+      await expect(block.querySelector('pre')?.textContent).toBe(
+        full[index]?.querySelector('pre')?.textContent,
+      );
+      await expectCodeInFull(block);
+    }
+    // A one-line command: 40px and the border, against 99px with a header.
+    await expectPx(full[3]?.getBoundingClientRect().height, 99);
+    await expectPx(compact[3]?.getBoundingClientRect().height, 42);
+  },
+};
+
+/**
+ * `compact` alone: no header, and a long line still scrolls sideways. The code
+ * ends before the copy button, so the two never overlap.
+ */
+export const Compact: Story = {
+  args: { language: 'bash', compact: true, children: ENVIRONMENT_COMMAND },
+  render: (args) => (
+    <div className="w-full max-w-[420px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const [block] = codeBlocks(canvasElement) as [HTMLElement];
+    const copy = within(block).getByRole('button', { name: 'Copy code' });
+    const viewport = block.querySelector('[data-slot=scroll-area-viewport]') as HTMLElement;
+    await expectPx(block.getBoundingClientRect().height, 42);
+    await expect(sidewaysScroll(block)).toBeGreaterThan(0);
+    await expect(viewport.getBoundingClientRect().right).toBeLessThanOrEqual(
+      copy.getBoundingClientRect().left,
+    );
+    // The text and the button share a centre line.
+    const text = textBoxes(block)[0] as DOMRect;
+    const button = copy.getBoundingClientRect();
+    await expectPx(text.top + text.height / 2, button.top + button.height / 2);
+  },
+};
+
+const MULTI_LINE = `# Connect the shop, then create its first environment
+${INIT_COMMAND} \\
+    --database postgres
+${ENVIRONMENT_COMMAND}`;
+
+/**
+ * `wrap` works in the full block too. The line breaks and the indentation of
+ * the code stay. A copy returns the code as it was written.
+ */
+export const Wrap: Story = {
+  args: { language: 'bash', wrap: true, children: MULTI_LINE },
+  beforeEach: recordClipboard,
+  render: (args) => (
+    <div className="w-full max-w-[420px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const [block] = codeBlocks(canvasElement) as [HTMLElement];
+    await expect(block.querySelector('[data-slot=code-block-header]')).not.toBeNull();
+    await expect(sidewaysScroll(block)).toBe(0);
+    const lines = [...block.querySelectorAll('pre .line')];
+    await expect(lines).toHaveLength(MULTI_LINE.split('\n').length);
+    await expect(lines[2]?.textContent).toBe('    --database postgres');
+    within(block).getByRole('button', { name: 'Copy code' }).click();
+    await waitFor(() => expect(clipboardWrites).toEqual([MULTI_LINE]));
+  },
+};
+
+const onCopied = fn();
+
+/**
+ * A wrapped command copies as one line, from a click and from the keyboard.
+ * `onCopied` runs one time for each copy.
+ */
+export const CompactCopy: Story = {
+  args: {
+    language: 'bash',
+    compact: true,
+    wrap: true,
+    children: ENVIRONMENT_COMMAND,
+    labels: { copyCode: 'Copy command', copied: 'Command copied' },
+    onCopied,
+  },
+  beforeEach: () => {
+    onCopied.mockClear();
+    return recordClipboard();
+  },
+  render: (args) => (
+    <div className="w-full max-w-[420px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const canvas = within(canvasElement);
+    const copy = canvas.getByRole('button', { name: 'Copy command' });
+    await userEvent.click(copy);
+    await waitFor(() => expect(copy).toHaveAccessibleName('Command copied'));
+    await expect(clipboardWrites).toEqual([ENVIRONMENT_COMMAND]);
+    await expect(onCopied).toHaveBeenCalledTimes(1);
+
+    copy.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(clipboardWrites).toEqual([ENVIRONMENT_COMMAND, ENVIRONMENT_COMMAND]));
+    await expect(onCopied).toHaveBeenCalledTimes(2);
+    await userEvent.unhover(copy);
+  },
+};
+
+const LONG_CREATE_COMMANDS = CREATE_COMMANDS.map(({ label, value }) => ({
+  label,
+  value: `${value} --template storefront --project 00000000-0000-4000-8000-000000000001`,
+}));
+
+/**
+ * The package-manager versions and the `actions` sit beside the code. The open
+ * options cover the end of the first line; nothing moves. `hideHeader` with
+ * `compact` keeps the controls.
+ */
+export const CompactCopyOptions: Story = {
+  args: {
+    language: 'bash',
+    compact: true,
+    wrap: true,
+    hideHeader: true,
+    children: LONG_CREATE_COMMANDS[0]?.value,
+    copyOptions: LONG_CREATE_COMMANDS,
+    actions: explainAction,
+  },
+  beforeEach: firstVisit,
+  render: (args) => (
+    <div className="w-full max-w-[420px]">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const { block, group, main, option } = copyParts(canvasElement);
+    await expect(within(block).getByRole('button', { name: 'Explain' })).toBeVisible();
+    await expectCodeInFull(block);
+    const place = main.getBoundingClientRect().toJSON();
+    const { height } = block.getBoundingClientRect();
+
+    await hoverUntil(main, () => group.hasAttribute('data-open'));
+    await expect(main.getBoundingClientRect().toJSON()).toEqual(place);
+    await expect(block.getBoundingClientRect().height).toBe(height);
+    await userEvent.click(option('bun'));
+    const bun = LONG_CREATE_COMMANDS[3]?.value;
+    await waitFor(() => expect(clipboardWrites).toEqual([bun]));
+    await waitFor(() => expect(block.querySelector('pre')?.textContent).toBe(bun));
+    await highlighted(canvasElement);
+    await expectCodeInFull(block);
+    await userEvent.unhover(option('bun'));
+    await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+  },
+};
+
+/**
+ * Right to left: the command reads left to right. The copy button is at the
+ * end edge of the page direction, on the left, as in the header.
+ */
+export const CompactRightToLeft: Story = {
+  args: { language: 'bash', compact: true, wrap: true, children: ENVIRONMENT_COMMAND },
+  render: (args) => (
+    <DirectionProvider direction="rtl">
+      <div dir="rtl" className="w-full max-w-[420px]">
+        <CodeBlock {...args} />
+      </div>
+    </DirectionProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    const [block] = codeBlocks(canvasElement) as [HTMLElement];
+    const copy = within(block).getByRole('button', { name: 'Copy code' });
+    const code = block.querySelector('[data-slot=scroll-area]') as HTMLElement;
+    await expect(getComputedStyle(block.querySelector('pre') as HTMLElement).direction).toBe('ltr');
+    await expect(sidewaysScroll(block)).toBe(0);
+    await expect(copy.getBoundingClientRect().right).toBeLessThanOrEqual(
+      code.getBoundingClientRect().left,
+    );
+    // The command starts at the left of the code area, inside its 12px padding.
+    await expectPx((textBoxes(block)[0] as DOMRect).left - code.getBoundingClientRect().left, 12);
   },
 };
