@@ -9,6 +9,7 @@ import {
   FieldLabel,
   FieldReset,
   FieldSet,
+  FieldTitle,
   fieldDescribedBy,
   mergeFieldControlProps,
 } from './field.tsx';
@@ -135,13 +136,15 @@ describe('Field markup', () => {
     expect(attr(html, 'checkbox', 'aria-describedby')).toBe('choice-error');
   });
 
-  test('a reset in a valid field preserves inherited text color', () => {
-    const html = renderToStaticMarkup(
-      <Field>
-        <FieldReset><Input /></FieldReset>
-      </Field>,
-    );
-    expect(html).toContain('<div class="contents">');
+  test('a reset preserves inherited text color, in a valid and an invalid field', () => {
+    for (const invalid of [false, true]) {
+      const html = renderToStaticMarkup(
+        <Field data-invalid={invalid}>
+          <FieldReset><Input /></FieldReset>
+        </Field>,
+      );
+      expect(html).toContain('<div class="contents">');
+    }
   });
 
   test('an empty FieldError renders nothing', () => {
@@ -151,6 +154,87 @@ describe('Field markup', () => {
       </Field>,
     );
     expect(html).not.toContain('field-error');
+  });
+});
+
+// The computed colors are proved in the InvalidColors story; here the classes
+// that produce them are pinned, because CI runs no stories on v3.
+describe('invalid Field colors', () => {
+  const red = 'text-destructive-text';
+  const tokensOf = (html: string, text: string) =>
+    (html.match(new RegExp(`class="([^"]*)"[^>]*>${text}<`))?.[1] ?? '').split(' ');
+
+  test('the Field sets no text color, so a control inherits the normal one', () => {
+    for (const orientation of ['vertical', 'horizontal', 'responsive'] as const) {
+      const html = renderToStaticMarkup(
+        <Field data-invalid orientation={orientation}>
+          <Input />
+        </Field>,
+      );
+      // `*:` classes color the Field's children by slot, not the Field.
+      const own = (attr(html, 'field', 'class') ?? '').split(' ').filter((token) => !token.includes('*:'));
+      expect(own.filter((token) => /(^|:)text-/.test(token))).toEqual([]);
+    }
+  });
+
+  test('a label and a title turn red at any depth and in every orientation', () => {
+    for (const orientation of ['vertical', 'horizontal', 'responsive'] as const) {
+      const html = renderToStaticMarkup(
+        <Field data-invalid orientation={orientation}>
+          <div>
+            <FieldLabel>Stock</FieldLabel>
+            <FieldTitle>Delivery</FieldTitle>
+          </div>
+        </Field>,
+      );
+      expect(tokensOf(html, 'Stock')).toContain(red);
+      expect(tokensOf(html, 'Delivery')).toContain(red);
+    }
+  });
+
+  test('labels stay normal in a valid field, a valid field inside and a reset', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <Field>
+          <FieldLabel>Valid</FieldLabel>
+        </Field>
+        <Field data-invalid>
+          <Field>
+            <FieldLabel>Option</FieldLabel>
+          </Field>
+          <FieldReset>
+            <FieldLabel>Tool</FieldLabel>
+          </FieldReset>
+        </Field>
+      </>,
+    );
+    for (const label of ['Valid', 'Option', 'Tool']) {
+      expect(tokensOf(html, label)).toContain('font-medium');
+      expect(tokensOf(html, label)).not.toContain(red);
+    }
+  });
+
+  test("a label's and an error's own color class wins", () => {
+    const html = renderToStaticMarkup(
+      <Field data-invalid orientation="horizontal">
+        <FieldLabel className="text-foreground">Stock</FieldLabel>
+        <FieldError className="text-foreground">Enter a number.</FieldError>
+      </Field>,
+    );
+    for (const text of ['Stock', 'Enter a number.']) {
+      expect(tokensOf(html, text)).toContain('text-foreground');
+      expect(tokensOf(html, text)).not.toContain(red);
+    }
+  });
+
+  test('a single error, a list of errors and own content use the same color', () => {
+    for (const error of [
+      <FieldError key="one" errors={[{ message: 'Enter a SKU.' }]} />,
+      <FieldError key="list" errors={[{ message: 'Too short.' }, { message: 'Add a number.' }]} />,
+      <FieldError key="own">Enter a SKU.</FieldError>,
+    ]) {
+      expect(attr(renderToStaticMarkup(error), 'field-error', 'class')?.split(' ')).toContain(red);
+    }
   });
 });
 
