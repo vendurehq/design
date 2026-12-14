@@ -21,8 +21,14 @@ import {
 } from 'react';
 // Relative imports: `code-block/*` is closed in the package exports, so a
 // `@vendure-io/ui/...` self-reference to these modules fails in consumers.
+import type { ClipboardSource } from '../../lib/clipboard.ts';
 import { useMessages } from '../../lib/format-messages.ts';
-import { highlightCode, normalizeLanguage, type SupportedLanguage } from '../../lib/highlight.ts';
+import {
+  copyTextOf,
+  highlightCode,
+  normalizeLanguage,
+  type SupportedLanguage,
+} from '../../lib/highlight.ts';
 import {
   type CodeBlockCopyOption,
   CodeBlockCopyOptions,
@@ -536,8 +542,26 @@ export function CodeBlock({
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
+  const displayLanguage = normalizeLanguage(isCommand ? 'bash' : language);
+  const lastCopy = useRef<ClipboardSource>('');
+
   const copyText = async (text: string) => {
-    const ok = await copy(text);
+    // A copy option is copied exactly. Other code leaves out its notations.
+    const isOption =
+      copyOptions && copyOptions.length >= 2 && copyOptions.some(({ value }) => value === text);
+    const source = isOption ? text : copyTextOf(text, displayLanguage);
+    lastCopy.current = source;
+    // A copy that waits for the highlighter must not overwrite a later one.
+    const load = async (): Promise<string> => {
+      let current: ClipboardSource;
+      let loaded: string;
+      do {
+        current = lastCopy.current;
+        loaded = typeof current === 'string' ? current : await current();
+      } while (current !== lastCopy.current);
+      return loaded;
+    };
+    const ok = await copy(typeof source === 'string' ? source : load);
     if (ok) (onCopied ?? copyFeedback.onCopied)?.();
     else (onCopyError ?? copyFeedback.onCopyError)?.(new Error('Failed to copy to the clipboard'));
     return ok;
@@ -624,10 +648,7 @@ export function CodeBlock({
                   darkModeClassNames,
                 )}
               >
-                <SyntaxHighlightedContent
-                  code={displayCode}
-                  language={normalizeLanguage(isCommand ? 'bash' : language)}
-                />
+                <SyntaxHighlightedContent code={displayCode} language={displayLanguage} />
               </div>
               <ScrollBar orientation="horizontal" />
             </ScrollArea>
