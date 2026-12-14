@@ -82,6 +82,7 @@ const twMerge = extendTailwindMerge<'text-style'>({
             'fold-stagger',
             'fold-step',
             'button-icon-turn',
+            'refresh-turn',
             'external-arrow',
             'page-fade',
             'page-rise',
