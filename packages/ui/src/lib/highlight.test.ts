@@ -189,6 +189,20 @@ describe('copyTextOf', () => {
     ).toBe('\ta();\r\n\r\n\t\t// note\r\n\tb();  \n\n');
   });
 
+  test('the comment check runs without a time limit, and only on copy', async () => {
+    const highlighter = await getHighlighter();
+    const tokens = spyOn(highlighter, 'codeToTokensBase');
+    try {
+      const code = 'slow(); // [!code hl]';
+      await highlightCode(code, 'typescript');
+      expect(tokens).not.toHaveBeenCalled();
+      expect(await copied('ts', code)).toBe('slow();');
+      expect(tokens.mock.calls[0]?.[1]).toMatchObject({ tokenizeTimeLimit: 0 });
+    } finally {
+      tokens.mockRestore();
+    }
+  });
+
   test('copies the code as given when the highlighter fails', async () => {
     const highlighter = await getHighlighter();
     const highlight = spyOn(highlighter, 'codeToHtml').mockImplementation(() => {

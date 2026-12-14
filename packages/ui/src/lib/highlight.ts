@@ -105,6 +105,8 @@ function commentFinder(highlighter: Highlighter, code: string, language: Support
     lang: language,
     theme: 'github-light',
     includeExplanation: 'scopeName',
+    // Shiki throws here when a line reaches its time limit, which the first run can.
+    tokenizeTimeLimit: 0,
   });
   return (line: number, column: number) => {
     let end = 0;
@@ -121,44 +123,53 @@ function commentFinder(highlighter: Highlighter, code: string, language: Support
 }
 
 /**
- * Passes on the source without the notations that the transformers before it
- * removed. Lines without a notation, and all line endings, stay as they are.
+ * Passes on the text of each source line after the transformers before it, or
+ * `undefined` for a line they removed.
  */
-function transformerCopyText(
-  source: string,
-  isComment: ReturnType<typeof commentFinder>,
-  onText: (text: string) => void,
-): ShikiTransformer {
-  // Line texts at the even indexes, the line endings between them at the odd ones.
-  const parts = source.split(/(\r?\n)/);
-  const lines: LineNode[] = [];
+function transformerShownLines(onLines: (lines: (string | undefined)[]) => void): ShikiTransformer {
+  const nodes: LineNode[] = [];
   return {
-    name: 'vendure:copy-text',
+    name: 'vendure:shown-lines',
     line(node) {
-      lines.push(node);
+      nodes.push(node);
     },
     code(code) {
       const shown = new Set<unknown>(code.children);
-      let text: string | undefined;
-      lines.forEach((node, index) => {
-        let line = parts[index * 2] ?? '';
-        // Shiki reads notations at the end of a line only, so the last one decides.
-        const notation = line.toLowerCase().lastIndexOf('[!code');
-        if (notation !== -1 && isComment(index, notation)) {
-          if (!shown.has(node)) return;
-          line = withoutNotations(line, node.children.map(textOf).join(''));
-        }
-        text = text === undefined ? line : text + parts[index * 2 - 1] + line;
-      });
-      onText(text ?? '');
+      onLines(
+        nodes.map((node) => (shown.has(node) ? node.children.map(textOf).join('') : undefined)),
+      );
     },
   };
 }
 
 interface HighlightedCode {
   html: string;
-  /** The code without the notations that the highlighter removed. */
-  copyText: string;
+  shownLines: (string | undefined)[];
+}
+
+/**
+ * The source without the comments that the highlighter hid. Lines without a
+ * notation, and all line endings, stay as they are.
+ */
+function withoutHiddenNotations(
+  source: string,
+  shownLines: HighlightedCode['shownLines'],
+  isComment: ReturnType<typeof commentFinder>,
+): string {
+  // Line texts at the even indexes, the line endings between them at the odd ones.
+  const parts = source.split(/(\r?\n)/);
+  let text: string | undefined;
+  shownLines.forEach((shown, index) => {
+    let line = parts[index * 2] ?? '';
+    // Shiki reads notations at the end of a line only, so the last one decides.
+    const notation = line.toLowerCase().lastIndexOf('[!code');
+    if (notation !== -1 && isComment(index, notation)) {
+      if (shown === undefined) return;
+      line = withoutNotations(line, shown);
+    }
+    text = text === undefined ? line : text + parts[index * 2 - 1] + line;
+  });
+  return text ?? '';
 }
 
 const highlightedCodeCache = new Map<string, Promise<HighlightedCode>>();
@@ -169,7 +180,7 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
   if (cached) return cached;
 
   const highlighted = getHighlighter().then(async (highlighter) => {
-    let copyText = code;
+    let shownLines: HighlightedCode['shownLines'] = [];
     const html = await highlighter.codeToHtml(code, {
       lang: language,
       themes: {
@@ -185,16 +196,12 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
         transformerNotationFocus({ matchAlgorithm: 'v3' }),
         transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
         // Last: it reads what the others removed.
-        ...(NOTATION.test(code)
-          ? [
-              transformerCopyText(code, commentFinder(highlighter, code, language), (text) => {
-                copyText = text;
-              }),
-            ]
-          : []),
+        transformerShownLines((lines) => {
+          shownLines = lines;
+        }),
       ],
     });
-    return { html, copyText };
+    return { html, shownLines };
   });
   highlightedCodeCache.set(cacheKey, highlighted);
   return highlighted;
@@ -220,11 +227,17 @@ async function highlightCode(code: string, language: SupportedLanguage): Promise
  */
 function copyTextOf(code: string, language: SupportedLanguage): ClipboardSource {
   if (!NOTATION.test(code)) return code;
-  return () =>
-    highlight(code, language).then(
-      ({ copyText }) => copyText,
-      () => code,
-    );
+  return async () => {
+    try {
+      const [highlighter, { shownLines }] = await Promise.all([
+        getHighlighter(),
+        highlight(code, language),
+      ]);
+      return withoutHiddenNotations(code, shownLines, commentFinder(highlighter, code, language));
+    } catch {
+      return code;
+    }
+  };
 }
 
 /**
