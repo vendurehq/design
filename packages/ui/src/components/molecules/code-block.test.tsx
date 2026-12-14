@@ -313,34 +313,6 @@ describe('CodeBlock', () => {
   });
 });
 
-describe('highlighted words on a tinted line', () => {
-  // The browser check of the contrast is in code-block-contrast.stories.tsx.
-  const TINTED_WORD = '.line:is(.highlighted,.diff)_.highlighted-word';
-
-  for (const notation of ['highlight', '++', '--']) {
-    test(`a word on a [!code ${notation}] line sits in the line it is styled by`, async () => {
-      const html = await highlightCode(
-        `// [!code word:const]\nconst a = 1;\nconst b = 2; // [!code ${notation}]`,
-        'tsx',
-      );
-      const [plain = '', tinted = ''] = html.match(/<span class="line.*/g) ?? [];
-      expect(plain).not.toMatch(/class="line [^"]*(highlighted|diff)/);
-      expect(tinted).toMatch(/class="line [^"]*(highlighted|diff)/);
-      for (const line of [plain, tinted]) {
-        expect(line).toMatch(/class="highlighted-word">const</);
-      }
-    });
-  }
-
-  test('the word takes the card fill and an underline instead of a second tint', () => {
-    const html = renderToStaticMarkup(
-      <codeBlock.CodeBlock>const a = 1;</codeBlock.CodeBlock>,
-    ).replaceAll('&amp;', '&');
-    expect(html).toContain(`[&_${TINTED_WORD}]:bg-card`);
-    expect(html).toContain(`[&_${TINTED_WORD}]:border-code-highlight-accent`);
-  });
-});
-
 describe('CodeBlock texts', () => {
   const { CodeBlock } = codeBlock;
   const html = (node: React.ReactElement) => renderToStaticMarkup(node);
@@ -403,6 +375,34 @@ describe('CodeBlock texts', () => {
     );
 
     expect(markup).toContain('Show ١٬٤٨٨ more lines');
+  });
+});
+
+describe('highlighted words on a tinted line', () => {
+  // The browser check of the contrast is in code-block-contrast.stories.tsx.
+  const TINTED_WORD = '.line:is(.highlighted,.diff)_.highlighted-word';
+
+  for (const notation of ['highlight', '++', '--']) {
+    test(`a word on a [!code ${notation}] line sits in the line it is styled by`, async () => {
+      const html = await highlightCode(
+        `// [!code word:const]\nconst a = 1;\nconst b = 2; // [!code ${notation}]`,
+        'tsx',
+      );
+      const [plain = '', tinted = ''] = html.match(/<span class="line.*/g) ?? [];
+      expect(plain).not.toMatch(/class="line [^"]*(highlighted|diff)/);
+      expect(tinted).toMatch(/class="line [^"]*(highlighted|diff)/);
+      for (const line of [plain, tinted]) {
+        expect(line).toMatch(/class="highlighted-word">const</);
+      }
+    });
+  }
+
+  test('the word takes the card fill and an underline instead of a second tint', () => {
+    const html = renderToStaticMarkup(
+      <codeBlock.CodeBlock>const a = 1;</codeBlock.CodeBlock>,
+    ).replaceAll('&amp;', '&');
+    expect(html).toContain(`[&_${TINTED_WORD}]:bg-card`);
+    expect(html).toContain(`[&_${TINTED_WORD}]:border-code-highlight-accent`);
   });
 });
 
