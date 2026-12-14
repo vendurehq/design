@@ -221,7 +221,15 @@ const lineFocusedClassNames = cn(
   '[&_code:has(.focused)_.line.focused]:blur-none',
 );
 
-const wordHighlightClassNames = cn('[&_.highlighted-word]:bg-code-highlight');
+// On a tinted line the word takes the card fill and a line under it in the
+// highlight colour. A second tint on top of the line's tint would take the text
+// below 4.5:1. The word is inline, so its border does not make the line higher.
+const wordHighlightClassNames = cn(
+  '[&_.highlighted-word]:bg-code-highlight',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:bg-card',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-b',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-code-highlight-accent',
+);
 
 /**
  * Tooltip icon-button used for code-block toolbar actions. Compose these into the `actions` slot of {@link CodeBlock}.
