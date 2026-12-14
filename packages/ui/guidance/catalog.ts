@@ -2069,6 +2069,10 @@ export const uiGuidance = [
         body: 'Give the SegmentedControl an `aria-label`, or point `aria-labelledby` at a visible Label.',
       },
       {
+        title: 'Full width when it fills a row',
+        body: 'When the control spans its container, such as a time range under its label in a card, pass `fullWidth`: the segments share the width equally. Do not stretch it with a width class alone; the segments would keep their own widths.',
+      },
+      {
         title: 'Panels are Tabs, pages are TabsNav',
         body: 'When each option shows its own panel of content, use Tabs. When each option is a page with its own URL, use TabsNav. More than five options, or labels that do not fit on one row, belong in a Select or a RadioGroup.',
       },

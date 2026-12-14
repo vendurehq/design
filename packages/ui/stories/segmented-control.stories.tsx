@@ -1,9 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CalendarDays, LayoutGrid, List, Rows3 } from 'lucide-react';
+import { CalendarDays, Kanban, LayoutGrid, List, Rows3 } from 'lucide-react';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
 import { Label } from '../src/components/atoms/label.tsx';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '../src/components/atoms/card.tsx';
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -17,7 +24,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A short row of options on a track, one always picked. The picked segment is raised on the track and moves to the new pick. A radio group: one tab stop, arrow keys move the pick. Modelled on the Stealth UI segmented control (MIT).',
+          'A short row of options on a track, one always picked. The track is drawn like an outline Button; the picked segment is a plain accent fill, flush with the inside of the edge. The picked fill moves to the new pick. A radio group: one tab stop, arrow keys move the pick. `fullWidth` shares the container width equally. Modelled on the Stealth UI segmented control (MIT).',
       },
     },
   },
@@ -40,7 +47,10 @@ export const Default: Story = {
   ),
 };
 
-/** 28, 34 and 40px: level with a small, default and large Button. */
+/**
+ * 28, 34 and 40px: level with a small, default and large Button. The track
+ * takes the outline Button's edge, fill, shadow and radius.
+ */
 export const Sizes: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-4">
@@ -58,6 +68,27 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buttons = canvas.getAllByRole('button', { name: 'Export' });
+    const tracks = canvas.getAllByRole('radiogroup');
+    const look = (element: Element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.height,
+        style.borderTopWidth,
+        style.borderTopColor,
+        style.borderTopLeftRadius,
+        style.backgroundColor,
+        style.boxShadow,
+      ];
+    };
+    for (const [index, track] of tracks.entries()) {
+      const button = buttons[index];
+      if (!button) throw new Error('missing button');
+      await expect(look(track)).toEqual(look(button));
+    }
+  },
 };
 
 /** An icon before the label, or an icon alone with `iconOnly` and an `aria-label`. */
@@ -96,8 +127,8 @@ export const WithIcons: Story = {
 };
 
 /**
- * A label can be an element, such as a translated string. It gets the text
- * padding, like a plain string; only an item with `iconOnly` is a square.
+ * A label can be an element, such as a translated string. It is laid out
+ * like a plain string.
  */
 export const ElementLabels: Story = {
   render: () => {
@@ -164,8 +195,8 @@ export const Controlled: Story = {
 };
 
 /**
- * The raised segment glides to a pointer pick and moves at once on an
- * arrow-key pick. Segments of different widths keep its edge and corners crisp.
+ * The picked fill glides to a pointer pick and moves at once on an arrow-key
+ * pick. It keeps its rounded corners between segments of different widths.
  */
 export const MovingSelection: Story = {
   name: 'Moving selection',
@@ -207,5 +238,124 @@ export const MovingSelection: Story = {
         Math.round(grid.getBoundingClientRect().left),
       ),
     );
+    // A key press during a glide stops it: the fill keeps the new segment's width.
+    await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(
+      Math.round(grid.getBoundingClientRect().width),
+    );
   },
+};
+
+/**
+ * Three controls on a card: icon and label, labels alone, and a full-width
+ * time range whose segments share the width equally. The track is drawn like
+ * an outline Button, the picked segment is an accent fill flush with the
+ * inside of its edge.
+ */
+export const OnACard: Story = {
+  name: 'On a card',
+  render: function Render() {
+    const [range, setRange] = useState('30');
+    const days: Record<string, string> = { '7': '7 days', '30': '30 days', '90': '90 days', '365': '12 months' };
+    return (
+      <Card className="w-[34rem] max-w-full">
+        <CardHeader>
+          <CardTitle>Checkout issues</CardTitle>
+          <CardAction>
+            <SegmentedControl aria-label="Layout" defaultValue="board">
+              <SegmentedControlItem value="list">
+                <List />
+                List
+              </SegmentedControlItem>
+              <SegmentedControlItem value="board">
+                <Kanban />
+                Board
+              </SegmentedControlItem>
+              <SegmentedControlItem value="timeline">
+                <CalendarDays />
+                Timeline
+              </SegmentedControlItem>
+            </SegmentedControl>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <div className="flex items-center justify-between gap-4">
+            <Label id="group-by">Group by</Label>
+            <SegmentedControl aria-labelledby="group-by" defaultValue="status">
+              <SegmentedControlItem value="status">Status</SegmentedControlItem>
+              <SegmentedControlItem value="assignee">Assignee</SegmentedControlItem>
+              <SegmentedControlItem value="cycle">Cycle</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-4">
+              <Label id="closed-in">Closed in the last</Label>
+              <span className="text-muted-foreground text-sm">{days[range]}</span>
+            </div>
+            <SegmentedControl
+              aria-labelledby="closed-in"
+              fullWidth
+              value={range}
+              onValueChange={(next) => setRange(String(next))}
+            >
+              <SegmentedControlItem value="7">7d</SegmentedControlItem>
+              <SegmentedControlItem value="30">30d</SegmentedControlItem>
+              <SegmentedControlItem value="90">90d</SegmentedControlItem>
+              <SegmentedControlItem value="365">12m</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // The full-width control shares the width equally.
+    const control = within(canvasElement).getByRole('radiogroup', { name: 'Closed in the last' });
+    const widths = within(control)
+      .getAllByRole('radio')
+      .map((radio) => Math.round(radio.getBoundingClientRect().width));
+    await expect(new Set(widths).size).toBe(1);
+  },
+};
+
+/**
+ * The same controls on the page background, picked first (grid), in the
+ * middle (board) and last (cycle).
+ */
+export const OnTheBackground: Story = {
+  name: 'On the background',
+  render: () => (
+    <div className="flex flex-col items-start gap-4">
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <div key={size} className="flex flex-wrap items-center gap-4">
+          <SegmentedControl aria-label={`Layout, ${size}`} size={size} defaultValue="board">
+            <SegmentedControlItem value="list">
+              <List />
+              List
+            </SegmentedControlItem>
+            <SegmentedControlItem value="board">
+              <Kanban />
+              Board
+            </SegmentedControlItem>
+            <SegmentedControlItem value="timeline">
+              <CalendarDays />
+              Timeline
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl aria-label={`View, ${size}`} size={size} defaultValue="grid">
+            <SegmentedControlItem value="grid" iconOnly aria-label="Grid">
+              <LayoutGrid />
+            </SegmentedControlItem>
+            <SegmentedControlItem value="list" iconOnly aria-label="List">
+              <List />
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl aria-label={`Group by, ${size}`} size={size} defaultValue="cycle">
+            <SegmentedControlItem value="status">Status</SegmentedControlItem>
+            <SegmentedControlItem value="assignee">Assignee</SegmentedControlItem>
+            <SegmentedControlItem value="cycle">Cycle</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+      ))}
+    </div>
+  ),
 };

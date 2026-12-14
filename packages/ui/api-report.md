@@ -2798,8 +2798,9 @@ import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
 type SegmentedControlSize = 'sm' | 'default' | 'lg';
 type SegmentedControlProps = RadioGroupPrimitive.Props & {
     size?: SegmentedControlSize;
+    fullWidth?: boolean;
 };
-declare function SegmentedControl({ className, size, value, defaultValue, onValueChange, onKeyDown, onPointerDown, children, ...props }: SegmentedControlProps): import("react/jsx-runtime").JSX.Element;
+declare function SegmentedControl({ className, size, fullWidth, value, defaultValue, onValueChange, onKeyDown, onPointerDown, children, ...props }: SegmentedControlProps): import("react/jsx-runtime").JSX.Element;
 type SegmentedControlItemBaseProps = Omit<RadioPrimitive.Root.Props, 'nativeButton' | 'render'>;
 type SegmentedControlItemProps = (SegmentedControlItemBaseProps & {
     iconOnly?: false;
