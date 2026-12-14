@@ -102,6 +102,9 @@ function ComparisonRow({ text, spec, className, notInInter, loaded }: (typeof la
   return (
     <TableRow data-testid="comparison" data-not-in-inter={notInInter}>
       <TableCell className="text-muted-foreground">{spec}</TableCell>
+      <TableCell data-testid="change" className="text-right tabular-nums">
+        {widths ? px(Math.abs(widths.after - widths.before)) : null}
+      </TableCell>
       <TableCell>
         <span ref={before} data-stage="before" className={className} style={{ fontFamily: beforeInter }}>
           {text}
@@ -111,9 +114,6 @@ function ComparisonRow({ text, spec, className, notInInter, loaded }: (typeof la
         <span ref={after} data-stage="after" className={className} style={{ fontFamily: fontFamily.sans }}>
           {text}
         </span>
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
-        {widths ? px(Math.abs(widths.after - widths.before)) : null}
       </TableCell>
     </TableRow>
   );
@@ -155,7 +155,7 @@ function FontLoadingPage() {
   const loaded = useInterLoaded();
   const [stage, setStage] = useState('before');
   return (
-    <div className="bg-background text-foreground max-w-5xl space-y-8 p-6">
+    <div className="bg-background text-foreground max-w-6xl space-y-8 p-6">
       <header>
         <h1 className="text-style-page-title">Font loading</h1>
         <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
@@ -191,9 +191,9 @@ function FontLoadingPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Text</TableHead>
+              <TableHead className="text-right">Change</TableHead>
               <TableHead>Before Inter loads</TableHead>
               <TableHead>Inter loaded</TableHead>
-              <TableHead className="text-right">Change</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -216,7 +216,7 @@ export const FontLoading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const rows = canvas.getAllByTestId('comparison');
-    await waitFor(() => expect(rows[0]?.lastElementChild).toHaveTextContent('px'));
+    await waitFor(() => expect(canvas.getAllByTestId('change')[0]).toHaveTextContent('px'));
 
     const faces = [...document.fonts].filter((face) => face.family.includes('Inter Fallback'));
     await expect(faces).toHaveLength(4);
