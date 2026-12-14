@@ -153,8 +153,8 @@ bootstrap(config);
 
 /**
  * A blank line is as tall as a line of code: at the start, two in a row, in a
- * highlighted range, with spaces only, and at the end. Copy writes the source.
- * A selection holds every blank line too.
+ * highlighted range, with spaces only, and at the end. Copy writes the source
+ * without the annotation. A selection holds every blank line too.
  */
 export const BlankLines: Story = {
   args: { children: BLANK_LINES_SNIPPET },
@@ -182,7 +182,9 @@ export const BlankLines: Story = {
     await expect(selected).toBe(BLANK_LINES_SNIPPET.replace('// [!code highlight:3]', ''));
 
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Copy code' }));
-    await waitFor(() => expect(lastWrite()).toBe(BLANK_LINES_SNIPPET));
+    await waitFor(() =>
+      expect(lastWrite()).toBe(BLANK_LINES_SNIPPET.replace(' // [!code highlight:3]', '')),
+    );
   },
 };
 
