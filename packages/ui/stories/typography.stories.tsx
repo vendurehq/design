@@ -1,8 +1,8 @@
-import { fontFamily } from '@vendure-io/design-tokens';
 import type { Meta, StoryObj } from '@storybook/react';
 import { ChevronDownIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { fontFamily } from '../../design-tokens/src/tokens/typography.ts';
 import {
   Breadcrumb,
   BreadcrumbItem,
