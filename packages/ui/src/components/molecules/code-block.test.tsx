@@ -248,6 +248,14 @@ describe('processCode', () => {
       const result = processCode('int port = 3000; // [!code highlight]', 'java');
       expect(result.cleanCode).toBe('int port = 3000;');
     });
+
+    test('keeps CRLF line endings', () => {
+      const result = processCode(
+        'int a; // [!code ++] \r\n// [!code focus]\r\nint b; # [!code --]\r\nint c;',
+        'java',
+      );
+      expect(result.cleanCode).toBe('int a;\r\nint b;\r\nint c;');
+    });
   });
 
   describe('notation preservation for supported languages', () => {
