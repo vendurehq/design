@@ -58,6 +58,34 @@ describe('the Inter fallback', () => {
     }
   });
 
+  test('lists no Arial for weight 500, which Arial has no cut for', () => {
+    // This checks the lists only. What a browser draws when no 500 font is installed
+    // is not tested here.
+    const regular = ['Liberation Sans', 'LiberationSans', 'Arimo', 'NimbusSans-Regular'];
+    const bold = [
+      'Arial Bold',
+      'Arial-BoldMT',
+      'Liberation Sans Bold',
+      'LiberationSans-Bold',
+      'Arimo Bold',
+      'Arimo-Bold',
+      'Nimbus Sans Bold',
+      'NimbusSans-Bold',
+    ];
+    const names = Object.fromEntries(
+      faces.map((face) => [
+        face.weight,
+        [...face.src.matchAll(/local\("([^"]+)"\)/g)].map(([, name]) => name ?? ''),
+      ]),
+    );
+    expect(names).toEqual({
+      '400': ['Arial', 'ArialMT', ...regular],
+      '500': regular,
+      '600': bold,
+      '700': bold,
+    });
+  });
+
   test('keeps the line height and the baseline of Inter at every whole pixel size', () => {
     expect(faces).not.toHaveLength(0);
     // Browsers round the ascent and the descent to whole pixels.

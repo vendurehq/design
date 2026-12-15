@@ -21,7 +21,17 @@
 
    `unicode-range` lists only characters that Inter has. A character that it
    lacks (Arabic, Chinese, a per mille sign) goes to the system font, before and
-   after Inter arrives. typography.test.ts checks these rules. */
+   after Inter arrives.
+
+   Weight 500 lists no Arial. Arial has no medium cut, and its regular cut
+   matches Inter Medium only on average: all its figures have one width, its
+   capitals are wider and its i, l and t narrower. Medium table names came out
+   3 to 6% wider or narrower than in Inter, enough to cut a name off or move
+   the columns after it. With only Arial installed the 500 face finds no font,
+   and Chrome draws medium text in the next font of the stack, the system font.
+   Liberation Sans, Arimo and Nimbus Sans stay listed: on systems whose own
+   font is wider, such as DejaVu Sans, they are closer to Inter.
+   typography.test.ts checks these rules. */
 @font-face {
   font-family: "Inter Fallback";
   font-weight: 400;
@@ -42,8 +52,7 @@
   font-family: "Inter Fallback";
   font-weight: 500;
   src:
-    local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"),
-    local("Arimo"), local("NimbusSans-Regular");
+    local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("NimbusSans-Regular");
   size-adjust: 107.8%;
   ascent-override: 89.92%;
   descent-override: 22.38%;

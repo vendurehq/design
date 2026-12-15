@@ -54,7 +54,7 @@ Self-hosted `@font-face` rules (via [Fontsource](https://fontsource.org/)) for I
 @import "@vendure-io/design-tokens/css/fonts";
 ```
 
-Until Inter arrives, text shows in `"Inter Fallback"`: an installed Arial, Liberation Sans, Arimo or Nimbus Sans, scaled to the widths and the line height of Inter, or the system font when none of them is installed. An app that loads Inter without `css/fonts` gets no scaled fallback, and an app that sets its own `--font-*` stack leaves `"Inter Fallback"` out, because the scaling fits Inter only.
+Until Inter arrives, text shows in `"Inter Fallback"`: an installed Arial, Liberation Sans, Arimo or Nimbus Sans, scaled to the widths and the line height of Inter, or the system font when none of them is installed. Medium (500) text skips Arial, which has no medium cut: it takes Liberation Sans, Arimo or Nimbus Sans, and with only Arial installed Chrome draws it in the system font. An app that loads Inter without `css/fonts` gets no scaled fallback, and an app that sets its own `--font-*` stack leaves `"Inter Fallback"` out, because the scaling fits Inter only.
 
 It also sets grayscale font smoothing on `html` and `body` (`-webkit-font-smoothing: antialiased`, `-moz-osx-font-smoothing: grayscale`), as the v3 look renders all text. The rule is in the `base` layer, so the `subpixel-antialiased` utility still overrides it. An app that loads the fonts another way sets the rule itself.
 
