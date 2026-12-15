@@ -1522,9 +1522,9 @@ export const CompactCopyOptions: Story = {
 
 /**
  * The same block at 290px, the width of a step in a list on a phone. The open
- * options are wider than the space beside the action, so they reach past the
- * edge of the block. All of them show, and the action and the copy button stay
- * free. Escape closes them and the whole command shows again.
+ * options take less room around their names, so all of them fit beside the
+ * action, and the action and the copy button stay free. Escape closes them and
+ * the whole command shows again.
  */
 export const CompactCopyOptionsNarrow: Story = {
   args: CompactCopyOptions.args,
@@ -1578,6 +1578,121 @@ export const CompactCopyOptionsNarrow: Story = {
     await userEvent.tab();
     await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
     await expectCodeInFull(block);
+  },
+};
+
+const CLIPPED_CASES = [
+  { key: 'compact-ltr', direction: 'ltr', compact: true },
+  { key: 'compact-rtl', direction: 'rtl', compact: true },
+  { key: 'header-ltr', direction: 'ltr', compact: false },
+  { key: 'header-rtl', direction: 'rtl', compact: false },
+] as const;
+
+/**
+ * Four versions and an action in a 224px block, compact and with the header,
+ * in both directions. The parent cuts what passes its edge and leaves no room
+ * beside the block. The names keep less room around them, so every option, the
+ * action and the copy button stay inside, also after the block widens and
+ * narrows again.
+ */
+export const CopyOptionsWithActionsInClippedParent: Story = {
+  args: CompactCopyOptions.args,
+  beforeEach: firstVisit,
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      {CLIPPED_CASES.map(({ key, direction, compact }) => (
+        <DirectionProvider key={key} direction={direction}>
+          <div data-case={key} dir={direction} className="w-[224px] overflow-hidden">
+            <CodeBlock {...args} compact={compact} hideHeader={compact} />
+          </div>
+        </DirectionProvider>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await highlighted(canvasElement);
+    await document.fonts.ready;
+    const labels = LONG_CREATE_COMMANDS.map(({ label }) => label);
+    for (const { key, direction, compact } of CLIPPED_CASES) {
+      const wrapper = canvasElement.querySelector<HTMLElement>(`[data-case=${key}]`);
+      if (!wrapper) throw new Error(`Missing case ${key}`);
+      const { block, group, main, option } = copyParts(wrapper);
+      const action = within(block).getByRole('button', { name: 'Explain' });
+      const surface = group.querySelector<HTMLElement>('[data-slot=code-block-copy-options-surface]');
+      if (!surface) throw new Error('Missing options');
+      await expect(getComputedStyle(block).direction).toBe(direction);
+      await expect(block.querySelector('[data-slot=code-block-header]') === null).toBe(compact);
+      await expect(
+        [...group.querySelectorAll('[data-slot=code-block-copy-option]')].map(
+          (button) => button.textContent,
+        ),
+      ).toEqual(labels);
+      block.scrollIntoView({ block: 'center' });
+      // Positions inside the block, so a scroll of the page does not change them.
+      const inBlock = (element: HTMLElement) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const edge = block.getBoundingClientRect();
+        return { left: left - edge.left, top: top - edge.top, width, height };
+      };
+      const fixed = () => [action, main].map(inBlock);
+      // Every control lies inside the block and its parent, is at least 24px,
+      // and is what a pointer hits 2px inside each edge.
+      const fits = async () => {
+        const edge = block.getBoundingClientRect();
+        const parent = wrapper.getBoundingClientRect();
+        for (const control of [...labels.map(option), action, main]) {
+          const box = control.getBoundingClientRect();
+          await expect(box.left).toBeGreaterThan(Math.max(edge.left, parent.left));
+          await expect(box.right).toBeLessThan(Math.min(edge.right, parent.right));
+          await expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+          // A pointer can only hit what is on the screen.
+          control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const { left, right, top, height } = control.getBoundingClientRect();
+          for (const x of [left + 2, right - 2]) {
+            await expect(control.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+          }
+        }
+      };
+      const atRest = fixed();
+
+      action.focus();
+      await userEvent.tab();
+      await expect(main).toHaveFocus();
+      await waitFor(() => expect(group).toHaveAttribute('data-open'));
+      await waitFor(fits);
+      await expect(fixed()).toEqual(atRest);
+
+      // Wider and back: the options take more room, then the same room again.
+      const widths = [surface.getBoundingClientRect().width];
+      for (const width of ['290px', '480px', '']) {
+        wrapper.style.width = width;
+        await waitFor(async () => {
+          await fits();
+          const now = surface.getBoundingClientRect().width;
+          if (width === '') await expect(now).toBe(widths[0]);
+          else await expect(now).toBeGreaterThan(widths.at(-1) ?? 0);
+        });
+        widths.push(surface.getBoundingClientRect().width);
+      }
+      await expect(fixed()).toEqual(atRest);
+
+      // The farthest name by keyboard, another by pointer, then the copy button.
+      clipboardWrites.length = 0;
+      await userEvent.keyboard('{Home}');
+      await waitFor(() => expect(option('npm')).toHaveFocus());
+      await expect(option('npm').matches(':focus-visible')).toBe(true);
+      await userEvent.keyboard('{Enter}');
+      await userEvent.click(option('yarn'));
+      await userEvent.click(main);
+      const [npm, , yarn] = LONG_CREATE_COMMANDS.map(({ value }) => value);
+      await waitFor(() => expect(clipboardWrites).toEqual([npm, yarn, yarn]));
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(group).not.toHaveAttribute('data-open'));
+      await expect(main).toHaveFocus();
+      await userEvent.unhover(main);
+      main.blur();
+    }
   },
 };
 

@@ -700,8 +700,9 @@ export function CodeBlock({
       {...props}
       className={cn(
         'bg-card not-prose border-border @container relative w-full overflow-hidden rounded-md border text-sm lg:text-base',
-        // In a narrow block the open copy options are wider than the space
-        // beside the copy button. They reach past the edge instead of being cut.
+        // The open copy options take less room in a narrow block. Longer names
+        // or more actions can still need more than its width. Then they reach
+        // past the edge instead of being cut.
         compact && 'has-[[data-slot=code-block-copy-options][data-open]]:overflow-visible',
         className,
       )}
