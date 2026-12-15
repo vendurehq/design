@@ -150,8 +150,8 @@ describe('copyTextOf', () => {
     expect(await shown(language, code)).toBe(code);
   });
 
-  // Shiki hides these markers on screen, but they are not comments. The copied
-  // code must still run.
+  // Shiki reads these markers as notations, but they are not comments. The block
+  // shows them without a tint, and the copied code must still run.
   const literals: [string, string, string][] = [
     ['a double-quoted string', 'sh', 'echo "# [!code ++]"'],
     ['a single-quoted string', 'sh', "echo '[!code highlight]'"],
@@ -168,16 +168,160 @@ describe('copyTextOf', () => {
     ['JSX text', 'tsx', '<p>\n  // [!code hl]\n</p>'],
     ['a Python docstring', 'py', '"""\n# [!code hl]\n"""'],
     ['a heredoc', 'sh', 'cat <<EOF\n# [!code hl]\nEOF'],
+    ['a mixed-case marker', 'sh', 'echo "# [!CODE Focus]"'],
+    ['a TSX string', 'tsx', '<p title="// [!code error]" />'],
+    ['a word marker', 'ts', 'const s = "// [!code word:s]";'],
+    ['an unknown marker', 'sh', 'echo "# [!code later]"'],
   ];
   test.each(literals)('keeps a marker in %s', async (_, language, code) => {
     expect(await copied(language, code)).toBe(code);
+    expect(await shown(language, code)).toBe(code);
+    const html = await highlightCode(code, normalizeLanguage(language));
+    expect(lineClasses(html)).toEqual(code.split('\n').map(() => 'line'));
+    expect(html).not.toContain('<span></span>');
   });
 
-  test('leaves out an annotation after a quoted marker', async () => {
-    expect(await copied('sh', `echo "# [!code ++]" '[!code hl]' # [!code hl]`)).toBe(
+  const lineClasses = (html: string) =>
+    [...html.matchAll(/<span class="(line[^"]*)"/g)].map(([, name]) => name);
+
+  test('shows the whole quoted argument of `echo "# [!code ++]"` without a tint', async () => {
+    const html = await highlightCode('echo "# [!code ++]"', 'bash');
+    expect(await shown('sh', 'echo "# [!code ++]"')).toBe('echo "# [!code ++]"');
+    expect(html).not.toContain('diff add');
+    expect(html).not.toContain('has-diff');
+  });
+
+  test('keeps a template literal line that looks like an annotation', async () => {
+    const code = 'const t = `\nline\n// [!code highlight]\n`;';
+    expect(await shown('ts', code)).toBe(code);
+    expect(lineClasses(await highlightCode(code, 'typescript'))).toEqual([
+      'line',
+      'line',
+      'line',
+      'line',
+    ]);
+  });
+
+  // [name, language, code, copied and shown text, line classes]
+  const afterLiterals: [string, string, string, string, string[]][] = [
+    ['added', 'sh', 'echo done # [!code ++]', 'echo done', ['line diff add']],
+    [
+      'added after a quoted marker',
+      'sh',
+      `echo "# [!code ++]" '[!code hl]' # [!code ++]`,
       `echo "# [!code ++]" '[!code hl]'`,
-    );
-    expect(await copied('ts', 'f(`a // [!code hl]`); // [!code ++]')).toBe('f(`a // [!code hl]`);');
+      ['line diff add'],
+    ],
+    [
+      'highlighted after a template literal',
+      'ts',
+      'f(`a // [!code hl]`); // [!code highlight]',
+      'f(`a // [!code hl]`);',
+      ['line highlighted'],
+    ],
+    [
+      'an error after a string',
+      'ts',
+      'f("// [!code ++]"); // [!code error]',
+      'f("// [!code ++]");',
+      ['line highlighted error'],
+    ],
+    [
+      'focus after an escaped quote',
+      'sh',
+      String.raw`echo "a \" # [!code ++]" # [!code focus]`,
+      String.raw`echo "a \" # [!code ++]"`,
+      ['line focused'],
+    ],
+    [
+      'removed in JSX after text',
+      'tsx',
+      '<p>\n  // [!code hl]\n  <b /> {/* [!code --] */}\n</p>',
+      '<p>\n  // [!code hl]\n  <b />\n</p>',
+      ['line', 'line', 'line diff remove', 'line'],
+    ],
+    [
+      'added after text that lowercasing makes longer',
+      'ts',
+      'const city = "\u0130zmir"; // [!code ++]',
+      'const city = "\u0130zmir";',
+      ['line diff add'],
+    ],
+    [
+      'focused after a quoted marker and text that lowercasing makes longer',
+      'sh',
+      'echo "\u0130zmir # [!code ++]" # [!code focus]',
+      'echo "\u0130zmir # [!code ++]"',
+      ['line focused'],
+    ],
+    [
+      'with nothing when a quoted marker follows a block comment',
+      'ts',
+      'x = /* [!code hl] */"// [!code ++]";\ny = /* [!code hl] */"// [!code ++]"',
+      'x = /* [!code hl] */"// [!code ++]";\ny = /* [!code hl] */"// [!code ++]"',
+      ['line', 'line'],
+    ],
+    [
+      'a line after a multiline literal',
+      'ts',
+      'const t = `\n  // [!code ++]\n`;\nrun(t); // [!code ++]',
+      'const t = `\n  // [!code ++]\n`;\nrun(t);',
+      ['line', 'line', 'line', 'line diff add'],
+    ],
+  ];
+  test.each(afterLiterals)('marks a line %s', async (_, language, code, expected, classes) => {
+    expect(await copied(language, code)).toBe(expected);
+    expect((await shown(language, code)).replace(/[ \t]+$/gm, '')).toBe(expected);
+    expect(lineClasses(await highlightCode(code, normalizeLanguage(language)))).toEqual(classes);
+  });
+
+  test('highlights a word inside a string next to a quoted marker', async () => {
+    const code = '# [!code word:done]\necho "done # [!code ++]"';
+    const html = await highlightCode(code, 'bash');
+    expect(await shown('sh', code)).toBe('echo "done # [!code ++]"');
+    expect(html).toMatch(/class="highlighted-word">done</);
+    expect(await copied('sh', code)).toBe('echo "done # [!code ++]"');
+  });
+
+  test('keeps a U+FFFF character, and still protects the next quoted marker', async () => {
+    const code = 'echo "[\uFFFF] # [!code hl]"\necho "# [!code ++]"\necho done # [!code focus]';
+    const expected = 'echo "[\uFFFF] # [!code hl]"\necho "# [!code ++]"\necho done';
+    expect(await shown('sh', code)).toBe(expected);
+    expect(lineClasses(await highlightCode(code, 'bash'))).toEqual([
+      'line',
+      'line',
+      'line focused',
+    ]);
+    expect(await copied('sh', code)).toBe(expected);
+  });
+
+  // [word, code, shown text, the text of each highlighted word]
+  const literalWords: [string, string, string, string[]][] = [
+    [
+      '[',
+      '# [!code word:[]\necho "# [!code ++]"\necho [x]',
+      'echo "# [!code ++]"\necho [x]',
+      ['[', '['],
+    ],
+    [
+      '!code',
+      '# [!code word:!code]\necho "# [!code ++]"\necho !code',
+      'echo "# [!code ++]"\necho !code',
+      ['!code', '!code'],
+    ],
+  ];
+  test.each(
+    literalWords,
+  )('highlights the word %s inside a quoted marker and outside it', async (_, code, expected, words) => {
+    const html = await highlightCode(code, 'bash');
+    expect(await shown('sh', code)).toBe(expected);
+    expect(
+      [...html.matchAll(/class="highlighted-word">([^<]*)</g)].map(([, word]) => word),
+    ).toEqual(words);
+    expect(lineClasses(html)).toEqual(['line', 'line']);
+    expect(html).not.toContain('\uFFFF');
+    expect(html).not.toContain('<span></span>');
+    expect(await copied('sh', code)).toBe(expected);
   });
 
   test('keeps indentation, blank lines and each line ending', async () => {
@@ -189,17 +333,33 @@ describe('copyTextOf', () => {
     ).toBe('\ta();\r\n\r\n\t\t// note\r\n\tb();  \n\n');
   });
 
-  test('the comment check runs without a time limit, and only on copy', async () => {
-    const highlighter = await getHighlighter();
-    const tokens = spyOn(highlighter, 'codeToTokensBase');
+  test('the comment check runs without a time limit, only for notations, up to the last one', async () => {
+    const grammar = (await getHighlighter()).getLanguage('typescript');
+    const lines = spyOn(grammar, 'tokenizeLine');
     try {
-      const code = 'slow(); // [!code hl]';
+      await highlightCode('plain(); // note', 'typescript');
+      expect(lines).not.toHaveBeenCalled();
+      const code = 'slow(); // [!code hl]\nafter();\nend();';
       await highlightCode(code, 'typescript');
-      expect(tokens).not.toHaveBeenCalled();
-      expect(await copied('ts', code)).toBe('slow();');
-      expect(tokens.mock.calls[0]?.[1]).toMatchObject({ tokenizeTimeLimit: 0 });
+      expect(await copied('ts', code)).toBe('slow();\nafter();\nend();');
+      expect(lines).toHaveBeenCalledTimes(1);
+      expect(lines.mock.calls[0]?.[2]).toBe(0);
     } finally {
-      tokens.mockRestore();
+      lines.mockRestore();
+    }
+  });
+
+  test('renders as before and copies the code as given when the comment check fails', async () => {
+    const grammar = (await getHighlighter()).getLanguage('typescript');
+    const lines = spyOn(grammar, 'tokenizeLine').mockImplementation(() => {
+      throw new Error('Scopes unavailable');
+    });
+    try {
+      const code = 'scopeless(); // [!code ++]';
+      expect(await highlightCode(code, 'typescript')).toContain('diff add');
+      expect(await copied('ts', code)).toBe(code);
+    } finally {
+      lines.mockRestore();
     }
   });
 
