@@ -159,9 +159,9 @@ function FontLoadingPage() {
       <header>
         <h1 className="text-style-page-title">Font loading</h1>
         <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-          Text shows in an installed font until Inter arrives. css/fonts scales that font to the
-          widths of Inter, so labels and the controls after them barely move. Switch the stage and
-          watch the arrows.
+          Until Inter arrives, text shows in an installed font. When a matching font is installed,
+          css/fonts scales it to the widths of Inter. Otherwise the browser uses its system font.
+          Medium text skips Arial. Switch the stage and watch the arrows.
         </p>
       </header>
       <section className="space-y-4">
@@ -221,7 +221,8 @@ export const FontLoading: Story = {
     const faces = [...document.fonts].filter((face) => face.family.includes('Inter Fallback'));
     await expect(faces).toHaveLength(4);
 
-    // A computer without Arial or a font of its widths uses the system font.
+    // A face that finds no installed font leaves its text in the system font. With only Arial
+    // installed, that is the medium (500) face.
     const hasFallback = faces.some((face) => face.status === 'loaded');
     const inInter = rows.filter((row) => !row.dataset.notInInter);
     await expect(inInter).toHaveLength(labels.length - 1);
