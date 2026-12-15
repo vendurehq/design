@@ -62,15 +62,18 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// An invalid Field sets no text color itself: a control inherits it, and the
+// value the user typed must not turn red. FieldLabel, FieldTitle and FieldError
+// take destructive-text instead.
 const fieldVariants = cva(
-  "data-[invalid=true]:text-destructive-subtle-foreground group/field flex w-full",
+  "group/field flex w-full",
   {
     variants: {
       orientation: {
         // A label above its field: 12px, muted, 6px above it. An invalid
         // field keeps its label red. The description under it, also inside
         // a FieldContent, is 12px too: never larger than the label.
-        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground *:data-[slot=field-description]:text-xs *:data-[slot=field-content]:*:data-[slot=field-description]:text-xs",
+        vertical: "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto *:data-[slot=field-label]:text-xs *:data-[slot=field-label]:text-muted-foreground data-[invalid=true]:*:data-[slot=field-label]:text-destructive-text *:data-[slot=field-description]:text-xs *:data-[slot=field-content]:*:data-[slot=field-description]:text-xs",
         horizontal:
           "flex-row items-center gap-3 *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
         responsive:
@@ -152,13 +155,12 @@ function Field({
 /**
  * Wrap a self-contained toolbar or menu to isolate its validation and messages,
  * including in portals. The wrapper has no layout box, but participates in
- * direct-child selectors. In an invalid Field it restores the foreground color.
+ * direct-child selectors.
  */
 function FieldReset({ children }: { children: React.ReactNode }) {
-  const invalid = useContext(FieldContext)?.invalid
   return (
     <FieldContext.Provider value={null}>
-      <div className={cn("contents", invalid && "text-foreground")}>{children}</div>
+      <div className="contents">{children}</div>
     </FieldContext.Provider>
   )
 }
@@ -229,11 +231,20 @@ function useFieldLabelCheckedClass() {
     inFieldLabel && checked ? "choice-checked" : undefined
 }
 
+/**
+ * The color of a label in an invalid Field, at any depth. It reads the nearest
+ * Field, so a valid Field or a FieldReset inside keeps its labels normal.
+ */
+function useInvalidLabelClass() {
+  return useContext(FieldContext)?.invalid ? "text-destructive-text" : undefined
+}
+
 function FieldLabel({
   className,
   children,
   ...props
 }: React.ComponentProps<typeof Label>) {
+  const invalidClass = useInvalidLabelClass()
   return (
     <FieldLabelContext.Provider value={true}>
       <Label
@@ -241,6 +252,7 @@ function FieldLabel({
         className={cn(
           "has-[.choice-checked]:bg-primary/5 has-[.choice-checked]:border-primary/30 dark:has-[.choice-checked]:border-primary/20 dark:has-[.choice-checked]:bg-primary/10 group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border *:data-[slot=field]:p-3",
           "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+          invalidClass,
           className
         )}
         {...props}
@@ -252,11 +264,13 @@ function FieldLabel({
 }
 
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+  const invalidClass = useInvalidLabelClass()
   return (
     <div
       data-slot="field-label"
       className={cn(
         "flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50",
+        invalidClass,
         className
       )}
       {...props}
@@ -379,7 +393,7 @@ function FieldErrorMessage({
       id={messageId}
       role="alert"
       data-slot="field-error"
-      className={cn("text-destructive-subtle-foreground text-sm font-normal", className)}
+      className={cn("text-destructive-text text-sm font-normal", className)}
       {...props}
     >
       {children}

@@ -21,8 +21,14 @@ import {
 } from 'react';
 // Relative imports: `code-block/*` is closed in the package exports, so a
 // `@vendure-io/ui/...` self-reference to these modules fails in consumers.
+import type { ClipboardSource } from '../../lib/clipboard.ts';
 import { useMessages } from '../../lib/format-messages.ts';
-import { highlightCode, normalizeLanguage, type SupportedLanguage } from '../../lib/highlight.ts';
+import {
+  copyTextOf,
+  highlightCode,
+  normalizeLanguage,
+  type SupportedLanguage,
+} from '../../lib/highlight.ts';
 import {
   type CodeBlockCopyOption,
   CodeBlockCopyOptions,
@@ -96,8 +102,24 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
    * Filename shown in the header (overrides a `// filename:` first-line directive).
    */
   filename?: string;
-  /** Hide the header bar completely */
+  /**
+   * Hide the header bar completely, with the copy button, copy options and
+   * `actions` in it. `compact` keeps those controls, also when both are set.
+   */
   hideHeader?: boolean;
+  /**
+   * The small form for a command: no header bar, less padding, and the copy
+   * button at the end of the first line. The copy options and `actions` sit
+   * there too. A filename does not show. A long line scrolls, as in the full
+   * block. Add `wrap` to show all of it. @default false
+   */
+  compact?: boolean;
+  /**
+   * Wrap long lines to the width of the block instead of scrolling them
+   * sideways. Only the display changes: a copy has the same text, with no line
+   * breaks added. @default false
+   */
+  wrap?: boolean;
   /**
    * Offer the npm, pnpm, yarn and bun versions of a shell block that contains
    * npm/npx commands. The versions come from the npm command and work like
@@ -127,8 +149,8 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
    * the default of every package-manager block, kept in localStorage. A block
    * without a version for the default shows its own code.
    *
-   * Other options only copy: the shown code stays. The options sit in the
-   * header, so `hideHeader` hides them.
+   * Other options only copy: the shown code stays. The options sit beside the
+   * copy button, so `hideHeader` without `compact` hides them.
    */
   copyOptions?: readonly CodeBlockCopyOption[];
   /** Translate the texts of the header, the copy button and the expander. Each text also reads `FormatProvider`'s `messages.codeBlock`. */
@@ -183,6 +205,15 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;');
 }
 
+/**
+ * Puts a `<br>` in each empty line of Shiki's HTML. An empty line is an empty
+ * grid row with no height, and a text selection skips it. A `min-height` would
+ * give the height only. Token text is escaped, so only line elements match.
+ */
+function fillBlankLines(html: string): string {
+  return html.replace(/(<span class="line[^"]*">)(?=<\/span>)/g, '$1<br>');
+}
+
 const darkModeClassNames = cn(
   'dark:[&_.shiki]:!text-[var(--shiki-dark)]',
   'dark:[&_.shiki]:![font-style:var(--shiki-dark-font-style)]',
@@ -221,7 +252,15 @@ const lineFocusedClassNames = cn(
   '[&_code:has(.focused)_.line.focused]:blur-none',
 );
 
-const wordHighlightClassNames = cn('[&_.highlighted-word]:bg-code-highlight');
+// On a tinted line the word takes the card fill and a line under it in the
+// highlight colour. A second tint on top of the line's tint would take the text
+// below 4.5:1. The word is inline, so its border does not make the line higher.
+const wordHighlightClassNames = cn(
+  '[&_.highlighted-word]:bg-code-highlight',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:bg-card',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-b',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-code-highlight-accent',
+);
 
 /**
  * Tooltip icon-button used for code-block toolbar actions. Compose these into the `actions` slot of {@link CodeBlock}.
@@ -427,6 +466,19 @@ const codeBlockContentClassName = cn(
   '[&_.line]:relative',
 );
 
+// A one-line command is 40px high inside the border: its text and the 28px
+// copy button beside it share one centre line.
+const compactClassNames = cn('[&_pre]:py-2.5', '[&_.line]:px-3');
+
+// The code takes the width of the block instead of its longest line. A word
+// that is longer than a line, such as a URL, breaks inside.
+const wrapClassNames = cn(
+  '[&_pre]:whitespace-pre-wrap',
+  '[&_pre]:wrap-anywhere',
+  '[&_code]:w-full',
+  '[&_code]:grid-cols-1',
+);
+
 interface SyntaxHighlightedContentProps {
   code: string;
   language: SupportedLanguage;
@@ -444,7 +496,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
     };
 
     highlightCode(code, language)
-      .then(showHighlight)
+      .then((html) => showHighlight(fillBlankLines(html)))
       .catch((error) => {
         if (!active) return;
         console.error('Shiki highlighting failed:', error);
@@ -464,7 +516,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
         <code className="grid w-max min-w-full bg-transparent">
           {code.split('\n').map((line, i) => (
             <span key={i} className="line relative w-full px-4">
-              {line}
+              {line || <br />}
             </span>
           ))}
         </code>
@@ -490,6 +542,8 @@ export function CodeBlock({
   filename,
   children,
   hideHeader = false,
+  compact = false,
+  wrap = false,
   packageManagerSwitcher = false,
   actions,
   onCopied,
@@ -536,8 +590,27 @@ export function CodeBlock({
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
+  const lastCopy = useRef<ClipboardSource>('');
+
   const copyText = async (text: string) => {
-    const ok = await copy(text);
+    // A copy option is copied exactly. Other code leaves out its notations.
+    const isOption =
+      copyOptions && copyOptions.length >= 2 && copyOptions.some(({ value }) => value === text);
+    const source = isOption
+      ? text
+      : copyTextOf(text, normalizeLanguage(isCommand ? 'bash' : language));
+    lastCopy.current = source;
+    // A copy that waits for the highlighter must not overwrite a later one.
+    const load = async (): Promise<string> => {
+      let current: ClipboardSource;
+      let loaded: string;
+      do {
+        current = lastCopy.current;
+        loaded = typeof current === 'string' ? current : await current();
+      } while (current !== lastCopy.current);
+      return loaded;
+    };
+    const ok = await copy(typeof source === 'string' ? source : load);
     if (ok) (onCopied ?? copyFeedback.onCopied)?.();
     else (onCopyError ?? copyFeedback.onCopyError)?.(new Error('Failed to copy to the clipboard'));
     return ok;
@@ -573,16 +646,68 @@ export function CodeBlock({
 
   const showCollapsed = isCollapsible && !isExpanded;
 
+  const codeArea = (
+    <div className={cn('relative', compact && 'min-w-0 flex-1')}>
+      <motion.div
+        className="overflow-hidden"
+        initial={false}
+        animate={{
+          height: showCollapsed ? COLLAPSED_HEIGHT : 'auto',
+        }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : {
+                duration: 0.3,
+                ease: [0.4, 0, 0.2, 1],
+              }
+        }
+      >
+        {/* Code reads left to right in every page direction. The header
+            mirrors with the page; the code area and its scroll do not. The
+            provider tells the ScrollArea, which reads it for its scroll
+            position. */}
+        <DirectionProvider direction="ltr">
+          <ScrollArea dir="ltr" className="w-full whitespace-nowrap">
+            <div
+              className={cn(
+                codeBlockContentClassName,
+                compact && compactClassNames,
+                wrap && wrapClassNames,
+                lineHighlightClassNames,
+                lineDiffClassNames,
+                lineFocusedClassNames,
+                wordHighlightClassNames,
+                darkModeClassNames,
+              )}
+            >
+              <SyntaxHighlightedContent
+                code={displayCode}
+                language={normalizeLanguage(isCommand ? 'bash' : language)}
+              />
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </DirectionProvider>
+      </motion.div>
+      <FadeOverlay visible={showCollapsed} />
+    </div>
+  );
+
   return (
     <div
       data-slot="code-block"
       {...props}
       className={cn(
         'bg-card not-prose border-border @container relative w-full overflow-hidden rounded-md border text-sm lg:text-base',
+        // The open copy options take less room in a narrow block. Longer names
+        // or more actions can still need more than its width. Then they reach
+        // past the edge instead of being cut.
+        compact && 'has-[[data-slot=code-block-copy-options][data-open]]:overflow-visible',
         className,
       )}
     >
-      {!hideHeader && (
+      {!hideHeader && !compact && (
         <CodeBlockHeader
           filename={displayFilename}
           language={language}
@@ -592,49 +717,16 @@ export function CodeBlock({
         />
       )}
 
-      <div className="relative">
-        <motion.div
-          className="overflow-hidden"
-          initial={false}
-          animate={{
-            height: showCollapsed ? COLLAPSED_HEIGHT : 'auto',
-          }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : {
-                  duration: 0.3,
-                  ease: [0.4, 0, 0.2, 1],
-                }
-          }
-        >
-          {/* Code reads left to right in every page direction. The header
-              mirrors with the page; the code area and its scroll do not. The
-              provider tells the ScrollArea, which reads it for its scroll
-              position. */}
-          <DirectionProvider direction="ltr">
-            <ScrollArea dir="ltr" className="w-full whitespace-nowrap">
-              <div
-                className={cn(
-                  codeBlockContentClassName,
-                  lineHighlightClassNames,
-                  lineDiffClassNames,
-                  lineFocusedClassNames,
-                  wordHighlightClassNames,
-                  darkModeClassNames,
-                )}
-              >
-                <SyntaxHighlightedContent
-                  code={displayCode}
-                  language={normalizeLanguage(isCommand ? 'bash' : language)}
-                />
-              </div>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
-          </DirectionProvider>
-        </motion.div>
-        <FadeOverlay visible={showCollapsed} />
-      </div>
+      {compact ? (
+        <div className="flex items-start">
+          {codeArea}
+          <div data-slot="code-block-toolbar" className="shrink-0 p-1.5">
+            {toolbar}
+          </div>
+        </div>
+      ) : (
+        codeArea
+      )}
 
       {isCollapsible && (
         <ExpandButton

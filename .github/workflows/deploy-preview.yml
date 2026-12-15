@@ -18,6 +18,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6.1.0
+        with:
+          # The merge commit and its parents: the preview comment lists what changed.
+          fetch-depth: 2
 
       - name: Setup Vercel Environment
         uses: $/.github/actions/setup-vercel
@@ -30,7 +33,38 @@ jobs:
           vercel-project-name: ${{ vars.VERCEL_STORYBOOK_PROJECT_NAME }}
           environment: preview
 
+      - name: Write the preview comment
+        env:
+          PREVIEW_URL: ${{ steps.deploy_vercel.outputs.deployment-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMENT_FILE: ${{ runner.temp }}/storybook-preview-comment.md
+        # Vercel leaves a token in .env.local, which Bun would load.
+        run: bun --no-env-file scripts/storybook-preview-comment.ts
+
+      # Runs after a failure in any step above, so it needs no checkout and no Bun.
+      - name: Write the failure comment
+        if: failure()
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deploy_vercel.outcome }}
+          PREVIEW_URL: ${{ steps.deploy_vercel.outputs.deployment-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMENT_FILE: ${{ runner.temp }}/storybook-preview-comment.md
+        run: |
+          commit="[\`${HEAD_SHA:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PR_NUMBER/commits/$HEAD_SHA)"
+          run="[Open the failed run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT)"
+          if [[ "$DEPLOY_OUTCOME" == success && "$PREVIEW_URL" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]; then
+            printf 'Storybook-Preview-URL: %s\n\nBuilt from commit %s.\n\nNo story links: the list could not be created. %s.\n' \
+              "$PREVIEW_URL" "$commit" "$run" > "$COMMENT_FILE"
+          else
+            printf 'Storybook-Preview-URL: none\n\n**The preview for commit %s failed.** There is no Storybook link for it. %s.\n' \
+              "$commit" "$run" > "$COMMENT_FILE"
+          fi
+
+      # A cancelled run writes nothing: a newer run owns the comment.
       - name: Find Comment
+        if: ${{ !cancelled() }}
         uses: peter-evans/find-comment@v4.0.0
         id: fc
         with:
@@ -38,11 +72,28 @@ jobs:
           comment-author: 'github-actions[bot]'
           body-includes: 'Storybook-Preview-URL:'
 
+      # A re-run of an old run, or a push during this run, must not replace newer information.
+      - name: Check that this is still the latest commit
+        if: ${{ !cancelled() }}
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
+          if [[ "$latest" == "$HEAD_SHA" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The pull request has a newer commit. This run leaves the preview comment as it is."
+          fi
+
+      # Without a completed search, a post could add a second comment.
       - name: Post or update preview URL comment
+        if: ${{ !cancelled() && steps.fc.outcome == 'success' && steps.head.outputs.latest == 'true' }}
         uses: peter-evans/create-or-update-comment@v5.0.0
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
           issue-number: ${{ github.event.pull_request.number }}
-          body: |
-            Storybook-Preview-URL: ${{ steps.deploy_vercel.outputs.deployment-url }}
+          body-path: ${{ runner.temp }}/storybook-preview-comment.md
           edit-mode: replace

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { highlightCode } from '../../lib/highlight.ts';
 import { matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
   getStoredPackageManager,
@@ -248,6 +249,14 @@ describe('processCode', () => {
       const result = processCode('int port = 3000; // [!code highlight]', 'java');
       expect(result.cleanCode).toBe('int port = 3000;');
     });
+
+    test('keeps CRLF line endings', () => {
+      const result = processCode(
+        'int a; // [!code ++] \r\n// [!code focus]\r\nint b; # [!code --]\r\nint c;',
+        'java',
+      );
+      expect(result.cleanCode).toBe('int a;\r\nint b;\r\nint c;');
+    });
   });
 
   describe('notation preservation for supported languages', () => {
@@ -297,6 +306,25 @@ describe('matchFileTypeIcon', () => {
   });
 });
 
+describe('CodeBlock blank lines', () => {
+  const { CodeBlock } = codeBlock;
+  const lines = (code: string) =>
+    [
+      ...renderToStaticMarkup(<CodeBlock language="typescript">{code}</CodeBlock>).matchAll(
+        /<span class="line[^"]*">(.*?)<\/span>/gs,
+      ),
+    ].map(([, content]) => content);
+
+  // Before Shiki loads. The BlankLines story checks the highlighted code.
+  test('every blank line holds a line break, so it keeps its height and its place in a selection', () => {
+    expect(lines('\na\n\n\nb\n')).toEqual(['<br/>', 'a', '<br/>', '<br/>', 'b', '<br/>']);
+  });
+
+  test('a line of spaces and a line of code stay as they are', () => {
+    expect(lines('a\n  \nb')).toEqual(['a', '  ', 'b']);
+  });
+});
+
 describe('CodeBlock', () => {
   test('the module exports only the component API', () => {
     expect(Object.keys(codeBlock).sort()).toEqual(['CodeBlock', 'CodeBlockAction']);
@@ -309,6 +337,82 @@ describe('CodeBlock', () => {
     const root = html.match(/<div[^>]*data-slot="code-block"[^>]*>/)?.[0] ?? '';
     expect(root).not.toBe('');
     expect(root).not.toMatch(/\bm[trblxy]?-\d/);
+  });
+});
+
+describe('CodeBlock compact and wrap', () => {
+  const { CodeBlock, CodeBlockAction } = codeBlock;
+  const command = 'npx @vendure/create my-shop';
+  const html = (props: codeBlock.CodeBlockProps) =>
+    renderToStaticMarkup(
+      <CodeBlock language="bash" {...props}>
+        {props.children ?? command}
+      </CodeBlock>,
+    );
+  const HEADER = 'data-slot="code-block-header"';
+  const COPY = 'aria-label="Copy code"';
+  const WRAPS = 'whitespace-pre-wrap';
+
+  test('the default has the header, no compact toolbar and no wrapping', () => {
+    const markup = html({});
+    expect(markup).toContain(HEADER);
+    expect(markup).not.toContain('data-slot="code-block-toolbar"');
+    expect(markup).not.toContain(WRAPS);
+  });
+
+  test('hideHeader alone still hides the copy button', () => {
+    const markup = html({ hideHeader: true });
+    expect(markup).not.toContain(HEADER);
+    expect(markup).not.toContain(COPY);
+  });
+
+  test('compact has no header and keeps one copy button after the code', () => {
+    const markup = html({ compact: true });
+    expect(markup).not.toContain(HEADER);
+    expect(markup.match(/aria-label="Copy code"/g)).toHaveLength(1);
+    expect(markup.indexOf(COPY)).toBeGreaterThan(markup.indexOf(command));
+    expect(markup).not.toContain(WRAPS);
+  });
+
+  test('compact with hideHeader is the same as compact', () => {
+    const controls = {
+      packageManagerSwitcher: true,
+      actions: <CodeBlockAction icon={null} label="Explain" onClick={() => {}} />,
+    };
+    const markup = html({ compact: true, hideHeader: true, ...controls });
+    expect(markup).toBe(html({ compact: true, ...controls }));
+    expect(markup).toContain('aria-label="Explain"');
+    expect(markup.match(/data-slot="code-block-copy-option"/g)).toHaveLength(4);
+  });
+
+  test('compact shows no filename, from the prop or the first line', () => {
+    expect(html({ compact: true, filename: 'create.sh' })).not.toContain('create.sh');
+    const markup = html({ compact: true, children: `// filename: create.sh\n${command}` });
+    expect(markup).not.toContain('create.sh');
+    expect(markup).toContain(command);
+  });
+
+  test('compact reads the labels', () => {
+    expect(html({ compact: true, labels: { copyCode: 'Copy command' } })).toContain(
+      'aria-label="Copy command"',
+    );
+  });
+
+  test('compact keeps the expander of a long block', () => {
+    const long = Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n');
+    expect(html({ compact: true, children: long })).toContain('Show 48 more lines');
+  });
+
+  test('wrap keeps the header and the text', () => {
+    const markup = html({ wrap: true });
+    expect(markup).toContain(HEADER);
+    expect(markup).toContain(WRAPS);
+    expect(markup).toContain(command);
+  });
+
+  test('neither prop reaches the DOM', () => {
+    const root = html({ compact: true, wrap: true }).match(/<div[^>]*data-slot="code-block"[^>]*>/);
+    expect(root?.[0]).not.toMatch(/ (compact|wrap)=/);
   });
 });
 
@@ -374,6 +478,34 @@ describe('CodeBlock texts', () => {
     );
 
     expect(markup).toContain('Show ١٬٤٨٨ more lines');
+  });
+});
+
+describe('highlighted words on a tinted line', () => {
+  // The browser check of the contrast is in code-block-contrast.stories.tsx.
+  const TINTED_WORD = '.line:is(.highlighted,.diff)_.highlighted-word';
+
+  for (const notation of ['highlight', '++', '--']) {
+    test(`a word on a [!code ${notation}] line sits in the line it is styled by`, async () => {
+      const html = await highlightCode(
+        `// [!code word:const]\nconst a = 1;\nconst b = 2; // [!code ${notation}]`,
+        'tsx',
+      );
+      const [plain = '', tinted = ''] = html.match(/<span class="line.*/g) ?? [];
+      expect(plain).not.toMatch(/class="line [^"]*(highlighted|diff)/);
+      expect(tinted).toMatch(/class="line [^"]*(highlighted|diff)/);
+      for (const line of [plain, tinted]) {
+        expect(line).toMatch(/class="highlighted-word">const</);
+      }
+    });
+  }
+
+  test('the word takes the card fill and an underline instead of a second tint', () => {
+    const html = renderToStaticMarkup(
+      <codeBlock.CodeBlock>const a = 1;</codeBlock.CodeBlock>,
+    ).replaceAll('&amp;', '&');
+    expect(html).toContain(`[&_${TINTED_WORD}]:bg-card`);
+    expect(html).toContain(`[&_${TINTED_WORD}]:border-code-highlight-accent`);
   });
 });
 

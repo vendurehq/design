@@ -1579,6 +1579,8 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
     language?: string;
     filename?: string;
     hideHeader?: boolean;
+    compact?: boolean;
+    wrap?: boolean;
     packageManagerSwitcher?: boolean;
     actions?: ReactNode;
     onCopied?: () => void;
@@ -1593,7 +1595,7 @@ interface CodeBlockActionProps {
     disabled?: boolean;
 }
 declare function CodeBlockAction({ icon, label, onClick, disabled }: CodeBlockActionProps): import("react/jsx-runtime").JSX.Element;
-export declare function CodeBlock({ className, language, filename, children, hideHeader, packageManagerSwitcher, actions, onCopied, onCopyError, labels, copyOptions, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
+export declare function CodeBlock({ className, language, filename, children, hideHeader, compact, wrap, packageManagerSwitcher, actions, onCopied, onCopyError, labels, copyOptions, ...props }: CodeBlockProps): import("react/jsx-runtime").JSX.Element;
 export { CodeBlockAction };
 export type { CodeBlockProps, CodeBlockActionProps, CodeBlockCopyOption, CodeBlockLabels, PackageManager, };
 ```

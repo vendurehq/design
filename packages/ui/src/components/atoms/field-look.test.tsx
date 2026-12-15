@@ -105,7 +105,7 @@ describe('v3 field look', () => {
       'vertical: "flex-col gap-1.5',
       '*:data-[slot=field-label]:text-xs',
       '*:data-[slot=field-label]:text-muted-foreground',
-      'data-[invalid=true]:*:data-[slot=field-label]:text-destructive-subtle-foreground',
+      'data-[invalid=true]:*:data-[slot=field-label]:text-destructive-text',
     ]) {
       expect(code).toContain(token);
     }

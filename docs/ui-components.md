@@ -69,6 +69,24 @@ When every label is a package manager (`npm`, `pnpm`, `yarn`, `bun`) and the cod
 
 The header of a CodeBlock is 44px high plus its border, whatever it holds. A long filename is cut with an ellipsis.
 
+For a command the reader runs, set `compact` on the CodeBlock: no header, less padding, and the copy button at the end of the first line. A one-line command is 42px high, against 99px with the header. `wrap` shows long lines in full: they wrap to the width of the block instead of scrolling sideways, and an argument longer than a line, such as a URL, breaks inside. A copy still has the text as you passed it, with no line breaks added. The two props are independent, and both are off by default.
+
+```tsx
+<CodeBlock compact wrap language="bash">
+  {command}
+</CodeBlock>
+```
+
+How they combine with the other props:
+
+- `compact` without `wrap` scrolls a long line sideways. The code ends before the copy button.
+- `copyOptions`, `packageManagerSwitcher` and `actions` work in a compact block. They sit beside the copy button. The open options cover the end of the first line until they close. In a narrow block they take less room, down to the bare names. Four package managers and one action fit in a block of about 224px, compact or with the header. Longer names or more actions need a wider block. A compact block then lets the open options reach past its edge, so leave room beside it. A block with the header cuts them, so give it the width instead.
+- `compact` with `hideHeader` is the same as `compact`: the copy button stays. `hideHeader` alone hides the copy button, the options and the actions.
+- `compact` shows no filename, from the prop or from a `// filename:` line. Keep the header for the contents of a file.
+- `wrap` works with the header and with `hideHeader` too.
+- A block of more than 40 lines still collapses. The count in "Show {count} more lines" is in lines of code, not in wrapped lines.
+- In a right-to-left page the copy button sits at the left, as it does in the header. The command still reads left to right.
+
 Machine text reads left to right in a right-to-left page too, so an id like `ord_7f3a-01` or a flag like `--watch` keeps the order of its punctuation. InlineCode, the text of Kbd, the value of IdChip and SecretValue, and the field IssuedSecret shows when the clipboard fails all set `dir="ltr"`. Only the value turns: labels and buttons around it follow the page.
 
 ## Available Components

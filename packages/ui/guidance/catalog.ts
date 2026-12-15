@@ -552,6 +552,10 @@ export const uiGuidance = [
         body: 'Enable packageManagerSwitcher only on shell blocks the reader should run under their own package manager. Terminal output and logs stay plain.',
       },
       {
+        title: 'Commands are compact and wrap',
+        body: 'Set compact and wrap on a command the reader runs, such as a step of a set-up page. The whole command shows, and Copy returns it on one line. Keep the header for a file or for code the reader studies, and let that code scroll so its lines keep their shape.',
+      },
+      {
         title: 'App actions live in the actions slot',
         body: 'The DS ships only the copy button. Hang app-specific controls such as an Ask AI button on the actions slot using CodeBlockAction.',
       },
