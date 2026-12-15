@@ -11,6 +11,7 @@ import {
   FieldContent,
   FieldLegend,
   FieldSet,
+  FieldTitle,
 } from '../src/components/atoms/field.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../src/components/atoms/card.tsx';
 import { Label } from '../src/components/atoms/label.tsx';
@@ -132,8 +133,8 @@ function LightAndDark({ children }: { children: (theme: Theme) => ReactNode }) {
 }
 
 /**
- * Destructive text uses destructive-subtle-foreground, which reaches 4.5:1 on
- * every surface in both modes. Pinned to the light page theme.
+ * The label and the error use destructive-text, which reaches 4.5:1 on every
+ * surface in both modes. Pinned to the light page theme.
  */
 export const ErrorLightAndDark: Story = {
   globals: { theme: 'light' },
@@ -150,6 +151,155 @@ export const ErrorLightAndDark: Story = {
       )}
     </LightAndDark>
   ),
+};
+
+/**
+ * An invalid field marks its label and its error with destructive-text. What
+ * the user typed, the placeholder and the description keep their own colours,
+ * above a field and beside it. Labels of a valid Field inside it stay normal.
+ */
+export const InvalidColors: Story = {
+  render: () => (
+    <Card className="w-full max-w-[760px]">
+      <CardHeader>
+        <CardTitle>New product</CardTitle>
+        <CardDescription>Fix the marked fields to save.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+        <Field data-invalid>
+          <FieldLabel htmlFor="invalid-sku">SKU</FieldLabel>
+          <Input id="invalid-sku" defaultValue="TSHIRT RED M" />
+          <FieldDescription>Unique per variant.</FieldDescription>
+          <FieldError>Use letters, numbers and dashes only.</FieldError>
+        </Field>
+        <Field data-invalid>
+          <FieldLabel htmlFor="invalid-name">Name</FieldLabel>
+          <Input id="invalid-name" placeholder="Trail Runner GTX" />
+          <FieldDescription>Shown on the product page.</FieldDescription>
+          <FieldError errors={[{ message: 'Enter a name.' }]} />
+        </Field>
+        <Field data-invalid>
+          <div className="flex items-center justify-between">
+            <FieldLabel htmlFor="invalid-summary" className="text-xs">Summary</FieldLabel>
+            <span className="text-muted-foreground text-xs">English</span>
+          </div>
+          <Textarea id="invalid-summary" defaultValue="Waterproof trail shoe!!" />
+          <FieldError
+            errors={[{ message: 'Write at least 40 characters.' }, { message: 'Remove the exclamation marks.' }]}
+          />
+        </Field>
+        <Field data-invalid>
+          <FieldLabel id="invalid-description-label">Description</FieldLabel>
+          <InputGroup className="h-auto">
+            <div
+              role="textbox"
+              aria-multiline="true"
+              aria-invalid="true"
+              aria-labelledby="invalid-description-label"
+              data-slot="input-group-control"
+              contentEditable
+              suppressContentEditableWarning
+              className="min-h-16 w-full px-2.5 py-2 text-sm outline-none"
+            >
+              A <strong>grippy</strong> outsole for wet rock.
+            </div>
+          </InputGroup>
+          <FieldError>Add the materials.</FieldError>
+        </Field>
+        <Field data-invalid>
+          <FieldLabel htmlFor="invalid-category">Category</FieldLabel>
+          <Select items={[{ value: 'archived', label: 'Winter 2024' }]} defaultValue="archived">
+            <SelectTrigger id="invalid-category" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="archived">Winter 2024</SelectItem>
+            </SelectContent>
+          </Select>
+          <FieldError>This category is archived.</FieldError>
+        </Field>
+        <Field data-invalid data-disabled="true">
+          <FieldLabel htmlFor="invalid-barcode">Barcode (disabled)</FieldLabel>
+          <Input id="invalid-barcode" defaultValue="4006381" disabled />
+          <FieldError>The imported barcode is too short.</FieldError>
+        </Field>
+        <Field data-invalid orientation="horizontal" className="border-t pt-5 sm:col-span-2">
+          <FieldContent>
+            <FieldLabel htmlFor="invalid-stock">Stock level</FieldLabel>
+            <FieldDescription>Units in the main warehouse.</FieldDescription>
+            <FieldError>Enter a whole number.</FieldError>
+          </FieldContent>
+          <Input id="invalid-stock" defaultValue="12.5" className="w-28 sm:w-48" />
+        </Field>
+        <Field data-invalid orientation="horizontal" className="sm:col-span-2">
+          <FieldContent>
+            <FieldTitle id="invalid-delivery">Delivery</FieldTitle>
+            <FieldError>Choose a delivery option.</FieldError>
+          </FieldContent>
+          <RadioGroup aria-labelledby="invalid-delivery" className="flex w-28 flex-col gap-2 sm:w-48">
+            {(['Standard', 'Express'] as const).map((option) => (
+              <Field key={option} orientation="horizontal">
+                <RadioGroupItem id={`invalid-delivery-${option}`} value={option} />
+                <FieldLabel htmlFor={`invalid-delivery-${option}`}>{option}</FieldLabel>
+              </Field>
+            ))}
+          </RadioGroup>
+        </Field>
+      </CardContent>
+    </Card>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const probe = document.createElement('span');
+    canvasElement.append(probe);
+    const colorOf = (className: string) => {
+      probe.className = className;
+      return getComputedStyle(probe).color;
+    };
+    const color = (element: Element, pseudo?: string) => getComputedStyle(element, pseudo).color;
+    const red = colorOf('text-destructive-text');
+    const normal = colorOf('text-foreground');
+    const muted = colorOf('text-muted-foreground');
+    const faint = colorOf('text-faint-foreground');
+    probe.remove();
+    await expect(red).not.toBe(normal);
+
+    for (const label of [
+      'SKU',
+      'Name',
+      'Summary',
+      'Description',
+      'Category',
+      'Barcode (disabled)',
+      'Stock level',
+      'Delivery',
+    ]) {
+      await expect(color(canvas.getByText(label)), label).toBe(red);
+    }
+    const errors = canvas.getAllByRole('alert');
+    await expect(errors).toHaveLength(8);
+    for (const error of errors) await expect(color(error)).toBe(red);
+
+    // The value the user entered is not an error message.
+    for (const value of [...canvas.getAllByRole('textbox'), canvas.getByRole('combobox', { name: 'Category' })]) {
+      await expect(color(value)).toBe(normal);
+    }
+    await expect(color(canvas.getByText('grippy'))).toBe(normal);
+    await expect(color(canvas.getByRole('textbox', { name: 'Name' }), '::placeholder')).toBe(faint);
+    for (const text of ['Unique per variant.', 'Shown on the product page.', 'Units in the main warehouse.', 'English']) {
+      await expect(color(canvas.getByText(text)), text).toBe(muted);
+    }
+    for (const option of ['Standard', 'Express']) {
+      await expect(color(canvas.getByText(option)), option).toBe(normal);
+    }
+
+    // Only the colour carries over: the control is still linked to its messages.
+    const sku = canvas.getByRole('textbox', { name: 'SKU' });
+    await expect(sku).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() =>
+      expect(sku).toHaveAccessibleDescription('Unique per variant. Use letters, numbers and dashes only.'),
+    );
+  },
 };
 
 /**
@@ -220,7 +370,7 @@ export const LabelLook: Story = {
     await expect(Math.round(name.getBoundingClientRect().top - label.getBoundingClientRect().bottom)).toBe(6);
 
     await expect(getComputedStyle(canvas.getByText('Email')).color).toBe(
-      colorOf('text-destructive-subtle-foreground'),
+      colorOf('text-destructive-text'),
     );
 
     const faint = colorOf('text-faint-foreground');
@@ -615,6 +765,7 @@ export const CompositeField: Story = {
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(style).not.toHaveAttribute('aria-invalid');
     await expect(style).not.toHaveAccessibleDescription();
+    await expect(getComputedStyle(value).color).toBe(getComputedStyle(canvasElement).color);
     await expect(getComputedStyle(canvas.getByText('Text style')).color).toBe(getComputedStyle(canvasElement).color);
     await expect(getComputedStyle(style).boxShadow).not.toBe(getComputedStyle(value).boxShadow);
 
