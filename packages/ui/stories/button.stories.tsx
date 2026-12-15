@@ -343,9 +343,17 @@ export const LabelFollowsItsSize: Story = {
     const swap = button.querySelector<HTMLElement>('[data-slot=button-label-swap]');
     const label = button.querySelector<HTMLElement>('[data-swap=in]');
     if (!swap || !label) throw new Error('No label swap rendered');
-    await waitFor(() => expect(swap.style.width).toBe(`${label.offsetWidth}px`));
+    await document.fonts.ready;
+    const width = (element: HTMLElement) => element.getBoundingClientRect().width;
+    const before = { button: width(button), label: width(label) };
+    await expect(Math.abs(width(swap) - before.label)).toBeLessThan(1);
     label.style.fontSize = '1.5rem';
-    await waitFor(() => expect(swap.style.width).toBe(`${label.offsetWidth}px`));
+    // The first painted frame: a task after the frame runs when its layout is final.
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    const grown = width(label) - before.label;
+    await expect(grown).toBeGreaterThan(10);
+    await expect(Math.abs(width(swap) - width(label))).toBeLessThan(1);
+    await expect(Math.abs(width(button) - before.button - grown)).toBeLessThan(1);
   },
 };
 

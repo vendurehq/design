@@ -40,8 +40,9 @@ function processCode(
     }
 
     if (shouldStripNotations) {
-      line = line.replace(/\s*\/\/\s*\[!code\s+[^\]]+\]\s*$/, '');
-      line = line.replace(/\s*#\s*\[!code\s+[^\]]+\]\s*$/, '');
+      // `\r` is part of a CRLF line ending, so it stays.
+      line = line.replace(/\s*\/\/\s*\[!code\s+[^\]]+\]\s*?(\r?)$/, '$1');
+      line = line.replace(/\s*#\s*\[!code\s+[^\]]+\]\s*?(\r?)$/, '$1');
       // Skip lines that are only the notation (e.g., standalone "// [!code highlight]")
       if (trimmedLine.match(/^(\/\/|#)\s*\[!code\s+[^\]]+\]\s*$/)) {
         continue;

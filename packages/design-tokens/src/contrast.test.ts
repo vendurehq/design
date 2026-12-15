@@ -305,6 +305,33 @@ const alertFill = (themeName: string, tone: string) =>
   themeName === 'dark'
     ? `color-mix(in oklab, ${tone} ${alertDarkMix}%, transparent)`
     : `color-mix(in oklab, ${tone} ${alertLightMix}%, var(--card))`;
+// Every text colour of CodeBlock's Shiki themes, github-light and
+// github-dark-default, before any replacement.
+const codeBlockSyntaxColors: Record<string, Record<string, string>> = {
+  light: {
+    text: '#24292e',
+    comment: '#6a737d',
+    keyword: '#d73a49',
+    constant: '#005cc5',
+    function: '#6f42c1',
+    string: '#032f62',
+    tag: '#22863a',
+    parameter: '#e36209',
+    bracket: '#586069',
+    invalid: '#b31d28',
+  },
+  dark: {
+    text: '#e6edf3',
+    comment: '#8b949e',
+    keyword: '#ff7b72',
+    constant: '#79c0ff',
+    function: '#d2a8ff',
+    string: '#a5d6ff',
+    tag: '#7ee787',
+    parameter: '#ffa657',
+    invalid: '#ffa198',
+  },
+};
 const textPairs = [
   ['card-foreground', 'card'],
   ['popover-foreground', 'popover'],
@@ -507,7 +534,7 @@ for (const [themeName, theme] of Object.entries(themes)) {
       }
     }
 
-    // CodeBlock swaps github-light's orange for a darker one; light mode only.
+    // CodeBlock swaps some github-light colours for darker ones; light mode only.
     if (themeName === 'light') {
       for (const [from, to] of Object.entries(githubLightReplacements)) {
         for (const surface of surfaces) {
@@ -517,6 +544,22 @@ for (const [themeName, theme] of Object.entries(themes)) {
             ).toBeGreaterThanOrEqual(MIN_CONTRAST);
           });
         }
+      }
+    }
+
+    // The colours CodeBlock shows on a plain line and on each tinted line, which
+    // all sit on the card.
+    // Listed by their original theme colour, not read from the replacements: a
+    // colour that loses its replacement is then measured as the theme has it.
+    for (const [token, original] of Object.entries(codeBlockSyntaxColors[themeName] ?? {})) {
+      const shown =
+        themeName === 'light' ? (githubLightReplacements[original] ?? original) : original;
+      for (const fill of ['card', 'code-highlight', 'code-diff-add', 'code-diff-remove']) {
+        test(`CodeBlock ${token} (${original} in the theme) on ${fill} >= 4.5`, () => {
+          expect(contrastOfValues(theme, shown, `var(--${fill})`, 'card')).toBeGreaterThanOrEqual(
+            MIN_CONTRAST,
+          );
+        });
       }
     }
 

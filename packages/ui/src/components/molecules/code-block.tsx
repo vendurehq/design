@@ -21,8 +21,14 @@ import {
 } from 'react';
 // Relative imports: `code-block/*` is closed in the package exports, so a
 // `@vendure-io/ui/...` self-reference to these modules fails in consumers.
+import type { ClipboardSource } from '../../lib/clipboard.ts';
 import { useMessages } from '../../lib/format-messages.ts';
-import { highlightCode, normalizeLanguage, type SupportedLanguage } from '../../lib/highlight.ts';
+import {
+  copyTextOf,
+  highlightCode,
+  normalizeLanguage,
+  type SupportedLanguage,
+} from '../../lib/highlight.ts';
 import {
   type CodeBlockCopyOption,
   CodeBlockCopyOptions,
@@ -199,6 +205,15 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;');
 }
 
+/**
+ * Puts a `<br>` in each empty line of Shiki's HTML. An empty line is an empty
+ * grid row with no height, and a text selection skips it. A `min-height` would
+ * give the height only. Token text is escaped, so only line elements match.
+ */
+function fillBlankLines(html: string): string {
+  return html.replace(/(<span class="line[^"]*">)(?=<\/span>)/g, '$1<br>');
+}
+
 const darkModeClassNames = cn(
   'dark:[&_.shiki]:!text-[var(--shiki-dark)]',
   'dark:[&_.shiki]:![font-style:var(--shiki-dark-font-style)]',
@@ -237,7 +252,15 @@ const lineFocusedClassNames = cn(
   '[&_code:has(.focused)_.line.focused]:blur-none',
 );
 
-const wordHighlightClassNames = cn('[&_.highlighted-word]:bg-code-highlight');
+// On a tinted line the word takes the card fill and a line under it in the
+// highlight colour. A second tint on top of the line's tint would take the text
+// below 4.5:1. The word is inline, so its border does not make the line higher.
+const wordHighlightClassNames = cn(
+  '[&_.highlighted-word]:bg-code-highlight',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:bg-card',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-b',
+  '[&_.line:is(.highlighted,.diff)_.highlighted-word]:border-code-highlight-accent',
+);
 
 /**
  * Tooltip icon-button used for code-block toolbar actions. Compose these into the `actions` slot of {@link CodeBlock}.
@@ -473,7 +496,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
     };
 
     highlightCode(code, language)
-      .then(showHighlight)
+      .then((html) => showHighlight(fillBlankLines(html)))
       .catch((error) => {
         if (!active) return;
         console.error('Shiki highlighting failed:', error);
@@ -493,7 +516,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
         <code className="grid w-max min-w-full bg-transparent">
           {code.split('\n').map((line, i) => (
             <span key={i} className="line relative w-full px-4">
-              {line}
+              {line || <br />}
             </span>
           ))}
         </code>
@@ -567,8 +590,27 @@ export function CodeBlock({
   const isCollapsible = lineCount > COLLAPSE_THRESHOLD;
   const hiddenLineCount = lineCount - Math.floor(COLLAPSED_HEIGHT / 24); // Approximate visible lines based on line height
 
+  const lastCopy = useRef<ClipboardSource>('');
+
   const copyText = async (text: string) => {
-    const ok = await copy(text);
+    // A copy option is copied exactly. Other code leaves out its notations.
+    const isOption =
+      copyOptions && copyOptions.length >= 2 && copyOptions.some(({ value }) => value === text);
+    const source = isOption
+      ? text
+      : copyTextOf(text, normalizeLanguage(isCommand ? 'bash' : language));
+    lastCopy.current = source;
+    // A copy that waits for the highlighter must not overwrite a later one.
+    const load = async (): Promise<string> => {
+      let current: ClipboardSource;
+      let loaded: string;
+      do {
+        current = lastCopy.current;
+        loaded = typeof current === 'string' ? current : await current();
+      } while (current !== lastCopy.current);
+      return loaded;
+    };
+    const ok = await copy(typeof source === 'string' ? source : load);
     if (ok) (onCopied ?? copyFeedback.onCopied)?.();
     else (onCopyError ?? copyFeedback.onCopyError)?.(new Error('Failed to copy to the clipboard'));
     return ok;

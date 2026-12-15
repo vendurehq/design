@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { highlightCode } from '../../lib/highlight.ts';
 import { matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
   getStoredPackageManager,
@@ -248,6 +249,14 @@ describe('processCode', () => {
       const result = processCode('int port = 3000; // [!code highlight]', 'java');
       expect(result.cleanCode).toBe('int port = 3000;');
     });
+
+    test('keeps CRLF line endings', () => {
+      const result = processCode(
+        'int a; // [!code ++] \r\n// [!code focus]\r\nint b; # [!code --]\r\nint c;',
+        'java',
+      );
+      expect(result.cleanCode).toBe('int a;\r\nint b;\r\nint c;');
+    });
   });
 
   describe('notation preservation for supported languages', () => {
@@ -294,6 +303,25 @@ describe('matchFileTypeIcon', () => {
     expect(matchFileTypeIcon('main.rs')).toBeUndefined();
     expect(matchFileTypeIcon('.env')).toBeUndefined();
     expect(matchFileTypeIcon('LICENSE')).toBeUndefined();
+  });
+});
+
+describe('CodeBlock blank lines', () => {
+  const { CodeBlock } = codeBlock;
+  const lines = (code: string) =>
+    [
+      ...renderToStaticMarkup(<CodeBlock language="typescript">{code}</CodeBlock>).matchAll(
+        /<span class="line[^"]*">(.*?)<\/span>/gs,
+      ),
+    ].map(([, content]) => content);
+
+  // Before Shiki loads. The BlankLines story checks the highlighted code.
+  test('every blank line holds a line break, so it keeps its height and its place in a selection', () => {
+    expect(lines('\na\n\n\nb\n')).toEqual(['<br/>', 'a', '<br/>', '<br/>', 'b', '<br/>']);
+  });
+
+  test('a line of spaces and a line of code stay as they are', () => {
+    expect(lines('a\n  \nb')).toEqual(['a', '  ', 'b']);
   });
 });
 
@@ -450,6 +478,34 @@ describe('CodeBlock texts', () => {
     );
 
     expect(markup).toContain('Show ١٬٤٨٨ more lines');
+  });
+});
+
+describe('highlighted words on a tinted line', () => {
+  // The browser check of the contrast is in code-block-contrast.stories.tsx.
+  const TINTED_WORD = '.line:is(.highlighted,.diff)_.highlighted-word';
+
+  for (const notation of ['highlight', '++', '--']) {
+    test(`a word on a [!code ${notation}] line sits in the line it is styled by`, async () => {
+      const html = await highlightCode(
+        `// [!code word:const]\nconst a = 1;\nconst b = 2; // [!code ${notation}]`,
+        'tsx',
+      );
+      const [plain = '', tinted = ''] = html.match(/<span class="line.*/g) ?? [];
+      expect(plain).not.toMatch(/class="line [^"]*(highlighted|diff)/);
+      expect(tinted).toMatch(/class="line [^"]*(highlighted|diff)/);
+      for (const line of [plain, tinted]) {
+        expect(line).toMatch(/class="highlighted-word">const</);
+      }
+    });
+  }
+
+  test('the word takes the card fill and an underline instead of a second tint', () => {
+    const html = renderToStaticMarkup(
+      <codeBlock.CodeBlock>const a = 1;</codeBlock.CodeBlock>,
+    ).replaceAll('&amp;', '&');
+    expect(html).toContain(`[&_${TINTED_WORD}]:bg-card`);
+    expect(html).toContain(`[&_${TINTED_WORD}]:border-code-highlight-accent`);
   });
 });
 
