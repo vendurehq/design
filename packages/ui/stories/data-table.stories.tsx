@@ -821,6 +821,218 @@ export const EmptyWithEmptyState: Story = {
   },
 };
 
+// The scroll cue fades up to 32px at an edge with hidden content past it.
+const SCROLL_FADE = 32;
+
+/** The boxes of the empty content: every line of its text, and its buttons. */
+function emptyContentBoxes(container: HTMLElement) {
+  const cell = container.querySelector('tbody td');
+  if (!cell) throw new Error('No empty cell');
+  const boxes = [...cell.querySelectorAll('button')].map((button) => button.getBoundingClientRect());
+  const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(texts.currentNode);
+    boxes.push(...range.getClientRects());
+  }
+  return boxes.map((box) => ({ left: box.left, right: box.right }));
+}
+
+/**
+ * The whole empty content is inside the visible part of the table, clear of
+ * the faded edges, and does not move: at the start, in the middle and at the
+ * end of the sideways scroll.
+ */
+async function expectEmptyContentInView(container: HTMLElement) {
+  const overflow = container.scrollWidth - container.clientWidth;
+  await expect(overflow, 'the table scrolls sideways').toBeGreaterThan(SCROLL_FADE);
+  const sign = getComputedStyle(container).direction === 'rtl' ? -1 : 1;
+  const frame = container.getBoundingClientRect();
+  await scrollTable(container, 0);
+  const atStart = emptyContentBoxes(container);
+  await expect(atStart.length).toBeGreaterThan(0);
+  for (const scrolled of [0, Math.round(overflow / 2), overflow]) {
+    await scrollTable(container, sign * scrolled);
+    const fadeStart = Math.min(scrolled, SCROLL_FADE);
+    const fadeEnd = Math.min(overflow - scrolled, SCROLL_FADE);
+    const [fadeLeft, fadeRight] = sign === 1 ? [fadeStart, fadeEnd] : [fadeEnd, fadeStart];
+    const boxes = emptyContentBoxes(container);
+    const left = Math.min(...boxes.map((box) => box.left)) - frame.left;
+    const right = frame.right - Math.max(...boxes.map((box) => box.right));
+    const at = `scrolled ${scrolled} of ${overflow}px`;
+    await expect(left, `left edge of the copy, ${at}`).toBeGreaterThanOrEqual(fadeLeft - PIXEL_TOLERANCE);
+    await expect(right, `right edge of the copy, ${at}`).toBeGreaterThanOrEqual(fadeRight - PIXEL_TOLERANCE);
+    await expect(boxes).toHaveLength(atStart.length);
+    for (const [index, box] of boxes.entries()) {
+      await expectPx(box.left, atStart[index]?.left ?? 0, `the copy stays in place, ${at}`);
+    }
+  }
+}
+
+function NarrowFilteredOrders() {
+  const [search, setSearch] = useState('');
+  return (
+    <div className="w-full max-w-[390px]">
+      <DataTable<Order>
+        rows={orders.filter((order) => order.customer.toLowerCase().includes(search.toLowerCase()))}
+        columns={flooredColumns}
+        getRowId={(order) => order.id}
+        toolbar={
+          <InputGroup className="flex-1">
+            <InputGroupAddon align="inline-start">
+              <InputGroupText>
+                <SearchIcon />
+              </InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              aria-label="Search customers"
+              placeholder="Search customers"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </InputGroup>
+        }
+        emptyState={
+          <EmptyState
+            title="No results"
+            description="No orders match your current search. Try clearing it to see more."
+          >
+            <Button variant="outline" size="sm" onClick={() => setSearch('')}>
+              Clear search
+            </Button>
+          </EmptyState>
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * A table wider than its card keeps its empty state in the visible part: the
+ * copy and its action stay readable at every sideways scroll position, also
+ * when a search empties a table that is already scrolled. Clearing the search
+ * brings the rows back with the same column widths.
+ */
+export const NarrowEmpty: Story = {
+  render: () => <NarrowFilteredOrders />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const container = tableContainer(canvasElement);
+    const search = canvas.getByRole('textbox', { name: 'Search customers' });
+    const widths = () =>
+      Array.from(canvasElement.querySelectorAll('thead th'), (cell) =>
+        Math.round(cell.getBoundingClientRect().width),
+      );
+    const rowCount = canvasElement.querySelectorAll('tbody tr').length;
+    const withRows = widths();
+
+    await step('a search that matches nothing, on a scrolled table', async () => {
+      await scrollTable(container, container.scrollWidth - container.clientWidth);
+      await userEvent.type(search, 'zzzz');
+      await canvas.findByText('No results');
+      await expectEmptyContentInView(container);
+      await expect(widths()).toEqual(withRows);
+    });
+
+    await step('Clear search brings the rows back', async () => {
+      await scrollTable(container, container.scrollWidth - container.clientWidth);
+      await userEvent.click(canvas.getByRole('button', { name: 'Clear search' }));
+      await waitFor(() =>
+        expect(canvasElement.querySelectorAll('tbody tr')).toHaveLength(rowCount),
+      );
+      await expect(widths()).toEqual(withRows);
+    });
+
+    await step('the story ends on the empty state, at the start', async () => {
+      await userEvent.type(search, 'zzzz');
+      await canvas.findByText('No results');
+      await scrollTable(container, 0);
+    });
+  },
+};
+
+const LONG_EMPTY_LABEL =
+  'Keine Bestellungen entsprechen den ausgewählten Versandbedingungen und Zahlungsbedingungen';
+
+/**
+ * Long and translated empty copy wraps inside the visible part of the table.
+ * From the top: the default label, a long label, the same label held hidden
+ * during the first load, a translated `EmptyState`, one right to left, and one
+ * under a pinned first column.
+ */
+export const NarrowEmptyCopy: Story = {
+  render: () => {
+    const table = { rows: [], columns: flooredColumns, getRowId: (order: Order) => order.id };
+    return (
+      <div className="flex w-full max-w-[390px] flex-col gap-6">
+        <div data-testid="default">
+          <DataTable<Order> {...table} />
+        </div>
+        <div data-testid="long">
+          <DataTable<Order> {...table} labels={{ empty: LONG_EMPTY_LABEL }} />
+        </div>
+        <div data-testid="long-loading">
+          <DataTable<Order>
+            {...table}
+            rows={undefined}
+            isLoading
+            expectedTotal={0}
+            labels={{ empty: LONG_EMPTY_LABEL }}
+          />
+        </div>
+        <div data-testid="translated" lang="de">
+          <DataTable<Order>
+            {...table}
+            emptyState={
+              <EmptyState
+                illustration={null}
+                title="Keine Bestellungen gefunden"
+                description="Keine Bestellung entspricht den aktuellen Filtereinstellungen. Setzen Sie die Filter zurück, um mehr zu sehen."
+              >
+                <Button variant="outline" size="sm">
+                  Filter zurücksetzen
+                </Button>
+              </EmptyState>
+            }
+          />
+        </div>
+        <div data-testid="rtl" dir="rtl" lang="ar">
+          <DataTable<Order>
+            {...table}
+            emptyState={
+              <EmptyState
+                illustration={null}
+                title="لا توجد نتائج"
+                description="لا توجد طلبات تطابق عوامل التصفية الحالية. جرّب مسحها لعرض المزيد من الطلبات."
+              >
+                <Button variant="outline" size="sm">
+                  مسح عوامل التصفية
+                </Button>
+              </EmptyState>
+            }
+          />
+        </div>
+        <div data-testid="pinned">
+          <DataTable<Order> {...table} pinFirstColumn labels={{ empty: LONG_EMPTY_LABEL }} />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    for (const testId of ['default', 'long', 'translated', 'rtl', 'pinned']) {
+      await step(testId, async () => {
+        const container = tableContainer(canvas.getByTestId(testId));
+        await expectEmptyContentInView(container);
+        await scrollTable(container, 0);
+      });
+    }
+    await step('the hidden copy of the first load holds the same height', async () => {
+      await expect(bodyHeight(canvasElement, 'long-loading')).toBe(bodyHeight(canvasElement, 'long'));
+    });
+  },
+};
+
 // Row actions — a per-row menu appended as a trailing actions column. The first
 // argument is `row.original`; the second gives the live TanStack row + table.
 export const RowActions: Story = {
