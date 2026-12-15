@@ -102,6 +102,7 @@ function clearTimer(timer: { current: ReturnType<typeof setTimeout> | null }) {
  *
  * In a block too narrow for that icon beside each name, the strip holds the
  * names only. The copy button's icon then shows the check for every version.
+ * If the names still pass the edge, they also take less room around them.
  */
 function CodeBlockCopyOptions({
   shown,
@@ -171,29 +172,34 @@ function CodeBlockCopyOptions({
   }, [open]);
 
   // The block clips what passes its edge. Options that would pass it take less
-  // room around their names, and then give up the room for their icons. The
-  // width depends on the labels and the actions, so it is measured: before the
-  // first open frame, and again when the block changes its width.
+  // room around their names, and then give up the room for their icons. Names
+  // that still pass the edge take less room around them too. The width depends
+  // on the labels and the actions, so it is measured: before the first open
+  // frame, and again when the block or the options change their width, as
+  // when a web font loads while they are open.
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
     const block = surface?.closest('[data-slot=code-block]');
     if (!open || !surface || !block) return;
-    const passesEdge = () => {
+    // The room between the options and the start edge of the block, in px.
+    const room = () => {
       const options = surface.getBoundingClientRect();
       const edge = block.getBoundingClientRect();
-      return (rtl ? edge.right - options.right : options.left - edge.left) < EDGE_ROOM;
+      return rtl ? edge.right - options.right : options.left - edge.left;
     };
     const fit = () => {
       surface.removeAttribute('data-tight');
       surface.removeAttribute('data-names-only');
-      if (passesEdge()) surface.setAttribute('data-tight', '');
-      const withoutIcons = passesEdge();
+      if (room() < EDGE_ROOM) surface.setAttribute('data-tight', '');
+      const withoutIcons = room() < EDGE_ROOM;
       if (withoutIcons) surface.removeAttribute('data-tight');
       surface.toggleAttribute('data-names-only', withoutIcons);
+      if (withoutIcons && room() < 0) surface.setAttribute('data-tight', '');
       setNamesOnly(withoutIcons);
     };
     const observer = new ResizeObserver(fit);
     observer.observe(block);
+    observer.observe(surface);
     return () => observer.disconnect();
   }, [open, rtl]);
 
@@ -449,6 +455,9 @@ function CodeBlockCopyOptions({
                     'group-data-tight/surface:ps-1.25 group-data-tight/surface:pe-5.25',
                     // Names only: 7px on each side of the name, and 2px to the next option.
                     'group-data-names-only/surface:ps-1.75 group-data-names-only/surface:pe-2.25',
+                    // Names only and tight: 4px on each side of the name, and 2px to the next option.
+                    'group-data-names-only/surface:group-data-tight/surface:ps-1',
+                    'group-data-names-only/surface:group-data-tight/surface:pe-1.5',
                     // At 12px this draws the same line as the copy button's 1.75 at 16px.
                     "[&_svg:not([class*='stroke-'])]:stroke-[2.333]",
                     option.label === highlighted || current

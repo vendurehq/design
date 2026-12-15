@@ -10,9 +10,10 @@ import { InlineCode } from '../src/components/molecules/inline-code.tsx';
 /**
  * Guidance, not props. When a value earns the full CodeBlock treatment versus
  * its lighter siblings (CopyableText/IdChip for one opaque value,
- * InlineCode/Kbd for a token in a sentence), and the rules on its three loaded
- * features: the package-manager switcher, the actions slot, and the filename
- * header. For the component API and its props, see the CodeBlock stories.
+ * InlineCode/Kbd for a token in a sentence), and the rules on its loaded
+ * features: the package-manager switcher, the actions slot, the filename
+ * header, and the compact form for commands. For the component API and its
+ * props, see the CodeBlock stories.
  */
 const meta = {
   title: 'Molecules/CodeBlock/Guidance',
@@ -336,6 +337,63 @@ export const NotationRestraint: Story = {
     adminApiPath: 'admin', // [!code ++]
   },
   plugins: [], // [!code focus]
+};`}
+            </CodeBlock>
+          </Example>
+        </div>
+      </Section>
+    </div>
+  ),
+};
+
+const DEPLOY_COMMAND =
+  'npx @example/hosting@latest init --project 00000000-0000-4000-8000-000000000001 --region eu-west-1';
+
+export const CommandsAreCompact: Story = {
+  name: '5 · compact and wrap: commands, not files',
+  render: () => (
+    <div className="text-foreground max-w-4xl p-1">
+      <Section
+        title="A command the reader runs is compact, and it wraps"
+        intro="On a page of set-up steps, the text above each command says what it does. A header repeats it and doubles the height. compact removes the header and keeps the copy button on the first line. wrap shows the whole command, so the reader can check it before running it. Copy returns it on one line."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Example
+            verdict="do"
+            caption="One step of a set-up page. All arguments are visible, and the copy button is beside them."
+          >
+            <CodeBlock compact wrap language="bash">
+              {DEPLOY_COMMAND}
+            </CodeBlock>
+          </Example>
+          <Example
+            verdict="dont"
+            caption="The header says only that this is a shell command, and the last arguments are cut off."
+          >
+            <CodeBlock language="bash">{DEPLOY_COMMAND}</CodeBlock>
+          </Example>
+        </div>
+      </Section>
+
+      <Section
+        title="A file keeps its header and scrolls"
+        intro="The header names the file. Code the reader studies keeps one row for each line, so the indentation stays easy to follow."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Example verdict="do" caption="A file: the header names it, and a long line scrolls.">
+            <CodeBlock language="typescript" filename="src/vendure-config.ts">
+              {`export const config: VendureConfig = {
+  apiOptions: { port: 3000, adminApiPath: 'admin-api', shopApiPath: 'shop-api' },
+};`}
+            </CodeBlock>
+          </Example>
+          <Example
+            verdict="dont"
+            caption="A compact file block shows no filename, and the wrapped line looks like two lines of code."
+          >
+            <CodeBlock compact wrap language="typescript" filename="src/vendure-config.ts">
+              {`export const config: VendureConfig = {
+  apiOptions: { port: 3000, adminApiPath: 'admin-api', shopApiPath: 'shop-api' },
 };`}
             </CodeBlock>
           </Example>

@@ -340,6 +340,82 @@ describe('CodeBlock', () => {
   });
 });
 
+describe('CodeBlock compact and wrap', () => {
+  const { CodeBlock, CodeBlockAction } = codeBlock;
+  const command = 'npx @vendure/create my-shop';
+  const html = (props: codeBlock.CodeBlockProps) =>
+    renderToStaticMarkup(
+      <CodeBlock language="bash" {...props}>
+        {props.children ?? command}
+      </CodeBlock>,
+    );
+  const HEADER = 'data-slot="code-block-header"';
+  const COPY = 'aria-label="Copy code"';
+  const WRAPS = 'whitespace-pre-wrap';
+
+  test('the default has the header, no compact toolbar and no wrapping', () => {
+    const markup = html({});
+    expect(markup).toContain(HEADER);
+    expect(markup).not.toContain('data-slot="code-block-toolbar"');
+    expect(markup).not.toContain(WRAPS);
+  });
+
+  test('hideHeader alone still hides the copy button', () => {
+    const markup = html({ hideHeader: true });
+    expect(markup).not.toContain(HEADER);
+    expect(markup).not.toContain(COPY);
+  });
+
+  test('compact has no header and keeps one copy button after the code', () => {
+    const markup = html({ compact: true });
+    expect(markup).not.toContain(HEADER);
+    expect(markup.match(/aria-label="Copy code"/g)).toHaveLength(1);
+    expect(markup.indexOf(COPY)).toBeGreaterThan(markup.indexOf(command));
+    expect(markup).not.toContain(WRAPS);
+  });
+
+  test('compact with hideHeader is the same as compact', () => {
+    const controls = {
+      packageManagerSwitcher: true,
+      actions: <CodeBlockAction icon={null} label="Explain" onClick={() => {}} />,
+    };
+    const markup = html({ compact: true, hideHeader: true, ...controls });
+    expect(markup).toBe(html({ compact: true, ...controls }));
+    expect(markup).toContain('aria-label="Explain"');
+    expect(markup.match(/data-slot="code-block-copy-option"/g)).toHaveLength(4);
+  });
+
+  test('compact shows no filename, from the prop or the first line', () => {
+    expect(html({ compact: true, filename: 'create.sh' })).not.toContain('create.sh');
+    const markup = html({ compact: true, children: `// filename: create.sh\n${command}` });
+    expect(markup).not.toContain('create.sh');
+    expect(markup).toContain(command);
+  });
+
+  test('compact reads the labels', () => {
+    expect(html({ compact: true, labels: { copyCode: 'Copy command' } })).toContain(
+      'aria-label="Copy command"',
+    );
+  });
+
+  test('compact keeps the expander of a long block', () => {
+    const long = Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n');
+    expect(html({ compact: true, children: long })).toContain('Show 48 more lines');
+  });
+
+  test('wrap keeps the header and the text', () => {
+    const markup = html({ wrap: true });
+    expect(markup).toContain(HEADER);
+    expect(markup).toContain(WRAPS);
+    expect(markup).toContain(command);
+  });
+
+  test('neither prop reaches the DOM', () => {
+    const root = html({ compact: true, wrap: true }).match(/<div[^>]*data-slot="code-block"[^>]*>/);
+    expect(root?.[0]).not.toMatch(/ (compact|wrap)=/);
+  });
+});
+
 describe('CodeBlock texts', () => {
   const { CodeBlock } = codeBlock;
   const html = (node: React.ReactElement) => renderToStaticMarkup(node);
