@@ -66,6 +66,7 @@ function getHighlighter(): ReturnType<typeof createHighlighterCore> {
 
 /** Text that may hold a `[!code ...]` notation. Shiki matches its name in any case. */
 const NOTATION = /\[!code/i;
+const NOTATIONS = /\[!code/gi;
 
 type LineNode = Parameters<NonNullable<ShikiTransformer['line']>>[0];
 
@@ -94,32 +95,86 @@ function withoutNotations(source: string, shown: string): string {
 type Highlighter = Awaited<ReturnType<typeof getHighlighter>>;
 
 /**
- * Tells whether the text at a place in the source is a comment. Shiki also reads
- * a string that ends a line (`echo "# [!code ++]"`) or a line of a template
- * literal as a notation, and hides it. That text is code, so the copy keeps it.
- * `ini` also stands in for languages without a grammar, so there only a string
- * is known not to be a comment.
+ * Tells, for each source line, whether its last `[!code` is in a comment:
+ * `true` when it is, `false` when it is code, `undefined` without one. Shiki
+ * reads notations at the end of a line only, so the last one decides. Shiki
+ * also reads a string that ends a line (`echo "# [!code ++]"`) or a line of a
+ * template literal as a notation. That text is code, so the block shows it and
+ * the copy keeps it. `ini` also stands in for languages without a grammar, so
+ * there only a string is known not to be a comment.
  */
-function commentFinder(highlighter: Highlighter, code: string, language: SupportedLanguage) {
-  const lines = highlighter.codeToTokensBase(code, {
-    lang: language,
-    theme: 'github-light',
-    includeExplanation: 'scopeName',
-    // Shiki throws here when a line reaches its time limit, which the first run can.
-    tokenizeTimeLimit: 0,
-  });
-  return (line: number, column: number) => {
-    let end = 0;
-    const part = lines[line]
-      ?.flatMap((token) => token.explanation ?? [])
-      .find(({ content }) => {
-        end += content.length;
-        return end > column;
-      });
+function notationFinder(highlighter: Highlighter, code: string, language: SupportedLanguage) {
+  const grammar = highlighter.getLanguage(language);
+  const lines = code.split(/\r?\n/);
+  let last = lines.length - 1;
+  while (last >= 0 && !NOTATION.test(lines[last] ?? '')) last--;
+  // Only the answers are kept, so the cached result holds no tokens. The lines
+  // after the last notation need no scopes.
+  const endsInComment = new Map<number, boolean>();
+  let state: Parameters<typeof grammar.tokenizeLine>[1] = null;
+  for (let line = 0; line <= last; line++) {
+    const text = lines[line] ?? '';
+    // Shiki skips empty lines and keeps the state, so this does too.
+    if (text === '') continue;
+    // No time limit: a line that reaches it loses its scopes.
+    const { tokens, ruleStack } = grammar.tokenizeLine(text, state, 0);
+    state = ruleStack;
+    // Matched in the source itself: lowercasing can change the length.
+    let column = -1;
+    for (const match of text.matchAll(NOTATIONS)) column = match.index;
+    if (column === -1) continue;
+    const token = tokens.find(
+      ({ startIndex, endIndex }) => startIndex <= column && column < endIndex,
+    );
     const isIn = (kind: string) =>
-      part?.scopes.some(({ scopeName }) => scopeName.split('.')[0] === kind) ?? false;
-    return language === 'ini' ? !isIn('string') : isIn('comment');
-  };
+      token?.scopes.some((scope) => scope.split('.')[0] === kind) ?? false;
+    endsInComment.set(line, language === 'ini' ? !isIn('string') : isIn('comment'));
+  }
+  return (line: number) => endsInComment.get(line);
+}
+
+type EndsInComment = ReturnType<typeof notationFinder>;
+
+/**
+ * Keeps the notation transformers away from a line whose last `[!code` is
+ * code. They read a notation from the last token of a line only (the last two
+ * in JSX). The first transformer adds two empty tokens to such a line, and the
+ * second removes them after the others ran. The text never changes, so word
+ * highlights see the code as written.
+ */
+function transformersKeepingLiterals(
+  endsInComment: EndsInComment,
+): [ShikiTransformer, ShikiTransformer] {
+  const padded = new Map<LineNode, Set<unknown>>();
+  const empty = (): LineNode => ({
+    type: 'element',
+    tagName: 'span',
+    properties: {},
+    children: [{ type: 'text', value: '' }],
+  });
+  return [
+    {
+      name: 'vendure:pad-literal-notations',
+      code(code) {
+        code.children
+          .filter((node): node is LineNode => node.type === 'element')
+          .forEach((line, index) => {
+            if (endsInComment(index) !== false) return;
+            const padding = [empty(), empty()];
+            line.children.push(...padding);
+            padded.set(line, new Set(padding));
+          });
+      },
+    },
+    {
+      name: 'vendure:unpad-literal-notations',
+      code() {
+        padded.forEach((padding, line) => {
+          line.children = line.children.filter((node) => !padding.has(node));
+        });
+      },
+    },
+  ];
 }
 
 /**
@@ -145,6 +200,8 @@ function transformerShownLines(onLines: (lines: (string | undefined)[]) => void)
 interface HighlightedCode {
   html: string;
   shownLines: (string | undefined)[];
+  /** Set when the code may hold notations. */
+  endsInComment?: EndsInComment;
 }
 
 /**
@@ -154,16 +211,14 @@ interface HighlightedCode {
 function withoutHiddenNotations(
   source: string,
   shownLines: HighlightedCode['shownLines'],
-  isComment: ReturnType<typeof commentFinder>,
+  endsInComment: EndsInComment,
 ): string {
   // Line texts at the even indexes, the line endings between them at the odd ones.
   const parts = source.split(/(\r?\n)/);
   let text: string | undefined;
   shownLines.forEach((shown, index) => {
     let line = parts[index * 2] ?? '';
-    // Shiki reads notations at the end of a line only, so the last one decides.
-    const notation = line.toLowerCase().lastIndexOf('[!code');
-    if (notation !== -1 && isComment(index, notation)) {
+    if (endsInComment(index)) {
       if (shown === undefined) return;
       line = withoutNotations(line, shown);
     }
@@ -181,6 +236,13 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
 
   const highlighted = getHighlighter().then(async (highlighter) => {
     let shownLines: HighlightedCode['shownLines'] = [];
+    // Code without a notation skips the scope pass and renders as before. If the
+    // pass fails, the block renders as before and Copy gives the code as written.
+    let endsInComment: EndsInComment | undefined;
+    try {
+      if (NOTATION.test(code)) endsInComment = notationFinder(highlighter, code, language);
+    } catch {}
+    const [pad, unpad] = endsInComment ? transformersKeepingLiterals(endsInComment) : [];
     const html = await highlighter.codeToHtml(code, {
       lang: language,
       themes: {
@@ -190,18 +252,20 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
       // github-light's orange is too faint on a card; see syntax-colors.ts.
       colorReplacements: { 'github-light': githubLightReplacements },
       transformers: [
+        ...(pad ? [pad] : []),
         transformerNotationDiff({ matchAlgorithm: 'v3' }),
         transformerNotationHighlight({ matchAlgorithm: 'v3' }),
         transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
         transformerNotationFocus({ matchAlgorithm: 'v3' }),
         transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
+        ...(unpad ? [unpad] : []),
         // Last: it reads what the others removed.
         transformerShownLines((lines) => {
           shownLines = lines;
         }),
       ],
     });
-    return { html, shownLines };
+    return { html, shownLines, endsInComment };
   });
   highlightedCodeCache.set(cacheKey, highlighted);
   return highlighted;
@@ -229,11 +293,8 @@ function copyTextOf(code: string, language: SupportedLanguage): ClipboardSource 
   if (!NOTATION.test(code)) return code;
   return async () => {
     try {
-      const [highlighter, { shownLines }] = await Promise.all([
-        getHighlighter(),
-        highlight(code, language),
-      ]);
-      return withoutHiddenNotations(code, shownLines, commentFinder(highlighter, code, language));
+      const { shownLines, endsInComment } = await highlight(code, language);
+      return endsInComment ? withoutHiddenNotations(code, shownLines, endsInComment) : code;
     } catch {
       return code;
     }
