@@ -47,6 +47,7 @@ const internal = [
   'lib/popup-direction',
   'lib/popup-motion',
   'lib/outline-edge',
+  'lib/segmented-control-motion',
   'lib/syntax-colors',
   'lib/tint-recipes',
   'lib/trigger-slot',
