@@ -59,6 +59,46 @@ export const WithValue: Story = {
   args: { 'aria-label': 'Email', defaultValue: 'hello@vendure.io', type: 'email' },
 };
 
+/**
+ * `type="number"` shows no browser arrows, at rest, on hover or on focus. The
+ * Up and Down keys still step the value, and `min`, `max` and `step` still
+ * validate it.
+ */
+export const NumberField: Story = {
+  name: 'Number',
+  render: () => (
+    <div className="flex w-64 flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <FieldLabel htmlFor="number-on-hand">On hand</FieldLabel>
+        <Input id="number-on-hand" type="number" min={0} max={500} step={1} defaultValue={100} className="text-right tabular-nums" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <FieldLabel htmlFor="number-weight">Weight (kg)</FieldLabel>
+        <Input id="number-weight" type="number" min={0} step={0.5} defaultValue={2.5} />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const onHand = canvas.getByRole<HTMLInputElement>('spinbutton', { name: 'On hand' });
+    const weight = canvas.getByRole<HTMLInputElement>('spinbutton', { name: 'Weight (kg)' });
+
+    for (const field of [onHand, weight]) {
+      await expect(getComputedStyle(field).appearance).toBe('textfield');
+      await expect(field.offsetHeight).toBe(34);
+    }
+
+    await userEvent.clear(onHand);
+    await userEvent.type(onHand, '501');
+    await expect(onHand).toHaveValue(501);
+    await expect(onHand.validity.rangeOverflow).toBe(true);
+    await userEvent.clear(onHand);
+    await userEvent.type(onHand, '100');
+    await expect(onHand).toBeValid();
+    onHand.blur();
+  },
+};
+
 function FieldStates() {
   const [locked, setLocked] = useState(true);
 
