@@ -1213,8 +1213,12 @@ export { Toaster };
 ## `@vendure-io/ui/components/atoms/spinner`
 
 ```ts
+import * as React from "react";
 declare function Spinner({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<"svg">): import("react/jsx-runtime").JSX.Element;
-export { Spinner };
+declare function RefreshIcon({ spinning, className, ref, ...props }: React.ComponentProps<"svg"> & {
+    spinning?: boolean;
+}): import("react/jsx-runtime").JSX.Element;
+export { RefreshIcon, Spinner };
 ```
 
 ## `@vendure-io/ui/components/atoms/switch`

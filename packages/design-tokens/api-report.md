@@ -178,6 +178,7 @@ export declare const duration: {
     readonly foldStagger: "50ms";
     readonly foldStep: "30ms";
     readonly buttonIconTurn: "220ms";
+    readonly refreshTurn: "700ms";
     readonly externalArrow: "220ms";
     readonly pageFade: "220ms";
     readonly pageRise: "260ms";
@@ -980,6 +981,7 @@ export declare const textStyles: {
 --transition-duration-popup-resize
 --transition-duration-progress-fill
 --transition-duration-quick
+--transition-duration-refresh-turn
 --transition-duration-row-enter
 --transition-duration-row-swap-delay
 --transition-duration-row-swap-out

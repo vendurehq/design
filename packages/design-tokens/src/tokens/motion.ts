@@ -124,6 +124,9 @@ export const duration = {
   // The icon of a Button turns (a chevron on an expanded trigger) in this
   // time with the `out` curve. Only Button uses it.
   buttonIconTurn: '220ms',
+  // One full turn of the icon of a refresh control while its reload runs, at a
+  // constant speed. Only RefreshIcon uses it.
+  refreshTurn: '700ms',
   // The diagonal arrow of a link that opens another site (ArrowLink
   // `external`, PageHeaderFactLink) moves out in this time with the `out`
   // curve. Only those two use it.

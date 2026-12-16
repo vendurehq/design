@@ -116,6 +116,8 @@ behavior you need instead of rebuilding it from atoms.
 ### Feedback
 `alert`, `alert-dialog`, `badge`, `empty`, `progress`, `skeleton`, `sonner` (toasts), `spinner`
 
+> **Refresh controls.** A refresh button or menu item keeps its icon and turns it while the reload runs: `<Button aria-busy={refreshing}><RefreshIcon spinning={refreshing} />Refresh</Button>`, with `RefreshIcon` from `components/atoms/spinner`. One turn takes 0.7s. When `spinning` ends, the icon finishes its turn; with reduced motion it stands still. It takes its size and strength from the control, and it is hidden from screen readers: put `aria-busy` on the control. Where the reload needs an announcement, use one `role="status"` text outside the control. Use `Spinner` for any other working control.
+
 ### Overlays & Menus
 `command`, `context-menu`, `dialog`, `drawer`, `dropdown-menu`, `hover-card`, `menubar`, `popover`, `sheet`, `tooltip`
 

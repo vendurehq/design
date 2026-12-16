@@ -258,6 +258,7 @@
   --transition-duration-fold-stagger: 50ms;
   --transition-duration-fold-step: 30ms;
   --transition-duration-button-icon-turn: 220ms;
+  --transition-duration-refresh-turn: 700ms;
   --transition-duration-external-arrow: 220ms;
   --transition-duration-page-fade: 220ms;
   --transition-duration-page-rise: 260ms;
