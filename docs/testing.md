@@ -1,12 +1,12 @@
 # Testing
 
-Every merged change to `@vendure-io/ui` is consumer-facing on the next publish, so CI runs two Storybook-driven gates in addition to unit tests and the build: an accessibility smoke test and a visual snapshot capture. The capture is not a gate. Both live in `apps/storybook`.
+Every merged change to `@vendure-io/ui` is consumer-facing on the next publish, so CI runs a Storybook-driven accessibility gate in addition to unit tests and the build. A visual snapshot capture is available on demand and is not a gate. Both live in `apps/storybook`.
 
 ## Accessibility gate
 
-Every story is visited with [`@storybook/test-runner`](https://github.com/storybookjs/test-runner) and scanned with [`axe-playwright`](https://github.com/abhinaba-ghosh/axe-playwright) two times: once in light mode and once with the `dark` class on `<html>`. Each reported violation names its theme, for example `[dark] [serious] color-contrast`. The check reports on `serious` or `critical` axe violations; `minor`/`moderate` findings are logged but never counted. Configuration lives in `apps/storybook/.storybook/test-runner.ts`.
+Each scanned story is visited with [`@storybook/test-runner`](https://github.com/storybookjs/test-runner) and scanned with [`axe-playwright`](https://github.com/abhinaba-ghosh/axe-playwright) two times: once in light mode and once with the `dark` class on `<html>`. Each reported violation names its theme, for example `[dark] [serious] color-contrast`. The check reports on `serious` or `critical` axe violations; `minor`/`moderate` findings are logged but never counted. Configuration lives in `apps/storybook/.storybook/test-runner.ts`.
 
-**Blocking.** A `serious` or `critical` violation in either theme fails the CI job. Fix the markup. Opt a story out (see below) only for a documented false positive.
+**Blocking.** A `serious` or `critical` violation in either theme fails the CI job. A pull request scans the stories that its diff can affect, see [CI](#ci). Fix the markup. Opt a story out (see below) only for a documented false positive.
 
 A story that renders a bare control must still give it an accessible name. Use `aria-label` on icon-only buttons and toggles, and a label connected to every input. Checkbox, RadioGroup and Switch need `aria-label` or `aria-labelledby`, because Base UI puts the `id` on a hidden input.
 
@@ -33,13 +33,27 @@ export const Default: Story = {
 
 Only do this for a documented, unfixable false positive (e.g. a third-party icon library markup quirk). Skipping a story hides real regressions from CI, so leave a comment explaining why next to the parameter, and prefer fixing the underlying markup over skipping.
 
-## Visual snapshots (artifact, not a gate)
+## Visual snapshots (on demand, not a gate)
 
-A Playwright spec (`apps/storybook/visual/visual.spec.ts`) reads the built `storybook-static/index.json` and screenshots every story's `#storybook-root` at a fixed 1280x800 viewport, in light and in dark mode, with animations disabled and `prefers-reduced-motion` set to `reduce`. The images are written to `apps/storybook/visual-output/` as `<story-id>.png` and `<story-id>--dark.png`, and published as the `visual-snapshots` CI artifact for manual review.
+A Playwright spec (`apps/storybook/visual/visual.spec.ts`) reads the built `storybook-static/index.json` and screenshots every story's `#storybook-root` at a fixed 1280x800 viewport, in light and in dark mode, with animations disabled and `prefers-reduced-motion` set to `reduce`. The images are written to `apps/storybook/visual-output/` as `<story-id>.png` and `<story-id>--dark.png`, for manual review.
 
-There are no committed baselines and no pixel diff — the step never fails the build. Baseline PNGs are deliberately kept out of git (`visual-output/` is gitignored); download the artifact from a CI run to eyeball how stories render, or compare two runs' artifacts by hand.
+There are no committed baselines and no pixel diff. Baseline PNGs are deliberately kept out of git (`visual-output/` is gitignored); download the artifact to eyeball how stories render, or compare two runs' artifacts by hand.
 
 > Deferred, not dropped: pixel-diff visual regression (committed baselines or a hosted service like Chromatic) can be turned back on later. For now we only capture and store the snapshots.
+
+### Run on GitHub
+
+PR checks do not capture snapshots. To capture them for a branch, start the `Visual snapshots` workflow (`.github/workflows/visual-snapshots.yml`), then download its `visual-snapshots` artifact. You need write access to the repository.
+
+```bash
+gh workflow run visual-snapshots.yml --ref <branch>
+gh run list --workflow visual-snapshots.yml --branch <branch>
+gh run download <run-id> --name visual-snapshots
+```
+
+You can also use **Actions** → **Visual snapshots** → **Run workflow**. The branch must contain the workflow file, so merge `main` into an older branch first. You cannot start the workflow for a branch of a fork. Capture those locally.
+
+The workflow is not a required check. A failed capture fails its own run and still uploads the images that it made. GitHub keeps the artifact for 14 days.
 
 ### Run locally
 
@@ -49,8 +63,24 @@ bun run build
 bun run test:visual
 ```
 
-The PNGs land in `apps/storybook/visual-output/`. Rendering differs across OSes (fonts, subpixel), so treat local output as a rough preview, not a byte-for-byte match of the CI artifact.
+The PNGs land in `apps/storybook/visual-output/`. Rendering differs across OSes (fonts, subpixel), so treat local output as a rough preview, not a byte-for-byte match of the workflow artifact.
 
 ## CI
 
-Both steps run in the `ci` job in `.github/workflows/ci.yml`, after the existing "Build Storybook" step, using the same static build the job already produces. Neither requires secrets.
+The accessibility gate runs in the `CI` job in `.github/workflows/ci.yml`. It serves the Storybook build that the `Build` step produces. It does not require secrets.
+
+The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. The nightly run scans all stories and deploys nothing. Lint, type checks, unit tests, the build and the package checks always run in full.
+
+### Which stories a pull request scans
+
+`scripts/select-a11y-stories.ts` reads the diff of the pull request and the module graph of the Storybook build (`preview-stats.json`). For each changed file it walks the importers until it reaches story files.
+
+| Changed files | Stories scanned |
+| --- | --- |
+| Modules under `packages/ui/src`, `stories` or `guidance` that the graph connects only to story files | The story files that import them, directly or not |
+| Documentation, skills, evals, `packages/design-lint`, unit tests, the snapshot capture, other workflows | None. The job does not install or start a browser |
+| All other cases | All |
+
+All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Turborepo configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+
+The selection cannot see a class name that a component builds at run time. Tailwind generates such a class only if another scanned file contains the full name. A pull request that removes that other name does not select the component. The nightly run scans it.
