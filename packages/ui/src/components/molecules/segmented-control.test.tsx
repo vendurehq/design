@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { outlineEdge } from '../../lib/outline-edge.ts';
 import { Button } from '../atoms/button.tsx';
@@ -230,5 +231,79 @@ describe('SegmentedControl', () => {
       );
       expect(html.toLowerCase()).not.toContain('icononly');
     });
+  });
+});
+
+// The thumb's motion runs on the real motion library in a child process that
+// controls its own frame clock (src/test/segmented-control-motion.ts), so no
+// clock or global change reaches this process. Each case glides the thumb out
+// and back, then changes it again while the way back is running.
+describe('SegmentedControl thumb motion', () => {
+  type Reading = { x: number; width: number; opacity: number };
+  type Case = {
+    name: string;
+    moved: boolean;
+    after: Reading;
+    steps: number;
+    changes: Record<string, number>;
+    offPlace: number | null;
+    backwards?: number;
+    final: Reading;
+  };
+  let cases: Case[] = [];
+
+  beforeAll(() => {
+    const fixture = fileURLToPath(
+      new URL('../../test/segmented-control-motion.ts', import.meta.url),
+    );
+    const child = Bun.spawnSync([process.execPath, fixture]);
+    expect(child.stderr.toString()).toBe('');
+    expect(child.exitCode).toBe(0);
+    cases = JSON.parse(child.stdout.toString());
+  });
+
+  const find = (name: string) => {
+    const found = cases.find((c) => c.name === name);
+    if (!found) throw new Error(`no case "${name}"`);
+    // The way back moved before the change, and frames ran after it.
+    expect(found.moved).toBe(true);
+    expect(found.steps).toBeGreaterThan(0);
+    return found;
+  };
+
+  const moments = ['late', 'midway', 'settled'];
+
+  test.each(moments)('%s: a jump holds its place', (when) => {
+    const c = find(`${when} jump`);
+    expect(c.after).toMatchObject({ x: 50, width: 70 });
+    expect(c.changes).toEqual({ x: 0, width: 0 });
+    expect(c.offPlace).toBe(0);
+    expect(c.final).toMatchObject({ x: 50, width: 70 });
+  });
+
+  test.each(moments)('%s: hiding stops the thumb where it is', (when) => {
+    const c = find(`${when} hide`);
+    expect(c.after.opacity).toBe(0);
+    expect(c.changes).toEqual({ x: 0, width: 0 });
+    expect(c.offPlace).toBe(0);
+  });
+
+  test.each(moments)('%s: unmounting stops every animation', (when) => {
+    const c = find(`${when} unmount`);
+    expect(c.changes).toEqual({ x: 0, width: 0 });
+    expect(c.offPlace).toBe(0);
+  });
+
+  test.each(moments)('%s: a third glide settles on its own target', (when) => {
+    const c = find(`${when} glide`);
+    expect(c.backwards).toBe(0);
+    expect(c.final).toMatchObject({ x: 200, width: 90 });
+  });
+
+  test.each(moments)('%s: hiding during a fade keeps the thumb hidden', (when) => {
+    const c = find(`${when} fade then hide`);
+    expect(c.changes).toEqual({ opacity: 0 });
+    expect(c.offPlace).toBe(0);
+    expect(c.final.opacity).toBe(0);
   });
 });

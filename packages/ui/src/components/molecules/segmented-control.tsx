@@ -4,10 +4,11 @@
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
 import { cva } from 'class-variance-authority';
-import { useAnimate, useReducedMotion } from 'motion/react';
+import { useMotionValue, useReducedMotion } from 'motion/react';
 import * as React from 'react';
 
 import { outlineEdge } from '../../lib/outline-edge.ts';
+import { createThumbMotion } from '../../lib/segmented-control-motion.ts';
 import { cn } from '../../lib/utils.ts';
 
 // A segmented control: a short row of options on a track, one always picked.
@@ -185,25 +186,47 @@ function SegmentedControl({
 // - Arrow keys repeat, so the thumb jumps there with no animation.
 // - Reduced motion: no glide; the thumb fades in at the new segment in `fast`.
 // - The first render, a resize and a font swap do not animate.
-const GLIDE = { type: 'spring', visualDuration: 0.25, bounce: 0 } as const;
-const FADE = { duration: 0.1, ease: [0.25, 0.1, 0.25, 1] } as const;
-const JUMP = { duration: 0 } as const;
-
+//
+// The position, the width and the opacity are motion values that belong to no
+// element, and each change is written to the thumb's style at once. How they
+// move, and why, is in lib/segmented-control-motion.ts.
 function useThumb(
   trackRef: React.RefObject<HTMLDivElement | null>,
   selected: unknown,
   lastInput: React.RefObject<SegmentedControlInput>,
 ) {
-  const [thumbRef, animate] = useAnimate<HTMLSpanElement>();
+  const thumbRef = React.useRef<HTMLSpanElement>(null);
+  const x = useMotionValue(0);
+  const width = useMotionValue(0);
+  const opacity = useMotionValue(0);
   const [placed, setPlaced] = React.useState(false);
   // The OS setting itself: useReducedMotionConfig reads 'never' unless an app
   // wraps it in MotionConfig.
   const reduce = useReducedMotion() ?? false;
   const shown = React.useRef(false);
-  // The running glide. A jump or a fade stops it first: an instant animation
-  // does not cancel a spring that is still running, which would pull the
-  // fill back to the old target. A new glide retargets it instead.
-  const glide = React.useRef<ReturnType<typeof animate> | null>(null);
+  const [thumbMotion] = React.useState(() => createThumbMotion({ x, width, opacity }));
+
+  // Declared before the effect that places the thumb, so the first placement
+  // is written. Unmounting stops any glide or fade still running.
+  React.useLayoutEffect(() => {
+    const thumb = thumbRef.current;
+    if (!thumb) return;
+    const unsubscribe = [
+      x.on('change', (value) => {
+        thumb.style.transform = `translateX(${value}px)`;
+      }),
+      width.on('change', (value) => {
+        thumb.style.width = `${value}px`;
+      }),
+      opacity.on('change', (value) => {
+        thumb.style.opacity = String(value);
+      }),
+    ];
+    return () => {
+      for (const stop of unsubscribe) stop();
+      thumbMotion.stop();
+    };
+  }, [x, width, opacity, thumbMotion]);
 
   const place = React.useCallback(
     (how: 'jump' | 'glide' | 'fade') => {
@@ -215,8 +238,7 @@ function useThumb(
       );
       if (!item) {
         shown.current = false;
-        glide.current?.stop();
-        animate(thumb, { opacity: 0 }, JUMP);
+        thumbMotion.hide();
         return;
       }
       // Fractional rects, not offsetLeft and offsetWidth: those round to
@@ -235,35 +257,14 @@ function useThumb(
       // fill, so a pick at the far end could leave a hairline before the edge.
       // There the fill runs 1px further; its layer clips it at the edge.
       const reachesEnd = (box.right - right) / scale < 1;
-      const target = {
-        transform: `translateX(${(left - box.left) / scale}px)`,
-        width: (right - left) / scale + (reachesEnd ? 1 : 0),
-      };
+      const targetX = (left - box.left) / scale;
+      const targetWidth = (right - left) / scale + (reachesEnd ? 1 : 0);
       // A thumb that was hidden appears in place: there is nothing to glide from.
       const mode = shown.current ? how : 'jump';
       shown.current = true;
-      if (mode === 'glide') {
-        glide.current = animate(thumb, { ...target, opacity: 1 }, { ...GLIDE, opacity: JUMP });
-        return;
-      }
-      glide.current?.stop();
-      glide.current = null;
-      // Motion writes on its next frame, but a ResizeObserver runs after this
-      // frame's callbacks: without this write, the frame would paint the fill
-      // where the stopped glide started.
-      thumb.style.transform = target.transform;
-      thumb.style.width = `${target.width}px`;
-      if (mode === 'fade') {
-        animate(
-          thumb,
-          { ...target, opacity: [0, 1] },
-          { transform: JUMP, width: JUMP, opacity: FADE },
-        );
-      } else {
-        animate(thumb, { ...target, opacity: 1 }, JUMP);
-      }
+      thumbMotion[mode](targetX, targetWidth);
     },
-    [trackRef, thumbRef, animate],
+    [trackRef, thumbMotion],
   );
 
   // A changed pick moves the thumb. `selected` is the only dependency on
