@@ -490,9 +490,9 @@ export declare const darkShadows: {
 
 ```ts
 export declare const fontFamily: {
-    readonly sans: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
-    readonly heading: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
-    readonly body: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+    readonly sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
+    readonly heading: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
+    readonly body: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
     readonly mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, monospace";
     readonly display: "\"Public Sans Variable\", \"Public Sans\", system-ui, sans-serif";
 };
@@ -533,7 +533,7 @@ export declare const letterSpacing: {
 };
 export declare const textStyles: {
     readonly 'page-title': {
-        readonly fontFamily: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+        readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "1.375rem";
         readonly fontWeight: "600";
         readonly letterSpacing: "-0.018em";
@@ -541,7 +541,7 @@ export declare const textStyles: {
         readonly textWrapStyle: "balance";
     };
     readonly 'section-title': {
-        readonly fontFamily: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+        readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "1rem";
         readonly fontWeight: "600";
         readonly letterSpacing: "-0.01em";
@@ -549,7 +549,7 @@ export declare const textStyles: {
         readonly textWrapStyle: "balance";
     };
     readonly 'dialog-title': {
-        readonly fontFamily: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+        readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "1rem";
         readonly fontWeight: "600";
         readonly letterSpacing: "-0.01em";
@@ -557,7 +557,7 @@ export declare const textStyles: {
         readonly textWrapStyle: "balance";
     };
     readonly 'card-title': {
-        readonly fontFamily: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+        readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "0.875rem";
         readonly fontWeight: "600";
         readonly letterSpacing: "-0.005em";
@@ -565,7 +565,7 @@ export declare const textStyles: {
         readonly textWrapStyle: "balance";
     };
     readonly body: {
-        readonly fontFamily: "\"Inter Variable\", \"Inter\", system-ui, sans-serif";
+        readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "0.875rem";
         readonly fontWeight: "400";
         readonly lineHeight: "1.5";
