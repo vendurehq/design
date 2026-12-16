@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main, v3]
+  # Nightly full validation of main. It deploys nothing.
+  schedule:
+    - cron: "17 3 * * *"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,6 +18,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
+        with:
+          # The merge commit and its parents: the a11y story selection reads the diff.
+          fetch-depth: 2
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
@@ -33,8 +39,13 @@ jobs:
       - name: Check generated CSS freshness
         run: bun run check-freshness
 
+      # Also builds apps/storybook/storybook-static, which the a11y gate serves.
+      # --stats-json writes the module graph that the story selection reads. Only the
+      # Storybook build knows the flag, so --only keeps it from the dependencies.
       - name: Build
-        run: bun run build
+        run: |
+          bunx turbo run build --filter='!@vendure-io/storybook'
+          bunx turbo run build --filter=@vendure-io/storybook --only -- --stats-json
 
       - name: Test
         run: bun run test
@@ -42,13 +53,21 @@ jobs:
       - name: Package smoke test
         run: bun run pack:check
 
-      - name: Build Storybook
-        run: cd apps/storybook && bun run build
+      - name: Test the a11y story selection
+        run: bun test ./scripts/select-a11y-stories.test.ts
+
+      # Pull requests scan the stories that the diff can affect. The nightly run
+      # scans all stories. See docs/testing.md.
+      - name: Select a11y stories
+        id: a11y
+        run: bun scripts/select-a11y-stories.ts
 
       - name: Install Playwright browsers
+        if: steps.a11y.outputs.mode != 'none'
         run: cd apps/storybook && bunx playwright install --with-deps chromium
 
       - name: Serve Storybook static build
+        if: steps.a11y.outputs.mode != 'none'
         run: |
           cd apps/storybook
           bunx http-server storybook-static --port 6006 --silent &
@@ -58,28 +77,20 @@ jobs:
             sleep 1
           done
 
-      # Blocking: every story is scanned in light and dark mode, and a serious or
-      # critical axe violation fails the build. See docs/testing.md.
+      # Blocking: every selected story is scanned in light and dark mode, and a
+      # serious or critical axe violation fails the build. See docs/testing.md.
       - name: Storybook a11y smoke test
-        run: cd apps/storybook && bun run test-storybook -- --url http://127.0.0.1:6006 --ci
+        if: steps.a11y.outputs.mode != 'none'
+        run: |
+          mapfile -t stories < "$RUNNER_TEMP/a11y-stories.txt"
+          cd apps/storybook
+          run() { bun run test-storybook -- --url http://127.0.0.1:6006 --ci "$@"; }
+          # A pattern that matches no file is silent, so count the files first.
+          if (( ${#stories[@]} )); then
+            test "$(run --listTests "${stories[@]}" | grep -c '\.stories\.tsx\?$')" -eq "${#stories[@]}"
+          fi
+          run "${stories[@]}"
 
       - name: Stop Storybook static server
-        if: always()
+        if: always() && steps.a11y.outputs.mode != 'none'
         run: kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true
-
-      # Capture-only: screenshot every story and publish the set as an artifact
-      # for manual review. Not a gate — no committed baselines, no pixel diff.
-      - name: Capture visual snapshots
-        run: cd apps/storybook && bunx playwright test
-        continue-on-error: true
-
-      - name: Upload visual snapshots
-        if: always()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: visual-snapshots
-          path: |
-            apps/storybook/visual-output
-            apps/storybook/test-results
-          if-no-files-found: ignore
-          retention-days: 14

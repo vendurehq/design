@@ -1,0 +1,51 @@
+name: Visual snapshots
+
+# Capture-only: screenshot every story and publish the set as an artifact for
+# manual review. Not a gate: no committed baselines, no pixel diff. Started by
+# hand, see docs/testing.md.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    # Must differ from the required "CI" check.
+    name: Visual snapshots
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.1.0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Install Playwright browsers
+        run: cd apps/storybook && bunx playwright install --with-deps chromium
+
+      - name: Capture visual snapshots
+        run: cd apps/storybook && bunx playwright test
+
+      - name: Upload visual snapshots
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: visual-snapshots
+          path: |
+            apps/storybook/visual-output
+            apps/storybook/test-results
+          if-no-files-found: ignore
+          retention-days: 14
