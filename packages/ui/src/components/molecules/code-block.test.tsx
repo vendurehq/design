@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { highlightCode } from '../../lib/highlight.ts';
 import { matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
+  choosePackageManager,
   getStoredPackageManager,
+  packageManagerSource,
   STORAGE_EVENT,
   STORAGE_KEY,
   setStoredPackageManager,
@@ -591,5 +593,78 @@ describe('package manager storage', () => {
     setStoredPackageManager('yarn');
     expect(changes).toBe(2);
     expect(getStoredPackageManager()).toBe('yarn');
+  });
+
+  /** Counts every read, write and listener of the stored choice. */
+  const watchStore = (fakeWindow: EventTarget) => ({
+    reads: spyOn(localStorage, 'getItem'),
+    writes: spyOn(localStorage, 'setItem'),
+    listeners: spyOn(fakeWindow, 'addEventListener'),
+    events: spyOn(fakeWindow, 'dispatchEvent'),
+  });
+
+  test('a block with a controlled package manager reads and follows no stored choice', () => {
+    const { store, fakeWindow } = install();
+    store.set(STORAGE_KEY, 'npm');
+    const { reads, listeners } = watchStore(fakeWindow);
+    const source = packageManagerSource('bun');
+    let changes = 0;
+    const unsubscribe = source.subscribe(() => changes++);
+    expect(source.getSnapshot()).toBe('bun');
+    expect(source.getServerSnapshot()).toBe('bun');
+    setStoredPackageManager('pnpm');
+    unsubscribe();
+    expect(changes).toBe(0);
+    expect(reads).not.toHaveBeenCalled();
+    expect(listeners).not.toHaveBeenCalled();
+  });
+
+  test('a block without one reads and follows the stored choice, and its server render starts with npm', () => {
+    const { store } = install();
+    store.set(STORAGE_KEY, 'bun');
+    const source = packageManagerSource(undefined);
+    let changes = 0;
+    const unsubscribe = source.subscribe(() => changes++);
+    expect(source.getSnapshot()).toBe('bun');
+    expect(source.getServerSnapshot()).toBe('npm');
+    setStoredPackageManager('pnpm');
+    unsubscribe();
+    expect(changes).toBe(1);
+    expect(source.getSnapshot()).toBe('pnpm');
+  });
+
+  test('a choice in a controlled block goes to the app and is not stored', () => {
+    const { store, fakeWindow } = install();
+    store.set(STORAGE_KEY, 'npm');
+    const { reads, writes, events } = watchStore(fakeWindow);
+    const onChange = mock();
+    choosePackageManager('pnpm', { controlled: 'bun', current: 'bun', onChange });
+    expect(onChange.mock.calls).toEqual([['pnpm']]);
+    expect(reads).not.toHaveBeenCalled();
+    expect(writes).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
+    expect(store.get(STORAGE_KEY)).toBe('npm');
+  });
+
+  test('a choice in a block without one is stored, as before, and the app hears it too', () => {
+    const { store } = install();
+    const onChange = mock();
+    choosePackageManager('pnpm', { controlled: undefined, current: 'npm', onChange });
+    expect(store.get(STORAGE_KEY)).toBe('pnpm');
+    expect(onChange.mock.calls).toEqual([['pnpm']]);
+    choosePackageManager('bun', { controlled: undefined, current: 'pnpm', onChange: undefined });
+    expect(store.get(STORAGE_KEY)).toBe('bun');
+  });
+
+  test('choosing the current package manager tells the app nothing', () => {
+    install();
+    const onChange = mock();
+    choosePackageManager('bun', { controlled: 'bun', current: 'bun', onChange });
+    choosePackageManager('npm', { controlled: undefined, current: 'npm', onChange });
+    expect(onChange).not.toHaveBeenCalled();
+    // A packageManager the block has no version for: the block shows its own
+    // code, and choosing that version is a change.
+    choosePackageManager('npm', { controlled: 'yarn', current: 'yarn', onChange });
+    expect(onChange.mock.calls).toEqual([['npm']]);
   });
 });

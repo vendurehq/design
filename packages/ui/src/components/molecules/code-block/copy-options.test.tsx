@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { duration } from '@vendure-io/design-tokens';
 import * as motionReact from 'motion/react';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 // `useReducedMotion` reads a media query the server render cannot see. The
@@ -166,6 +167,84 @@ describe('CodeBlock copy options', () => {
     } finally {
       reduceMotion = false;
     }
+  });
+});
+
+describe('CodeBlock with a package manager the app controls', () => {
+  const OPTIONS = [NPM, PNPM, BUN];
+  const html = (props: Partial<ComponentProps<typeof CodeBlock>>, code = NPM.value) =>
+    renderToStaticMarkup(
+      <CodeBlock language="bash" copyOptions={OPTIONS} {...props}>
+        {code}
+      </CodeBlock>,
+    );
+  /** The code the block shows, before the highlighter loads. */
+  const shownCode = (markup: string) =>
+    markup
+      .match(/<pre class="shiki[^"]*"><code[^>]*>(.*?)<\/code><\/pre>/s)?.[1]
+      ?.replace(/<[^>]+>/g, '');
+  const markedOption = (markup: string) =>
+    markup.match(/<button[^>]*aria-label="Copy for (\w+)"[^>]*aria-current="true"/)?.[1];
+
+  test('the block shows the version of packageManager, marks it and names the copy button after it', () => {
+    const markup = html({ packageManager: 'bun' });
+    expect(shownCode(markup)).toBe(BUN.value);
+    expect(markedOption(markup)).toBe('bun');
+    expect(markup.match(/aria-label="Copy for bun"/g)).toHaveLength(2);
+  });
+
+  test('the versions of packageManagerSwitcher follow packageManager too', () => {
+    const markup = renderToStaticMarkup(
+      <CodeBlock language="bash" packageManagerSwitcher packageManager="pnpm">
+        npm install @vendure/core
+      </CodeBlock>,
+    );
+    expect(shownCode(markup)).toBe('pnpm add @vendure/core');
+    expect(markedOption(markup)).toBe('pnpm');
+  });
+
+  test('a packageManager the block has no version for shows the block’s own code', () => {
+    expect(shownCode(html({ packageManager: 'yarn' }))).toBe(NPM.value);
+    const pnpmCode = html({ packageManager: 'yarn' }, PNPM.value);
+    expect(shownCode(pnpmCode)).toBe(PNPM.value);
+    expect(markedOption(pnpmCode)).toBe('pnpm');
+  });
+
+  test('without packageManager, a server render still starts with npm, whatever the code', () => {
+    const markup = html({}, BUN.value);
+    expect(shownCode(markup)).toBe(NPM.value);
+    expect(markedOption(markup)).toBe('npm');
+  });
+
+  test('blocks that are not package-manager blocks ignore packageManager', () => {
+    const copyOnly = [
+      { label: 'macOS', value: NPM.value },
+      { label: 'Windows', value: 'x' },
+    ];
+    expect(html({ copyOptions: copyOnly, packageManager: 'bun' })).toBe(
+      html({ copyOptions: copyOnly }),
+    );
+    expect(html({ copyOptions: undefined, packageManager: 'bun' })).toBe(
+      html({ copyOptions: undefined }),
+    );
+  });
+
+  test('compact and wrap keep the controlled version, beside the copy options', () => {
+    const markup = html({ packageManager: 'bun', compact: true, wrap: true });
+    expect(shownCode(markup)).toBe(BUN.value);
+    expect(markup).not.toContain('data-slot="code-block-header"');
+    expect(markup).toContain('data-slot="code-block-toolbar"');
+    expect(markup).toContain('whitespace-pre-wrap');
+    expect(markup.indexOf('data-slot="code-block-copy-options"')).toBeGreaterThan(
+      markup.indexOf(BUN.value),
+    );
+  });
+
+  test('neither prop reaches the DOM', () => {
+    const markup = html({ packageManager: 'bun', onPackageManagerChange: () => {} });
+    const root = markup.match(/<div[^>]*data-slot="code-block"[^>]*>/)?.[0];
+    expect(root).toBeDefined();
+    expect(root).not.toMatch(/packagemanager/i);
   });
 });
 
