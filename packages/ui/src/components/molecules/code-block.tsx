@@ -37,9 +37,8 @@ import {
 } from './code-block/copy-options.tsx';
 import { FileTypeIcon, matchFileTypeIcon } from './code-block/file-type-icons.tsx';
 import {
-  getStoredPackageManager,
-  setStoredPackageManager,
-  subscribeToPackageManager,
+  choosePackageManager,
+  packageManagerSource,
 } from './code-block/package-manager-storage.ts';
 import { processCode } from './code-block/process-code.ts';
 import {
@@ -147,12 +146,26 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
    * the code is one of the values, the block shows the reader's package
    * manager, npm on the first visit. Choosing an option copies it and makes it
    * the default of every package-manager block, kept in localStorage. A block
-   * without a version for the default shows its own code.
+   * without a version for the default shows its own code. An app that keeps
+   * the choice itself sets `packageManager` instead.
    *
    * Other options only copy: the shown code stays. The options sit beside the
    * copy button, so `hideHeader` without `compact` hides them.
    */
   copyOptions?: readonly CodeBlockCopyOption[];
+  /**
+   * The package manager a package-manager block shows (see `copyOptions` and
+   * `packageManagerSwitcher`), for an app that keeps the choice itself, for
+   * example per project. The block then neither reads nor changes the stored
+   * default of the other blocks. A block without a version for it shows its own
+   * code. Set it from `onPackageManagerChange`. Other blocks ignore it.
+   */
+  packageManager?: PackageManager;
+  /**
+   * Called when the reader chooses a package manager other than the current
+   * one in a package-manager block, with or without `packageManager`.
+   */
+  onPackageManagerChange?: (packageManager: PackageManager) => void;
   /** Translate the texts of the header, the copy button and the expander. Each text also reads `FormatProvider`'s `messages.codeBlock`. */
   labels?: CodeBlockLabels;
 };
@@ -168,15 +181,13 @@ const COLLAPSE_THRESHOLD = 40; // Lines needed to trigger collapse
 const COLLAPSED_HEIGHT = 300; // px height when collapsed (roughly 15-20 lines)
 
 /**
- * The reader's package manager. A client render starts with the stored one. A
- * server render and its hydration start with npm.
+ * The package manager a block shows: the app's `controlled` one, or else the
+ * reader's. A client render starts with the stored one. A server render and its
+ * hydration start with npm.
  */
-function usePackageManager() {
-  return useSyncExternalStore<PackageManager>(
-    subscribeToPackageManager,
-    getStoredPackageManager,
-    () => 'npm',
-  );
+function usePackageManager(controlled: PackageManager | undefined) {
+  const { subscribe, getSnapshot, getServerSnapshot } = packageManagerSource(controlled);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 /** The versions of a package-manager block, or null when the block is not one. */
@@ -550,12 +561,14 @@ export function CodeBlock({
   onCopyError,
   labels,
   copyOptions,
+  packageManager,
+  onPackageManagerChange,
   ...props
 }: CodeBlockProps) {
   const texts = useMessages('codeBlock', labels);
   const { copied, copy } = useCopy();
   const copyFeedback = useCopyFeedback();
-  const packageManager = usePackageManager();
+  const currentManager = usePackageManager(packageManager);
   const [isExpanded, setIsExpanded] = useState(false);
   // Under reduced motion the code area opens and closes without a height
   // animation; the fade overlay still fades.
@@ -582,7 +595,7 @@ export function CodeBlock({
   );
   const isCommand = managerOptions !== null;
   const shownManagerOption =
-    managerOptions?.find(({ label }) => label === packageManager) ??
+    managerOptions?.find(({ label }) => label === currentManager) ??
     managerOptions?.find(({ value }) => value === cleanCode);
   const displayCode = shownManagerOption?.value ?? cleanCode;
 
@@ -634,7 +647,14 @@ export function CodeBlock({
       options={strip}
       actions={actions}
       onChoose={
-        managerOptions ? ({ label }) => setStoredPackageManager(label as PackageManager) : undefined
+        managerOptions
+          ? ({ label }) =>
+              choosePackageManager(label as PackageManager, {
+                controlled: packageManager,
+                current: currentManager,
+                onChange: onPackageManagerChange,
+              })
+          : undefined
       }
       onCopy={copyText}
       copied={copied}

@@ -55,10 +55,54 @@ function subscribeToPackageManager(onChange: () => void) {
   };
 }
 
+/** A block whose package manager the app controls has no stored choice to follow. */
+const subscribeToNothing = () => () => {};
+
+/** The stored choice. A server render and its hydration start with npm. */
+const storedSource = {
+  subscribe: subscribeToPackageManager,
+  getSnapshot: getStoredPackageManager,
+  getServerSnapshot: (): PackageManager => 'npm',
+};
+
+/**
+ * Where a block reads its package manager, for `useSyncExternalStore`. The
+ * app's `controlled` value wins, and the stored choice is then neither read nor
+ * followed. Without it, the block reads the stored choice.
+ */
+function packageManagerSource(controlled: PackageManager | undefined) {
+  if (controlled === undefined) return storedSource;
+  const current = () => controlled;
+  return { subscribe: subscribeToNothing, getSnapshot: current, getServerSnapshot: current };
+}
+
+/**
+ * What choosing a package manager in a block does. Without the app's
+ * `controlled` value, the choice becomes the stored one of every block. In both
+ * cases `onChange` hears a choice that is not the `current` package manager.
+ */
+function choosePackageManager(
+  chosen: PackageManager,
+  {
+    controlled,
+    current,
+    onChange,
+  }: {
+    controlled: PackageManager | undefined;
+    current: PackageManager;
+    onChange: ((packageManager: PackageManager) => void) | undefined;
+  },
+) {
+  if (controlled === undefined) setStoredPackageManager(chosen);
+  if (chosen !== current) onChange?.(chosen);
+}
+
 export {
+  choosePackageManager,
   getStoredPackageManager,
   OLD_STORAGE_EVENT,
   OLD_STORAGE_KEY,
+  packageManagerSource,
   STORAGE_EVENT,
   STORAGE_KEY,
   setStoredPackageManager,
