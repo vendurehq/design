@@ -83,6 +83,7 @@
   --radius-full: 9999px;
   --radius: 0.25rem;
   --background: oklch(0.972 0.004 231);
+  --website-background: var(--background);
   --foreground: oklch(0.2 0.007 231);
   --foreground-secondary: oklch(0.38 0.007 231);
   --surface: oklch(0.986 0.004 231);
@@ -174,6 +175,7 @@
 .dark {
   color-scheme: dark;
   --background: oklch(0.2 0.007 231);
+  --website-background: oklch(0.13 0.007 231);
   --foreground: oklch(0.956 0.004 231);
   --foreground-secondary: oklch(0.87 0.004 231);
   --surface: oklch(0.222 0.007 231);
