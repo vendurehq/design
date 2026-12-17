@@ -307,6 +307,7 @@ Components: `CodeBlock`, `CodeBlockAction`, `InlineCode`.
 
 - **Blocks are for reading, not transport:** Use CodeBlock for multi-line code the reader studies or copies whole. Use CopyableText for single values users move elsewhere, and InlineCode for references inside prose.
 - **The switcher is for instructions, not output:** Enable packageManagerSwitcher only on shell blocks the reader should run under their own package manager. Terminal output and logs stay plain.
+- **An app that keeps the package manager controls it:** When the app stores the package manager itself, for example per project, pass packageManager and onPackageManagerChange. The block then shows that choice and leaves the reader’s default of other blocks alone. Do not add a separate package-manager switch above a single command.
 - **Commands are compact and wrap:** Set compact and wrap on a command the reader runs, such as a step of a set-up page. The whole command shows, and Copy returns it on one line. Keep the header for a file or for code the reader studies, and let that code scroll so its lines keep their shape.
 - **App actions live in the actions slot:** The DS ships only the copy button. Hang app-specific controls such as an Ask AI button on the actions slot using CodeBlockAction.
 - **A filename names a real file:** Set the filename header when the snippet is the contents of a file in the reader’s project. A command to run has no filename.

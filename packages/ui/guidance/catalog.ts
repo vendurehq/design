@@ -552,6 +552,10 @@ export const uiGuidance = [
         body: 'Enable packageManagerSwitcher only on shell blocks the reader should run under their own package manager. Terminal output and logs stay plain.',
       },
       {
+        title: 'An app that keeps the package manager controls it',
+        body: 'When the app stores the package manager itself, for example per project, pass packageManager and onPackageManagerChange. The block then shows that choice and leaves the reader’s default of other blocks alone. Do not add a separate package-manager switch above a single command.',
+      },
+      {
         title: 'Commands are compact and wrap',
         body: 'Set compact and wrap on a command the reader runs, such as a step of a set-up page. The whole command shows, and Copy returns it on one line. Keep the header for a file or for code the reader studies, and let that code scroll so its lines keep their shape.',
       },

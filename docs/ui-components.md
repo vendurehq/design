@@ -67,6 +67,20 @@ A CodeBlock can offer other versions of its command, with `copyOptions` (a list 
 
 When every label is a package manager (`npm`, `pnpm`, `yarn`, `bun`) and the code is one of the values, the block shows the version of the reader's package manager, npm on the first visit. Choosing an option copies it, switches the shown code and makes it the default of every package-manager block on the page. The choice is kept in localStorage. `packageManagerSwitcher` gives the same options from one npm command in a shell block: `<CodeBlock language="bash" packageManagerSwitcher>npm install @vendure/core</CodeBlock>`. Options with other labels only copy, and the strip leaves out the shown one.
 
+An app that keeps the choice itself, for example per project, passes `packageManager` and `onPackageManagerChange`. The block shows that package manager's version and neither reads nor changes the stored default. Choosing another option copies it and calls `onPackageManagerChange` with its package manager; the app sets `packageManager` from there. A block without a version for `packageManager` shows its own code, as it does for a stored default it has no version for. Without `packageManager` the block keeps the stored default, and `onPackageManagerChange` still hears each choice.
+
+```tsx
+<CodeBlock
+  compact
+  language="bash"
+  copyOptions={commands}
+  packageManager={project.packageManager}
+  onPackageManagerChange={setProjectPackageManager}
+>
+  {commands[0].value}
+</CodeBlock>
+```
+
 The header of a CodeBlock is 44px high plus its border, whatever it holds. A long filename is cut with an ellipsis.
 
 For a command the reader runs, set `compact` on the CodeBlock: no header, less padding, and the copy button at the end of the first line. A one-line command is 42px high, against 99px with the header. `wrap` shows long lines in full: they wrap to the width of the block instead of scrolling sideways, and an argument longer than a line, such as a URL, breaks inside. A copy still has the text as you passed it, with no line breaks added. The two props are independent, and both are off by default.
