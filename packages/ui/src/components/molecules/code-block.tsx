@@ -561,14 +561,14 @@ export function CodeBlock({
   onCopyError,
   labels,
   copyOptions,
-  packageManager: controlledPackageManager,
+  packageManager,
   onPackageManagerChange,
   ...props
 }: CodeBlockProps) {
   const texts = useMessages('codeBlock', labels);
   const { copied, copy } = useCopy();
   const copyFeedback = useCopyFeedback();
-  const packageManager = usePackageManager(controlledPackageManager);
+  const currentManager = usePackageManager(packageManager);
   const [isExpanded, setIsExpanded] = useState(false);
   // Under reduced motion the code area opens and closes without a height
   // animation; the fade overlay still fades.
@@ -595,7 +595,7 @@ export function CodeBlock({
   );
   const isCommand = managerOptions !== null;
   const shownManagerOption =
-    managerOptions?.find(({ label }) => label === packageManager) ??
+    managerOptions?.find(({ label }) => label === currentManager) ??
     managerOptions?.find(({ value }) => value === cleanCode);
   const displayCode = shownManagerOption?.value ?? cleanCode;
 
@@ -650,8 +650,8 @@ export function CodeBlock({
         managerOptions
           ? ({ label }) =>
               choosePackageManager(label as PackageManager, {
-                controlled: controlledPackageManager,
-                current: packageManager,
+                controlled: packageManager,
+                current: currentManager,
                 onChange: onPackageManagerChange,
               })
           : undefined
