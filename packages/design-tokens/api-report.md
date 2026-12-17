@@ -304,6 +304,7 @@ export declare const radii: {
 ```ts
 export declare const lightTheme: {
     readonly background: "oklch(0.972 0.004 231)";
+    readonly 'website-background': "var(--background)";
     readonly foreground: "oklch(0.2 0.007 231)";
     readonly 'foreground-secondary': "oklch(0.38 0.007 231)";
     readonly surface: "oklch(0.986 0.004 231)";
@@ -388,6 +389,7 @@ export declare const lightTheme: {
 };
 export declare const darkTheme: {
     readonly background: "oklch(0.2 0.007 231)";
+    readonly 'website-background': "oklch(0.13 0.007 231)";
     readonly foreground: "oklch(0.956 0.004 231)";
     readonly 'foreground-secondary': "oklch(0.87 0.004 231)";
     readonly surface: "oklch(0.222 0.007 231)";
@@ -893,6 +895,7 @@ export declare const textStyles: {
 --color-warning-subtle
 --color-warning-subtle-foreground
 --color-warning-text
+--color-website-background
 --ease-default
 --ease-drawer
 --ease-drawer-content
@@ -1189,4 +1192,5 @@ export declare const textStyles: {
 --warning-subtle
 --warning-subtle-foreground
 --warning-text
+--website-background
 ```
