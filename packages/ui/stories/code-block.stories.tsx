@@ -880,7 +880,7 @@ const PROJECT_COMMANDS = CREATE_COMMANDS.filter(({ label }) => label !== 'yarn')
 function ProjectPackageManager() {
   const [packageManager, setPackageManager] = useState<PackageManager>('bun');
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full max-w-lg flex-col gap-3">
       <p className="text-muted-foreground text-sm">
         Project package manager:{' '}
         <span data-testid="project-choice" className="text-foreground font-mono">
