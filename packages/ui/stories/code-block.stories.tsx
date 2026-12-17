@@ -912,10 +912,18 @@ function ProjectPackageManager() {
 /**
  * `packageManager` and `onPackageManagerChange`: the app keeps the choice, here
  * per project. The block shows the project's bun while the reader's default is
- * npm. A choice in it goes to the app and leaves the default alone. A choice in
- * a block without the props changes the default only.
+ * npm. A choice in it goes to the app and leaves the default alone.
  */
 export const PackageManagerControlled: Story = {
+  beforeEach: firstVisit,
+  render: () => <ProjectPackageManager />,
+};
+
+/**
+ * A choice in the app's block goes to the app, not to the default. A choice in
+ * a block without the props changes the default only.
+ */
+export const PackageManagerControlledChoice: Story = {
   beforeEach: firstVisit,
   render: () => <ProjectPackageManager />,
   play: async ({ canvasElement, step }) => {
