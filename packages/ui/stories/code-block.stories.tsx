@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { SparklesIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DirectionProvider } from '../src/components/atoms/direction.tsx';
 import { FormatProvider } from '../src/components/molecules/format-provider.tsx';
@@ -871,6 +871,88 @@ export const PackageManagerStoredDefault: Story = {
       pre.textContent?.trim(),
     );
     await expect(codes).toEqual(['bun add @vendure/core', BUN_CREATE.value, NPM_CREATE.value]);
+  },
+};
+
+const PROJECT_COMMANDS = CREATE_COMMANDS.filter(({ label }) => label !== 'yarn');
+
+/** An app that keeps the package manager per project, beside a block that follows the reader's default. */
+function ProjectPackageManager() {
+  const [packageManager, setPackageManager] = useState<PackageManager>('bun');
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted-foreground text-sm">
+        Project package manager:{' '}
+        <span data-testid="project-choice" className="text-foreground font-mono">
+          {packageManager}
+        </span>
+      </p>
+      <div data-testid="project-block">
+        <CodeBlock
+          language="bash"
+          compact
+          wrap
+          copyOptions={PROJECT_COMMANDS}
+          packageManager={packageManager}
+          onPackageManagerChange={setPackageManager}
+        >
+          {NPM_CREATE.value}
+        </CodeBlock>
+      </div>
+      <p className="text-muted-foreground mt-3 text-sm">A block that follows the reader’s default</p>
+      <div data-testid="default-block">
+        <CodeBlock language="bash" compact copyOptions={CREATE_COMMANDS}>
+          {NPM_CREATE.value}
+        </CodeBlock>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * `packageManager` and `onPackageManagerChange`: the app keeps the choice, here
+ * per project. The block shows the project's bun while the reader's default is
+ * npm. A choice in it goes to the app and leaves the default alone. A choice in
+ * a block without the props changes the default only.
+ */
+export const PackageManagerControlled: Story = {
+  beforeEach: firstVisit,
+  render: () => <ProjectPackageManager />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const projectBlock = canvas.getByTestId('project-block');
+    const defaultBlock = canvas.getByTestId('default-block');
+    const choice = canvas.getByTestId('project-choice');
+    const shown = (block: HTMLElement) => block.querySelector('pre')?.textContent?.trim();
+
+    await step('The project’s bun shows while the default is npm', async () => {
+      await expect(shown(projectBlock)).toBe(BUN_CREATE.value);
+      await expect(shown(defaultBlock)).toBe(NPM_CREATE.value);
+      await expect(copyParts(projectBlock).main).toHaveAccessibleName('Copy for bun');
+    });
+
+    await step('A choice goes to the app, not to the default', async () => {
+      const { group, main, option } = copyParts(projectBlock);
+      await hoverUntil(main, () => group.hasAttribute('data-open'));
+      await userEvent.click(option('pnpm'));
+      await waitFor(() => expect(lastWrite()).toBe(PNPM_CREATE.value));
+      await waitFor(() => expect(shown(projectBlock)).toBe(PNPM_CREATE.value));
+      await expect(choice).toHaveTextContent('pnpm');
+      await expect(localStorage.getItem(STORAGE_KEY)).toBe('npm');
+      await expect(shown(defaultBlock)).toBe(NPM_CREATE.value);
+      await userEvent.unhover(group);
+    });
+
+    await step('A choice in the other block changes the default only', async () => {
+      const { group, main, option } = copyParts(defaultBlock);
+      await hoverUntil(main, () => group.hasAttribute('data-open'));
+      await userEvent.click(option('bun'));
+      await waitFor(() => expect(shown(defaultBlock)).toBe(BUN_CREATE.value));
+      await expect(localStorage.getItem(STORAGE_KEY)).toBe('bun');
+      await expect(shown(projectBlock)).toBe(PNPM_CREATE.value);
+      await expect(choice).toHaveTextContent('pnpm');
+      await userEvent.unhover(group);
+    });
   },
 };
 
