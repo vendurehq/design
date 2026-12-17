@@ -36,6 +36,8 @@ interface DateRangePickerProps
   value?: DateRangeValue;
   onValueChange?: (value: DateRangeValue | undefined) => void;
   placeholder?: React.ReactNode;
+  /** Text direction of the formatted range. The placeholder inherits the surrounding direction. */
+  valueDirection?: 'ltr' | 'rtl' | 'auto';
   clearable?: boolean;
   disabled?: boolean;
   invalid?: boolean;
@@ -51,6 +53,7 @@ function DateRangePicker({
   value,
   onValueChange,
   placeholder = 'Pick a date range',
+  valueDirection,
   clearable = true,
   disabled,
   invalid,
@@ -99,7 +102,10 @@ function DateRangePicker({
           }
         >
           <CalendarRangeIcon />
-          <span className={cn('truncate', !hasValue && 'text-muted-foreground')}>
+          <span
+            className={cn('truncate', !hasValue && 'text-muted-foreground')}
+            dir={hasValue ? valueDirection : undefined}
+          >
             {selected.from ? formatDateRangeLabel(selected.from, selected.to, locale) : placeholder}
           </span>
         </PopoverTrigger>
