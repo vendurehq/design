@@ -2,18 +2,18 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { formatCalendarDate, parseCalendarDate, parseInstant } from './date-value.ts';
 
 // Calendar dates are local, so run them in UTC and in zones on both sides of it.
+const originalZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 describe.each([
   'UTC',
   'America/Los_Angeles',
   'Pacific/Kiritimati',
 ])('calendar-date values in %s', (zone) => {
-  const originalZone = process.env.TZ;
   beforeAll(() => {
     process.env.TZ = zone;
   });
   afterAll(() => {
-    if (originalZone === undefined) delete process.env.TZ;
-    else process.env.TZ = originalZone;
+    process.env.TZ = originalZone;
   });
 
   test('round-trips without converting through UTC', () => {
