@@ -8,6 +8,8 @@ Each scanned story is visited with [`@storybook/test-runner`](https://github.com
 
 **Blocking.** A `serious` or `critical` violation in either theme fails the CI job. A pull request scans the stories that its diff can affect, see [CI](#ci). Fix the markup. Opt a story out (see below) only for a documented false positive.
 
+The test runner renders all stories of a story file in one browser page. The gate injects axe into that page once, and each scan returns only the violations. The scan starts when the story has rendered and its `play` function has ended. If a story shows content later, for example after an entry animation, its `play` function must wait for that content. Otherwise the scan can run before the content is there. Wait for the content itself, not for a fixed time. See `DonutFiveSlices` in `packages/ui/stories/chart.stories.tsx`.
+
 A story that renders a bare control must still give it an accessible name. Use `aria-label` on icon-only buttons and toggles, and a label connected to every input. Checkbox, RadioGroup and Switch need `aria-label` or `aria-labelledby`, because Base UI puts the `id` on a hidden input.
 
 ### Run locally
