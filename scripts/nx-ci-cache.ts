@@ -16,6 +16,7 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -75,9 +76,20 @@ export function keptHashes(tasks: RunTask[]): string[] {
   return [...new Set(hashes)].sort();
 }
 
-/** The database file of NX_DB_NAME: `<name>-v<schema>.db`. */
+/** Nx task hashes are decimal numbers. They name the folders of the cache. */
+const HASH = /^\d+$/;
+
+/** The name of the database file of NX_DB_NAME: `<name>-v<schema>.db`. */
+const dbPattern = (dbName: string) => new RegExp(`^${dbName.replace(/\W/g, '\\$&')}-v\\d+\\.db$`);
+
+const isDirectory = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isDirectory();
+const isFile = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isFile();
+const sameList = (a: unknown[], b: unknown[]) =>
+  JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+/** The database file of NX_DB_NAME in the Nx workspace data folder. */
 function dbFile(p: Paths): string {
-  const pattern = new RegExp(`^${p.dbName.replace(/\W/g, '\\$&')}-v\\d+\\.db$`);
+  const pattern = dbPattern(p.dbName);
   const files = readdirSync(p.data).filter((file) => pattern.test(file));
   if (files.length !== 1) throw new Error(`expected one ${p.dbName} database, found ${files}`);
   return files[0];
@@ -152,28 +164,44 @@ export function save(dir: string, p: Paths): { changed: boolean; count: number }
   return { changed: true, count: hashes.length };
 }
 
-/** Why Nx cannot use <dir>, or null when it can. */
+/**
+ * Why Nx cannot use <dir>, or null when it can. <dir> must hold exactly the
+ * manifest, the database and one folder and one terminal output for each hash of
+ * the manifest. The hashes become paths, so each one must be a decimal number.
+ */
 export function check(dir: string, p: Paths): string | null {
-  if (!existsSync(path.join(dir, 'manifest.json'))) return 'no stored cache';
-  const manifest = readManifest(dir);
-  if (manifest.nxVersion !== p.nxVersion) {
-    return `stored by Nx ${manifest.nxVersion}, this is Nx ${p.nxVersion}`;
+  const manifestPath = path.join(dir, 'manifest.json');
+  if (!existsSync(manifestPath)) return 'no stored cache';
+  let manifest: Partial<Manifest>;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) ?? {};
+  } catch {
+    return 'the manifest is not JSON';
   }
-  if (!manifest.dbFile.startsWith(`${p.dbName}-v`)) return `${manifest.dbFile} is not ${p.dbName}`;
-  const dbPath = path.join(dir, manifest.dbFile);
-  if (!existsSync(dbPath)) return `${manifest.dbFile} is missing`;
+  const { nxVersion, dbFile: file, hashes } = manifest;
+  if (typeof nxVersion !== 'string' || typeof file !== 'string' || !Array.isArray(hashes)) {
+    return 'the manifest is malformed';
+  }
+  if (nxVersion !== p.nxVersion) return `stored by Nx ${nxVersion}, this is Nx ${p.nxVersion}`;
+  if (!dbPattern(p.dbName).test(file)) return `${file} is not a ${p.dbName} database`;
+  if (!hashes.every((hash) => typeof hash === 'string' && HASH.test(hash))) {
+    return 'the manifest holds a hash that is not a decimal number';
+  }
+  if (new Set(hashes).size !== hashes.length) return 'the manifest lists a hash twice';
+  if (!sameList(readdirSync(dir), ['manifest.json', file, 'cache'])) {
+    return 'the stored cache holds other files';
+  }
+  if (!isFile(path.join(dir, file))) return `${file} is not a file`;
 
-  const db = new Database(dbPath, { readonly: true });
+  const db = new Database(path.join(dir, file), { readonly: true });
   try {
     const integrity = db.query<{ integrity_check: string }, []>('PRAGMA integrity_check').get();
     if (integrity?.integrity_check !== 'ok') return 'the database is damaged';
     const indexed = db
-      .query<{ hash: string }, []>('SELECT hash FROM cache_outputs ORDER BY hash')
+      .query<{ hash: string }, []>('SELECT hash FROM cache_outputs')
       .all()
       .map((row) => row.hash);
-    if (indexed.join() !== [...manifest.hashes].sort().join()) {
-      return 'the database and the manifest list other entries';
-    }
+    if (!sameList(indexed, hashes)) return 'the database and the manifest list other entries';
   } catch (error) {
     return `the database cannot be read: ${error}`;
   } finally {
@@ -181,14 +209,16 @@ export function check(dir: string, p: Paths): string | null {
   }
 
   const cache = path.join(dir, 'cache');
-  const entries = readdirSync(cache).filter((name) => name !== 'terminalOutputs');
-  if (entries.sort().join() !== [...manifest.hashes].sort().join()) {
+  const outputs = path.join(cache, 'terminalOutputs');
+  if (!isDirectory(cache) || !isDirectory(outputs)) return 'a cache folder is missing';
+  if (!sameList(readdirSync(cache), [...hashes, 'terminalOutputs'])) {
     return 'the entries and the manifest differ';
   }
-  for (const hash of manifest.hashes) {
-    if (!existsSync(path.join(cache, 'terminalOutputs', hash))) {
-      return `the terminal output of ${hash} is missing`;
-    }
+  if (!sameList(readdirSync(outputs), hashes))
+    return 'the terminal outputs and the manifest differ';
+  for (const hash of hashes) {
+    if (!isDirectory(path.join(cache, hash))) return `the entry ${hash} is not a folder`;
+    if (!isFile(path.join(outputs, hash))) return `the terminal output of ${hash} is not a file`;
   }
   return null;
 }

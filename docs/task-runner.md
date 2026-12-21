@@ -106,7 +106,7 @@ Other data of `.nx/workspace-data`, such as the project graph and the file map, 
 
 `actions/cache` stores the folder when its entries changed. The key holds the runner OS and architecture, the pull request number, a hash of `bun.lock` and the run ID and attempt, so a run never changes an existing entry. A run takes the newest entry of the same pull request and lockfile. GitHub gives a pull request run access to the entries of its own merge ref and of the base branch. Other pull requests, and the workflows that run on `main` or on a tag, cannot read the entries of a pull request. Nothing writes entries for `main`, so the first run of a pull request starts empty. The nightly run does not restore or save the cache, so it runs all tasks.
 
-`scripts/nx-ci-cache.ts restore` runs before Nx. It restores nothing, and Nx runs all selected tasks, when there is no entry, when the Nx version differs, when the database fails the SQLite integrity check, or when the database, the entries and the manifest do not list the same hashes. Then it also deletes the folder, so that the save step writes a complete copy.
+`scripts/nx-ci-cache.ts restore` runs before Nx. It restores nothing, and Nx runs all selected tasks, when there is no entry, when the Nx version differs, when the database fails the SQLite integrity check, or when the folder does not hold exactly the manifest, the database and one entry folder and one terminal output file for each hash. The manifest must name the database `<NX_DB_NAME>-v<number>.db` and list each hash once, as a decimal number, because the hashes become paths. Then it also deletes the folder, so that the save step writes a complete copy.
 
 By default, Nx names the task database after the machine ID, so a new runner does not open a restored database. The job sets `NX_DB_NAME=ci`, so Nx opens `.nx/workspace-data/ci-v<schema>.db` on each runner. The schema number comes from Nx, so a new Nx version can change it. A new Nx version changes `bun.lock` and so the key.
 
@@ -122,7 +122,7 @@ Locally, in two new clones of this workspace with a load average of about 210 (`
 
 These times are from a loaded machine. They do not include the upload and the download of `actions/cache`. On CI, the Nx step of a full cold run took 28 s, with a critical path of 23 s (the design-tokens build, then the Storybook build).
 
-`scripts/nx-ci-cache.test.ts` runs Nx on this workspace with a new cache folder and database. It checks that a second runner takes the task from the restored cache, and that a restore with a missing entry, another Nx version or a damaged database puts nothing back.
+`scripts/nx-ci-cache.test.ts` runs Nx on this workspace with a new cache folder and database. It checks that a second runner takes the task from the restored cache, and that a restore puts nothing back for a missing or extra entry, a link, a malformed manifest, a hash that is not a decimal number or is listed twice, another database name, another Nx version or a damaged database.
 
 Limits:
 

@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { keptHashes, type Paths, restore, save } from './nx-ci-cache';
@@ -67,36 +76,120 @@ describe('save and restore', () => {
     expect(save(stage, warm)).toEqual({ changed: false, count: 1 });
   }, 60_000);
 
-  test.each([
+  const manifestOf = (copy: string) =>
+    JSON.parse(readFileSync(path.join(copy, 'manifest.json'), 'utf8'));
+  const editManifest = (copy: string, edit: (manifest: Record<string, unknown>) => unknown) =>
+    writeFileSync(path.join(copy, 'manifest.json'), JSON.stringify(edit(manifestOf(copy))));
+  const hashOf = (copy: string): string => manifestOf(copy).hashes[0];
+
+  test.each<[string, RegExp, (copy: string) => void]>([
     [
       'an entry is missing',
-      (copy: string) => {
-        const { hashes } = JSON.parse(readFileSync(path.join(copy, 'manifest.json'), 'utf8'));
-        rmSync(path.join(copy, 'cache', hashes[0]), { recursive: true });
+      /entries and the manifest differ/,
+      (copy) => rmSync(path.join(copy, 'cache', hashOf(copy)), { recursive: true }),
+    ],
+    [
+      'a terminal output is missing',
+      /terminal outputs and the manifest differ/,
+      (copy) => rmSync(path.join(copy, 'cache', 'terminalOutputs', hashOf(copy))),
+    ],
+    [
+      'an entry is a file',
+      /is not a folder/,
+      (copy) => {
+        const entry = path.join(copy, 'cache', hashOf(copy));
+        rmSync(entry, { recursive: true });
+        writeFileSync(entry, '');
       },
+    ],
+    [
+      'an entry is a link',
+      /is not a folder/,
+      (copy) => {
+        const entry = path.join(copy, 'cache', hashOf(copy));
+        rmSync(entry, { recursive: true });
+        symlinkSync(tmpdir(), entry);
+      },
+    ],
+    [
+      'a terminal output is a folder',
+      /terminal output of \d+ is not a file/,
+      (copy) => {
+        const output = path.join(copy, 'cache', 'terminalOutputs', hashOf(copy));
+        rmSync(output);
+        mkdirSync(output);
+      },
+    ],
+    [
+      'the cache holds another folder',
+      /entries and the manifest differ/,
+      (copy) => mkdirSync(path.join(copy, 'cache', '123')),
+    ],
+    [
+      'the stored cache holds another file',
+      /holds other files/,
+      (copy) => writeFileSync(path.join(copy, 'extra'), ''),
+    ],
+    [
+      'the manifest is not JSON',
+      /not JSON/,
+      (copy) => writeFileSync(path.join(copy, 'manifest.json'), '{'),
+    ],
+    [
+      'the manifest is null',
+      /malformed/,
+      (copy) => writeFileSync(path.join(copy, 'manifest.json'), 'null'),
+    ],
+    [
+      'the hashes are not a list',
+      /malformed/,
+      (copy) => editManifest(copy, (manifest) => ({ ...manifest, hashes: hashOf(copy) })),
+    ],
+    [
+      'a hash leaves the cache folder',
+      /not a decimal number/,
+      (copy) => editManifest(copy, (manifest) => ({ ...manifest, hashes: ['../../x'] })),
+    ],
+    [
+      'a hash is not a string',
+      /not a decimal number/,
+      (copy) => editManifest(copy, (manifest) => ({ ...manifest, hashes: [Number(hashOf(copy))] })),
+    ],
+    [
+      'a hash is listed twice',
+      /lists a hash twice/,
+      (copy) =>
+        editManifest(copy, (manifest) => ({ ...manifest, hashes: [hashOf(copy), hashOf(copy)] })),
+    ],
+    [
+      'the database is outside the stored cache',
+      /is not a ci-test database/,
+      (copy) =>
+        editManifest(copy, (manifest) => ({ ...manifest, dbFile: `../${manifest.dbFile}` })),
+    ],
+    [
+      'the database has another name',
+      /is not a ci-test database/,
+      (copy) => editManifest(copy, (manifest) => ({ ...manifest, dbFile: 'other-v6.db' })),
     ],
     [
       'Nx has another version',
-      (copy: string) => {
-        const file = path.join(copy, 'manifest.json');
-        const manifest = JSON.parse(readFileSync(file, 'utf8'));
-        writeFileSync(file, JSON.stringify({ ...manifest, nxVersion: '0.0.0' }));
-      },
+      /stored by Nx 0\.0\.0/,
+      (copy) => editManifest(copy, (manifest) => ({ ...manifest, nxVersion: '0.0.0' })),
     ],
     [
       'the database is damaged',
-      (copy: string) => {
-        const { dbFile } = JSON.parse(readFileSync(path.join(copy, 'manifest.json'), 'utf8'));
-        writeFileSync(path.join(copy, dbFile), 'x');
-      },
+      /database/,
+      (copy) => writeFileSync(path.join(copy, manifestOf(copy).dbFile), 'x'),
     ],
-  ])('restores nothing when %s', (_, damage) => {
+  ])('restores nothing when %s', (_, reason, damage) => {
     const copy = path.join(dir, `stage-${Math.random()}`);
     cpSync(stage, copy, { recursive: true });
     damage(copy);
     const cold = runner(`cold-${Math.random()}`);
-    expect(restore(copy, cold)).toBeString();
+    expect(restore(copy, cold)).toMatch(reason);
     expect(existsSync(cold.cache)).toBeFalse();
+    expect(existsSync(cold.data)).toBeFalse();
     expect(existsSync(copy)).toBeFalse();
   });
 });
