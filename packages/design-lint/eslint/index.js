@@ -61,6 +61,7 @@ function isNonStyleJsxAttribute(node) {
   return name.type !== 'JSXIdentifier' || !styleJsxAttributes.has(name.name);
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noRawColors = {
   meta: {
     type: 'problem',
@@ -99,6 +100,10 @@ const noRawColors = {
   },
 };
 
+// The recommended config refers to the plugin. Fill it after the plugin exists.
+/** @type {import('eslint').Linter.Config[]} */
+const recommended = [];
+
 const plugin = {
   meta: {
     name: '@vendure-io/design-lint',
@@ -106,20 +111,18 @@ const plugin = {
   rules: {
     'no-raw-colors': noRawColors,
   },
-  configs: {},
+  configs: { recommended },
 };
 
-plugin.configs.recommended = [
-  {
-    name: '@vendure-io/design-lint/recommended',
-    plugins: {
-      '@vendure-io/design': plugin,
-    },
-    rules: {
-      '@vendure-io/design/no-raw-colors': 'error',
-    },
+recommended.push({
+  name: '@vendure-io/design-lint/recommended',
+  plugins: {
+    '@vendure-io/design': plugin,
   },
-];
+  rules: {
+    '@vendure-io/design/no-raw-colors': 'error',
+  },
+});
 
 export default plugin;
 export { noRawColors };
