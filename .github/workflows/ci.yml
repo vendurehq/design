@@ -30,32 +30,28 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Lint
-        run: bun run lint
+      # Pull requests run the Nx tasks that the diff reaches. A change that Nx
+      # cannot see, and the nightly run, run all tasks. See docs/task-runner.md.
+      - name: Select Nx scope
+        id: scope
+        run: bun scripts/select-ci-scope.ts
 
-      - name: Type check
-        run: bun run check-types
+      # The Storybook build writes apps/storybook/storybook-static with the module
+      # graph (preview-stats.json) that the story selection reads.
+      - name: Lint, type check, build, test and package smoke test
+        run: |
+          targets=(lint check-types build test pack:check)
+          if [[ "${{ steps.scope.outputs.mode }}" == affected ]]; then
+            bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
+          else
+            bunx nx run-many -t "${targets[@]}"
+          fi
 
-      - name: Check generated CSS freshness
+      - name: Check generated files and skill references
         run: bun run check-freshness
 
-      # Also builds apps/storybook/storybook-static, which the a11y gate serves.
-      # --stats-json writes the module graph that the story selection reads. Only the
-      # Storybook build knows the flag, so --excludeTaskDependencies keeps it from
-      # the dependencies.
-      - name: Build
-        run: |
-          bunx nx run-many -t build --exclude=@vendure-io/storybook
-          bunx nx run @vendure-io/storybook:build --excludeTaskDependencies --stats-json
-
-      - name: Test
-        run: bun run test
-
-      - name: Package smoke test
-        run: bun run pack:check
-
-      - name: Test the a11y story selection
-        run: bun test ./scripts/select-a11y-stories.test.ts
+      - name: Test the CI selection
+        run: bun test ./scripts/
 
       # Pull requests scan the stories that the diff can affect. The nightly run
       # scans all stories. See docs/testing.md.

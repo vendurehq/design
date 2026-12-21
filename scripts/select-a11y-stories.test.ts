@@ -2,7 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { type Change, type Stats, selectStories } from './select-a11y-stories';
+import {
+  type Change,
+  notUiInGraph,
+  type Stats,
+  selectStories,
+  selectWithoutGraph,
+} from './select-a11y-stories';
 
 // Module names are relative to apps/storybook, as in preview-stats.json.
 const ui = (file: string) => `./../../packages/ui/${file}`;
@@ -120,12 +126,46 @@ describe('full run', () => {
   });
 });
 
+describe('without a Storybook build', () => {
+  test('a diff that NOT_UI ignores in full scans no story', () => {
+    expect(selectWithoutGraph(modified('docs/testing.md', 'packages/ui/src/a.test.ts')).mode).toBe(
+      'none',
+    );
+  });
+
+  test.each([
+    'packages/ui/src/badge.tsx',
+    'bun.lock',
+    'scripts/select-a11y-stories.ts',
+  ])('%s selects all stories', (path) => {
+    expect(selectWithoutGraph(modified('docs/testing.md', path)).mode).toBe('all');
+  });
+
+  test('an empty diff selects all stories', () => {
+    expect(selectWithoutGraph([]).mode).toBe('all');
+  });
+});
+
+describe('the module graph and NOT_UI', () => {
+  test('a graph without NOT_UI paths passes', () => {
+    expect(notUiInGraph(stats)).toEqual([]);
+  });
+
+  test('a NOT_UI path in the graph is reported', () => {
+    const held = graph({ [ui('README.md')]: [ui('stories/badge.stories.tsx')] });
+    expect(notUiInGraph(held)).toEqual(['packages/ui/README.md']);
+  });
+});
+
 describe('in a merge commit', () => {
   const script = path.join(import.meta.dirname, 'select-a11y-stories.ts');
   const badge = 'packages/ui/src/badge.tsx';
 
   // The checkout of a pull request: a merge of the head into the base.
-  function run(change: (dir: string) => void, eventName = 'pull_request') {
+  function run(
+    change: (dir: string) => void,
+    { eventName = 'pull_request', built = true, exitCode = 0 } = {},
+  ) {
     const dir = mkdtempSync(path.join(tmpdir(), 'a11y-selection-'));
     const git = (...args: string[]) => {
       const env = {
@@ -157,7 +197,9 @@ describe('in a merge commit', () => {
       git('switch', '--quiet', 'main');
       git('merge', '--quiet', '--no-ff', '-m', 'merge', 'head');
       // Written after the merge: the build output is not tracked.
-      write('apps/storybook/storybook-static/preview-stats.json', JSON.stringify(stats));
+      if (built) {
+        write('apps/storybook/storybook-static/preview-stats.json', JSON.stringify(stats));
+      }
 
       const output = path.join(dir, 'output');
       const result = Bun.spawnSync(['bun', script], {
@@ -169,7 +211,7 @@ describe('in a merge commit', () => {
           RUNNER_TEMP: dir,
         },
       });
-      expect(result.exitCode).toBe(0);
+      expect(result.exitCode).toBe(exitCode);
       return {
         output: readFileSync(output, 'utf8'),
         patterns: readFileSync(path.join(dir, 'a11y-stories.txt'), 'utf8'),
@@ -195,6 +237,19 @@ describe('in a merge commit', () => {
   });
 
   test('a scheduled run scans all stories', () => {
-    expect(run(edit, 'schedule')).toEqual({ output: 'mode=all\n', patterns: '' });
+    expect(run(edit, { eventName: 'schedule' })).toEqual({ output: 'mode=all\n', patterns: '' });
+  });
+
+  const document = (dir: string) => {
+    mkdirSync(path.join(dir, 'docs'));
+    writeFileSync(path.join(dir, 'docs/testing.md'), 'More text.\n');
+  };
+
+  test('without a build, a documentation change scans no story', () => {
+    expect(run(document, { built: false })).toEqual({ output: 'mode=none\n', patterns: '' });
+  });
+
+  test('without a build, a source change fails the job', () => {
+    expect(run(edit, { built: false, exitCode: 1 }).output).toBe('mode=all\n');
   });
 });
