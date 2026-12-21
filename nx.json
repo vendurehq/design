@@ -3,7 +3,6 @@
   "defaultBase": "main",
   "neverConnectToCloud": true,
   "cacheDirectory": ".nx/cache",
-  "useDaemonProcess": false,
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
