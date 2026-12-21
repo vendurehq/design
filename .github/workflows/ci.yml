@@ -100,8 +100,9 @@ jobs:
         run: bun test ./scripts/
 
       # Pull requests scan the stories that the diff can affect, at most 12 plus the
-      # own stories of each change. The log lists the deferred stories. The nightly
-      # run scans all stories. See docs/testing.md.
+      # own stories of each change. A diff of only CI plumbing scans a fixed smoke
+      # set. The log lists the deferred stories. The nightly run scans all stories.
+      # See docs/testing.md.
       - name: Select a11y stories
         id: a11y
         run: bun scripts/select-a11y-stories.ts
