@@ -44,6 +44,28 @@ export const NOT_UI = [
   /^\.github\/(?!workflows\/ci\.yml$)/,
 ];
 
+// CI plumbing that cannot change how a story renders. A diff of only these files
+// and NOT_UI paths scans SMOKE_STORIES. The a11y selector, the test runner and
+// its config are not in this list: a change to them scans all stories.
+export const CI_ONLY = [
+  /^\.github\/workflows\/ci\.yml$/,
+  /^scripts\/(nx-ci-cache|select-ci-scope|test-ui-changed)(\.test)?\.ts$/,
+];
+
+// A fixed set of real story files that runs the scan of a CI-only change: plain
+// controls, labels on Base UI inputs, form fields, a composite table with `play`
+// functions, interaction tests and a guidance story.
+export const SMOKE_STORIES = [
+  'button',
+  'checkbox',
+  'field',
+  'data-table',
+  'secret-value-interactions',
+  'button-guidance',
+]
+  .map((name) => `packages/ui/stories/${name}.stories.tsx`)
+  .sort();
+
 // Only files in these folders can select a part of the stories.
 const SELECTABLE = /^packages\/ui\/(guidance|src|stories)\//;
 const STORY = /^packages\/ui\/stories\/.+\.stories\.tsx?$/;
@@ -52,6 +74,7 @@ const all = (reason: string): Selection => ({ mode: 'all', stories: [], reason }
 
 const STATS = 'apps/storybook/storybook-static/preview-stats.json';
 const isNotUi = (file: string) => NOT_UI.some((pattern) => pattern.test(file));
+const isCiOnly = (file: string) => CI_ONLY.some((pattern) => pattern.test(file));
 const toRepoPath = (name: string) =>
   name.startsWith('/virtual:') ? name : path.posix.join('apps/storybook', name);
 
@@ -158,11 +181,16 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
 
   const related = new Map<string, number>();
   const own = new Set<string>();
+  let ciOnly = false;
   for (const change of changes) {
     const inGraph = importers.has(change.path);
     if (!inGraph && isNotUi(change.path)) continue;
     if (change.status !== 'A' && change.status !== 'M') {
       return all(`${change.path} was deleted, renamed or changed type`);
+    }
+    if (!inGraph && isCiOnly(change.path)) {
+      ciOnly = true;
+      continue;
     }
     if (!inGraph || !SELECTABLE.test(change.path)) {
       return all(`${change.path} can change any story, or the graph does not hold it`);
@@ -175,6 +203,12 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
     }
   }
 
+  // The stories that the other changes select also run the CI changes.
+  if (related.size === 0 && ciOnly) {
+    const missing = SMOKE_STORIES.find((story) => !importers.has(story));
+    if (missing) return all(`the smoke story ${missing} is not in the module graph`);
+    return { mode: 'related', stories: SMOKE_STORIES, reason: 'only CI plumbing changed' };
+  }
   if (related.size === 0) {
     return { mode: 'none', stories: [], reason: 'no change can affect a story' };
   }

@@ -1,10 +1,19 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   type Change,
   notUiInGraph,
+  SMOKE_STORIES,
   STORY_CAP,
   type Stats,
   selectStories,
@@ -13,6 +22,7 @@ import {
 
 // Module names are relative to apps/storybook, as in preview-stats.json.
 const ui = (file: string) => `./../../packages/ui/${file}`;
+const fromRepo = (file: string) => `./../../${file}`;
 const entry = '/virtual:/@storybook/builder-vite/storybook-stories.js';
 
 function graph(importers: Record<string, string[]>): Stats {
@@ -37,6 +47,13 @@ const stats = graph({
   [ui('stories/danger-zone.stories.tsx')]: [entry],
   [ui('stories/badge.stories.tsx')]: [entry],
   './.storybook/preview.ts': ['/virtual:/@storybook/builder-vite/vite-app.js'],
+  // The other smoke stories. No source file in this graph reaches them.
+  ...Object.fromEntries(
+    SMOKE_STORIES.filter((story) => !story.includes('/button')).map((story) => [
+      fromRepo(story),
+      [entry],
+    ]),
+  ),
 });
 
 const modified = (...paths: string[]): Change[] => paths.map((path) => ({ status: 'M', path }));
@@ -190,7 +207,6 @@ describe('full run', () => {
     ['lockfile', 'bun.lock'],
     ['package manifest', 'packages/ui/package.json'],
     ['TypeScript config', 'tsconfig.base.json'],
-    ['the CI workflow', '.github/workflows/ci.yml'],
     ['this selector', 'scripts/select-a11y-stories.ts'],
     ['unknown path', 'some/new/place.ts'],
     ['module that the graph does not hold', 'packages/ui/src/types-only.ts'],
@@ -222,6 +238,83 @@ describe('full run', () => {
   });
 });
 
+describe('CI plumbing only', () => {
+  const ciFiles = [
+    '.github/workflows/ci.yml',
+    'scripts/nx-ci-cache.ts',
+    'scripts/nx-ci-cache.test.ts',
+    'scripts/select-ci-scope.ts',
+    'scripts/select-ci-scope.test.ts',
+    'scripts/test-ui-changed.ts',
+    'scripts/test-ui-changed.test.ts',
+  ];
+
+  test.each(ciFiles)('%s scans the smoke stories', (path) => {
+    expect(select(modified(path))).toMatchObject({ mode: 'related', stories: SMOKE_STORIES });
+  });
+
+  test('the smoke stories are six real story files', () => {
+    const root = path.join(import.meta.dirname, '..');
+    expect(SMOKE_STORIES).toHaveLength(6);
+    for (const story of SMOKE_STORIES) expect(existsSync(path.join(root, story))).toBe(true);
+  });
+
+  test('with documentation and other inert files', () => {
+    expect(
+      select(modified('.github/workflows/ci.yml', 'scripts/nx-ci-cache.ts', 'docs/testing.md'))
+        .stories,
+    ).toEqual(SMOKE_STORIES);
+    expect(
+      select([
+        { status: 'M', path: '.github/workflows/actions.lock' },
+        { status: 'A', path: 'scripts/nx-ci-cache.test.ts' },
+      ]).stories,
+    ).toEqual(SMOKE_STORIES);
+  });
+
+  test('with a component change, scans the stories of that change only', () => {
+    expect(select(modified('.github/workflows/ci.yml', 'packages/ui/src/badge.tsx'))).toMatchObject(
+      { mode: 'related', stories: ['packages/ui/stories/badge.stories.tsx'] },
+    );
+  });
+
+  test('with a changed story, scans that story', () => {
+    expect(
+      select(modified('scripts/select-ci-scope.ts', 'packages/ui/stories/badge.stories.tsx'))
+        .stories,
+    ).toEqual(['packages/ui/stories/badge.stories.tsx']);
+  });
+
+  test.each([
+    ['this selector', 'scripts/select-a11y-stories.ts'],
+    ['the test of this selector', 'scripts/select-a11y-stories.test.ts'],
+    ['the test runner config', 'apps/storybook/.storybook/test-runner.ts'],
+    ['a design token', 'packages/design-tokens/src/css/theme.css'],
+    ['the lockfile', 'bun.lock'],
+    ['the root manifest', 'package.json'],
+    ['the Nx config', 'nx.json'],
+    ['another script', 'scripts/release.ts'],
+    ['a module that the preview imports', 'packages/ui/src/themed.tsx'],
+  ])('with %s, scans all stories', (_, path) => {
+    expect(select(modified('.github/workflows/ci.yml', path)).mode).toBe('all');
+  });
+
+  test.each(['D', 'T'])('status %s on a CI file scans all stories', (status) => {
+    expect(select([{ status, path: 'scripts/nx-ci-cache.ts' }]).mode).toBe('all');
+  });
+
+  test('a smoke story that the graph does not hold scans all stories', () => {
+    const [missing] = SMOKE_STORIES;
+    const without = {
+      modules: stats.modules.filter((module) => module.name !== fromRepo(missing)),
+    };
+    expect(selectStories(modified('.github/workflows/ci.yml'), without)).toMatchObject({
+      mode: 'all',
+      reason: `the smoke story ${missing} is not in the module graph`,
+    });
+  });
+});
+
 describe('without a Storybook build', () => {
   test('a diff that NOT_UI ignores in full scans no story', () => {
     expect(selectWithoutGraph(modified('docs/testing.md', 'packages/ui/src/a.test.ts')).mode).toBe(
@@ -233,6 +326,7 @@ describe('without a Storybook build', () => {
     'packages/ui/src/badge.tsx',
     'bun.lock',
     'scripts/select-a11y-stories.ts',
+    '.github/workflows/ci.yml',
   ])('%s selects all stories', (path) => {
     expect(selectWithoutGraph(modified('docs/testing.md', path)).mode).toBe('all');
   });
@@ -334,6 +428,22 @@ describe('in a merge commit', () => {
 
   test('a scheduled run scans all stories', () => {
     expect(run(edit, { eventName: 'schedule' })).toEqual({ output: 'mode=all\n', patterns: '' });
+  });
+
+  const ci = (dir: string) => {
+    mkdirSync(path.join(dir, '.github/workflows'), { recursive: true });
+    writeFileSync(path.join(dir, '.github/workflows/ci.yml'), 'name: CI\n');
+  };
+
+  test('a CI-only change writes the smoke story patterns', () => {
+    expect(run(ci)).toEqual({
+      output: 'mode=related\n',
+      patterns: SMOKE_STORIES.map((story) => `/${story.replace(/[.]/g, '\\.')}$\n`).join(''),
+    });
+  });
+
+  test('a scheduled run with a CI-only change scans all stories', () => {
+    expect(run(ci, { eventName: 'schedule' })).toEqual({ output: 'mode=all\n', patterns: '' });
   });
 
   const document = (dir: string) => {
