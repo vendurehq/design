@@ -15,6 +15,10 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
+    env:
+      # One name for the Nx task database on each runner. Nx uses the machine ID
+      # by default, so a restored database would not open. See docs/task-runner.md.
+      NX_DB_NAME: ci
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
@@ -29,6 +33,24 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      # Pull requests keep the Nx cache of their successful lint, type check,
+      # build and test tasks between runs. Only this pull request reads it, and
+      # each lockfile has its own. The nightly run starts empty.
+      # See docs/task-runner.md#cache-between-ci-runs.
+      - name: Restore Nx cache
+        id: nx-restore
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/nx-cache
+          key: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-
+
+      # Restores nothing when the stored cache is incomplete or from another Nx version.
+      - name: Load Nx cache
+        if: github.event_name == 'pull_request'
+        run: bun scripts/nx-ci-cache.ts restore "$RUNNER_TEMP/nx-cache"
 
       # Pull requests run the Nx tasks that the diff reaches. A change that Nx
       # cannot see, and the nightly run, run all tasks. See docs/task-runner.md.
@@ -49,6 +71,21 @@ jobs:
           else
             bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
           fi
+
+      # Also after a failure: the successful tasks are kept. A bookkeeping error
+      # does not fail the job.
+      - name: Prepare Nx cache
+        id: nx-save
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: bun scripts/nx-ci-cache.ts save "$RUNNER_TEMP/nx-cache"
+
+      - name: Save Nx cache
+        if: ${{ !cancelled() && steps.nx-save.outputs.changed == 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/nx-cache
+          key: ${{ steps.nx-restore.outputs.cache-primary-key }}
 
       # Only ui source edits: the ui unit tests that the diff reaches, not cached.
       # The ui type check above built design-tokens. See docs/task-runner.md.

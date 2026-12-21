@@ -43,7 +43,7 @@ The `check-types` target of `ui` runs both programs. Its inputs are those of `ch
 
 ## Cache
 
-Nx keeps the cache in `.nx/cache` and its task database in `.nx/workspace-data`. Each checkout and each worktree has its own cache. Git ignores both folders. Nx does not share the cache between checkouts, and CI does not keep the cache between runs.
+Nx keeps the cache in `.nx/cache` and its task database in `.nx/workspace-data`. Each checkout and each worktree has its own cache. Git ignores both folders. Nx does not share the cache between checkouts. CI keeps the cache of a pull request between its runs, see [Cache between CI runs](#cache-between-ci-runs).
 
 | Target | Cached | Outputs |
 | --- | --- | --- |
@@ -93,6 +93,46 @@ The Storybook build writes the module graph that the a11y story selection reads.
 
 The preview and production deployments run `storybook build` through Vercel. They do not use Nx.
 
+### Cache between CI runs
+
+On a pull request, the `CI` job keeps the Nx cache between runs. A new push takes the result of each task whose inputs did not change, and the tasks that read a changed file run again.
+
+`scripts/nx-ci-cache.ts save` runs after the Nx step, also when a task failed. It copies to `$RUNNER_TEMP/nx-cache`:
+
+- the cache entries of the tasks of this Nx command that ended with exit code 0, for the targets `build`, `lint`, `check-types`, `check-types:src`, `check-types:stories` and `test`. Entries of earlier runs that this run did not use are not copied. A failed task is not copied, and Nx did not write an entry for it.
+- a copy of the Nx task database that holds only these entries. The copy has no task history, no running tasks and no plugin data.
+
+Other data of `.nx/workspace-data`, such as the project graph and the file map, stays on the runner. The job has no secrets, and the cache holds no browser or Git data. The `ui` unit tests of `scripts/test-ui-changed.ts` do not use Nx, so they always run.
+
+`actions/cache` stores the folder when its entries changed. The key holds the runner OS and architecture, the pull request number, a hash of `bun.lock` and the run ID and attempt, so a run never changes an existing entry. A run takes the newest entry of the same pull request and lockfile. GitHub gives a pull request run access to the entries of its own merge ref and of the base branch. Other pull requests, and the workflows that run on `main` or on a tag, cannot read the entries of a pull request. Nothing writes entries for `main`, so the first run of a pull request starts empty. The nightly run does not restore or save the cache, so it runs all tasks.
+
+`scripts/nx-ci-cache.ts restore` runs before Nx. It restores nothing, and Nx runs all selected tasks, when there is no entry, when the Nx version differs, when the database fails the SQLite integrity check, or when the database, the entries and the manifest do not list the same hashes. Then it also deletes the folder, so that the save step writes a complete copy.
+
+By default, Nx names the task database after the machine ID, so a new runner does not open a restored database. The job sets `NX_DB_NAME=ci`, so Nx opens `.nx/workspace-data/ci-v<schema>.db` on each runner. The schema number comes from Nx, so a new Nx version can change it. A new Nx version changes `bun.lock` and so the key.
+
+Locally, in two new clones of this workspace with a load average of about 210 (`nx run-many -t lint check-types build test pack:check`):
+
+| Run | Result | Time |
+| --- | --- | --- |
+| Cold | 18 tasks run | 96 s |
+| Save | 15 entries, 17 MB (3.7 MB as `.tar.gz`) | 1.1 s |
+| Restore in the second clone | 15 entries | 1.5 s |
+| Warm, second clone | 15 cache hits, 3 `pack:check` runs | 8.4 s |
+| Change to `packages/ui/src/lib/utils.ts` | 8 hits (design-tokens, design-lint, `storybook:lint`), the other `ui` and `storybook` tasks run | 79 s |
+
+These times are from a loaded machine. They do not include the upload and the download of `actions/cache`. On CI, the Nx step of a full cold run took 28 s, with a critical path of 23 s (the design-tokens build, then the Storybook build).
+
+`scripts/nx-ci-cache.test.ts` runs Nx on this workspace with a new cache folder and database. It checks that a second runner takes the task from the restored cache, and that a restore with a missing entry, another Nx version or a damaged database puts nothing back.
+
+Limits:
+
+- The cache helps when a push does not change the inputs of a task. A push that changes `packages/ui/src` builds Storybook again.
+- A change to `bun.lock` starts with an empty cache.
+- GitHub removes an entry after 7 days without use, and the oldest entries when the repository has more than 10 GB.
+- Each run with new entries writes one more cache entry of a few MB.
+
 ## Rollback
+
+To stop the CI cache, revert the commit that added it: it removes the `Restore Nx cache`, `Load Nx cache`, `Prepare Nx cache` and `Save Nx cache` steps, `NX_DB_NAME` and `scripts/nx-ci-cache.ts`. The stored entries expire after 7 days. To make all runs start empty without a revert, change `nx-v1` in the two keys of `ci.yml`.
 
 To go back to Turborepo, revert the commits that replaced it. Then run `bun install` and delete `.nx/`. The revert restores `turbo.json`, the `turbo` dependency, the root scripts and the CI Build step.
