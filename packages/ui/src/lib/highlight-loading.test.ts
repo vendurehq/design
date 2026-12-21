@@ -172,10 +172,12 @@ describe('highlighted HTML', () => {
     const code = SAMPLES[language] ?? NOTATIONS;
     const [onDemand, complete] = await Promise.all([newInstance(), newInstance()]);
     await complete.getHighlighter();
-    // Shiki stops at 500 ms per line. The first highlight compiles the grammar,
-    // which can take that long on a busy machine, so its result is not compared.
-    await onDemand.highlightCode(`${code}\n`, language);
-    await complete.highlightCode(`${code}\n`, language);
+    // Shiki stops a line after 500 ms. The first highlights compile the grammar and
+    // can reach that limit on a busy machine, so their results are not compared.
+    for (const suffix of ['\n', '\n\n', '\n\n\n']) {
+      await onDemand.highlightCode(code + suffix, language);
+      await complete.highlightCode(code + suffix, language);
+    }
     expect(await onDemand.highlightCode(code, language)).toBe(
       await complete.highlightCode(code, language),
     );
