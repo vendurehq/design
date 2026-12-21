@@ -11,12 +11,20 @@
       "{workspaceRoot}/bun.lock",
       { "runtime": "bun --version" }
     ],
+    "production": [
+      "default",
+      "!{projectRoot}/**/*.test.ts",
+      "!{projectRoot}/**/*.test.tsx",
+      "!{projectRoot}/**/*.md",
+      "!{projectRoot}/visual/**/*",
+      "!{projectRoot}/playwright.config.ts"
+    ],
     "biome": ["{workspaceRoot}/biome.json", "{workspaceRoot}/packages/design-lint/biome/**/*"]
   },
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["default", "^default"],
+      "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist", "{projectRoot}/storybook-static"],
       "cache": true
     },
@@ -38,6 +46,7 @@
       "cache": false
     },
     "pack:check": {
+      "dependsOn": ["build"],
       "cache": false
     },
     "generate": {
