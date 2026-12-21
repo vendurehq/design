@@ -5,6 +5,7 @@
  * the Storybook build (`storybook build --stats-json`). Each case that the graph
  * cannot prove selects the full run. See docs/testing.md.
  */
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -21,7 +22,13 @@ export interface Selection {
   mode: 'all' | 'related' | 'none';
   stories: string[];
   reason: string;
+  /** Related story files that the pull request does not scan. The nightly run scans them. */
+  deferred?: string[];
 }
+
+// The most story files that a pull request scans when its changes reach more.
+// The own stories of each change are always scanned, also past this cap.
+export const STORY_CAP = 12;
 
 // Paths that cannot change how a story renders. The module graph must not hold
 // one of them: the Nx `production` input in nx.json leaves them out, so a change
@@ -70,14 +77,18 @@ export function selectWithoutGraph(changes: Change[]): Selection {
       };
 }
 
-/** The story files that import `file`, directly or not. `null` means: cannot tell. */
-function storiesFor(file: string, importers: Map<string, string[]>): string[] | null {
-  const stories = new Set<string>();
-  const seen = new Set([file]);
+/**
+ * The story files that import `file`, directly or not, with the number of import
+ * steps to each. `null` means: cannot tell.
+ */
+function storiesFor(file: string, importers: Map<string, string[]>): Map<string, number> | null {
+  const stories = new Map<string, number>();
+  const depth = new Map([[file, 0]]);
   const queue = [file];
-  for (let current = queue.pop(); current !== undefined; current = queue.pop()) {
+  for (const current of queue) {
+    const steps = depth.get(current) ?? 0;
     const isStory = STORY.test(current);
-    if (isStory) stories.add(current);
+    if (isStory) stories.set(current, steps);
     for (const importer of importers.get(current) ?? []) {
       // Storybook's generated entry imports each story file.
       if (importer.startsWith('/virtual:')) {
@@ -86,13 +97,52 @@ function storiesFor(file: string, importers: Map<string, string[]>): string[] | 
       }
       // For example the preview: its imports apply to each story.
       if (!SELECTABLE.test(importer)) return null;
-      if (!seen.has(importer)) {
-        seen.add(importer);
+      if (!depth.has(importer)) {
+        depth.set(importer, steps + 1);
         queue.push(importer);
       }
     }
   }
-  return stories.size > 0 ? [...stories] : null;
+  return stories.size > 0 ? stories : null;
+}
+
+/**
+ * The stories that a change must scan: a changed story itself, else the story
+ * files of the component (`button.stories.tsx`, `button-guidance.stories.tsx` for
+ * `button.tsx`), else the related stories with the fewest import steps.
+ */
+function ownStories(file: string, related: Map<string, number>): string[] {
+  if (STORY.test(file)) return [file];
+  const name = path.posix.basename(file).replace(/\.[^.]+$/, '');
+  const own = [...related.keys()].filter((story) =>
+    [`${name}.stories.tsx`, `${name}-guidance.stories.tsx`].includes(path.posix.basename(story)),
+  );
+  if (own.length > 0) return own;
+  const nearest = Math.min(...related.values());
+  return [...related].filter(([, steps]) => steps === nearest).map(([story]) => story);
+}
+
+/** A fixed order that spreads the sample over the stories, not over the alphabet. */
+const sampleKey = (story: string) => createHash('sha256').update(story).digest('hex');
+
+/**
+ * Keep the own stories of each change. Fill up to STORY_CAP with the other related
+ * stories: fewest import steps first, then in the fixed sample order.
+ */
+export function capStories(
+  related: Map<string, number>,
+  own: Set<string>,
+): { stories: string[]; deferred: string[] } {
+  if (related.size <= STORY_CAP) return { stories: [...related.keys()].sort(), deferred: [] };
+  const others = [...related]
+    .filter(([story]) => !own.has(story))
+    .sort(([a, stepsA], [b, stepsB]) => stepsA - stepsB || sampleKey(a).localeCompare(sampleKey(b)))
+    .map(([story]) => story);
+  const room = Math.max(0, STORY_CAP - own.size);
+  return {
+    stories: [...own, ...others.slice(0, room)].sort(),
+    deferred: others.slice(room).sort(),
+  };
 }
 
 export function selectStories(changes: Change[], stats: Stats): Selection {
@@ -106,7 +156,8 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
   );
   if (importers.size === 0) return all('the module graph is empty');
 
-  const stories = new Set<string>();
+  const related = new Map<string, number>();
+  const own = new Set<string>();
   for (const change of changes) {
     const inGraph = importers.has(change.path);
     if (!inGraph && isNotUi(change.path)) continue;
@@ -116,14 +167,27 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
     if (!inGraph || !SELECTABLE.test(change.path)) {
       return all(`${change.path} can change any story, or the graph does not hold it`);
     }
-    const related = storiesFor(change.path, importers);
-    if (!related) return all(`the importers of ${change.path} do not end at story files`);
-    for (const story of related) stories.add(story);
+    const stories = storiesFor(change.path, importers);
+    if (!stories) return all(`the importers of ${change.path} do not end at story files`);
+    for (const story of ownStories(change.path, stories)) own.add(story);
+    for (const [story, steps] of stories) {
+      related.set(story, Math.min(steps, related.get(story) ?? steps));
+    }
   }
 
-  return stories.size > 0
-    ? { mode: 'related', stories: [...stories].sort(), reason: 'stories that import the changes' }
-    : { mode: 'none', stories: [], reason: 'no change can affect a story' };
+  if (related.size === 0) {
+    return { mode: 'none', stories: [], reason: 'no change can affect a story' };
+  }
+  const { stories, deferred } = capStories(related, own);
+  return {
+    mode: 'related',
+    stories,
+    deferred,
+    reason:
+      deferred.length > 0
+        ? `${related.size} stories import the changes. The own stories and a sample of ${stories.length - own.size} more are scanned`
+        : 'stories that import the changes',
+  };
 }
 
 function git(...args: string[]): string {
@@ -169,6 +233,10 @@ if (import.meta.main) {
 
   console.log(`a11y stories: ${selection.mode} (${selection.reason})`);
   for (const story of selection.stories) console.log(`  ${story}`);
+  if (selection.deferred?.length) {
+    console.log(`Deferred to the nightly run (${selection.deferred.length}):`);
+    for (const story of selection.deferred) console.log(`  ${story}`);
+  }
 
   // One Jest path pattern per story file. An empty file means: run all.
   const patterns = selection.stories.map((story) => `/${story.replace(/[.]/g, '\\.')}$`);

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   type Change,
   notUiInGraph,
+  STORY_CAP,
   type Stats,
   selectStories,
   selectWithoutGraph,
@@ -68,6 +69,101 @@ describe('related stories', () => {
     expect(select(modified('packages/ui/src/badge.tsx', 'docs/ui-components.md')).stories).toEqual([
       'packages/ui/stories/badge.stories.tsx',
     ]);
+  });
+});
+
+describe('a broad selection', () => {
+  // button <- 20 consumer stories; button <- card <- 10 more; badge <- 15 of the same consumers.
+  const consumers = Array.from({ length: 20 }, (_, i) => `stories/consumer-${i}.stories.tsx`);
+  const viaCard = Array.from({ length: 10 }, (_, i) => `stories/card-user-${i}.stories.tsx`);
+  const stories = [
+    ...consumers,
+    ...viaCard,
+    'stories/button.stories.tsx',
+    'stories/button-guidance.stories.tsx',
+    'stories/badge.stories.tsx',
+  ];
+  const broad = graph({
+    [ui('src/button.tsx')]: [
+      ui('src/card.tsx'),
+      ui('stories/button.stories.tsx'),
+      ...consumers.map(ui),
+    ],
+    // The guidance story imports the component story, so only the own-story rule reaches it.
+    [ui('stories/button.stories.tsx')]: [entry, ui('stories/button-guidance.stories.tsx')],
+    [ui('src/card.tsx')]: viaCard.map(ui),
+    [ui('src/badge.tsx')]: [ui('stories/badge.stories.tsx'), ...consumers.slice(0, 15).map(ui)],
+    [ui('src/lib/utils.ts')]: stories.map(ui),
+    ...Object.fromEntries(
+      stories
+        .filter((story) => story !== 'stories/button.stories.tsx')
+        .map((story) => [ui(story), [entry]]),
+    ),
+  });
+  const pick = (...paths: string[]) => selectStories(modified(...paths), broad);
+  const repo = (file: string) => `packages/ui/${file}`;
+
+  test('scans the own stories and a sample up to the cap', () => {
+    const selection = pick('packages/ui/src/button.tsx');
+    expect(selection.mode).toBe('related');
+    expect(selection.stories).toHaveLength(STORY_CAP);
+    expect(selection.stories).toContain(repo('stories/button.stories.tsx'));
+    expect(selection.stories).toContain(repo('stories/button-guidance.stories.tsx'));
+    expect(selection.deferred).toHaveLength(32 - STORY_CAP);
+    expect([...selection.stories, ...(selection.deferred ?? [])].sort()).toEqual(
+      [
+        ...consumers,
+        ...viaCard,
+        'stories/button.stories.tsx',
+        'stories/button-guidance.stories.tsx',
+      ]
+        .map(repo)
+        .sort(),
+    );
+  });
+
+  test('samples direct importers before indirect ones', () => {
+    const { stories: scanned } = pick('packages/ui/src/button.tsx');
+    expect(scanned.filter((story) => story.includes('card-user'))).toEqual([]);
+  });
+
+  test('the sample is the same on each run', () => {
+    expect(pick('packages/ui/src/button.tsx')).toEqual(pick('packages/ui/src/button.tsx'));
+  });
+
+  test('keeps the own stories of each change and each changed story', () => {
+    const scanned = pick(
+      'packages/ui/src/button.tsx',
+      'packages/ui/src/badge.tsx',
+      'packages/ui/stories/card-user-7.stories.tsx',
+    ).stories;
+    expect(scanned).toHaveLength(STORY_CAP);
+    for (const story of [
+      'stories/button.stories.tsx',
+      'stories/button-guidance.stories.tsx',
+      'stories/badge.stories.tsx',
+      'stories/card-user-7.stories.tsx',
+    ]) {
+      expect(scanned).toContain(repo(story));
+    }
+  });
+
+  test('keeps all changed stories when they are more than the cap', () => {
+    const edited = viaCard.concat(consumers.slice(0, 5)).map(repo);
+    const selection = pick(...edited);
+    expect(selection.stories).toEqual([...edited].sort());
+    expect(selection.deferred).toEqual([]);
+  });
+
+  test('without own stories, keeps the nearest stories', () => {
+    expect(pick('packages/ui/src/card.tsx')).toMatchObject({
+      stories: viaCard.map(repo).sort(),
+      deferred: [],
+    });
+  });
+
+  test('a shared helper keeps its direct importers', () => {
+    expect(pick('packages/ui/src/lib/utils.ts').stories).toHaveLength(stories.length);
   });
 });
 
