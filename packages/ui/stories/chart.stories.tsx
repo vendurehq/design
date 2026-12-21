@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { expect, waitFor, within } from 'storybook/test';
 import {
   ChartContainer,
   ChartLegend,
@@ -167,6 +168,11 @@ const paymentConfig = {
   crypto: { label: 'Crypto', color: 'var(--chart-5)' },
 } satisfies ChartConfig;
 
+/** The accessible name of a slice: the method's display label and its value. */
+function sliceLabel({ method, value }: (typeof paymentBreakdown)[number]) {
+  return `${paymentConfig[method as keyof typeof paymentConfig].label}: ${value.toLocaleString('en-US')}`;
+}
+
 export const DonutFiveSlices: Story = {
   name: 'Donut — 5 payment methods',
   render: () => (
@@ -182,13 +188,29 @@ export const DonutFiveSlices: Story = {
           strokeWidth={2}
         >
           {paymentBreakdown.map((entry) => (
-            <Cell key={entry.method} fill={`var(--color-${entry.method})`} />
+            <Cell
+              key={entry.method}
+              fill={`var(--color-${entry.method})`}
+              aria-label={sliceLabel(entry)}
+            />
           ))}
         </Pie>
         <ChartLegend content={<ChartLegendContent nameKey="method" />} />
       </PieChart>
     </ChartContainer>
   ),
+  // Recharts renders each slice as a `role="img"` path, and only after its
+  // entry animation starts. Wait for all slices before the accessibility scan,
+  // so that the scan always sees them, then check that each one has its name.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole('img')).toHaveLength(paymentBreakdown.length), {
+      timeout: 5000,
+    });
+    for (const entry of paymentBreakdown) {
+      await expect(canvas.getByRole('img', { name: sliceLabel(entry) })).toBeInTheDocument();
+    }
+  },
 };
 
 export const VizPaletteSwatches: Story = {
