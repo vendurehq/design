@@ -1,12 +1,4 @@
-import {
-  transformerNotationDiff,
-  transformerNotationErrorLevel,
-  transformerNotationFocus,
-  transformerNotationHighlight,
-  transformerNotationWordHighlight,
-} from '@shikijs/transformers';
-import { createHighlighterCore } from 'shiki/core';
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import type { HighlighterCore } from 'shiki/core';
 
 /**
  * The design system's Shiki setup: a lazy shared highlighter with the DS themes
@@ -14,7 +6,8 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
  * notation transformers. Exported so consumers rendering highlighted HTML outside
  * of `CodeBlock` (e.g. custom docs pipelines) reuse the exact same setup instead
  * of duplicating it — and get the lazy per-language chunks instead of the full
- * Shiki bundle.
+ * Shiki bundle. Importing this module loads no part of Shiki: the first
+ * highlight loads the runtime, the themes and the grammar it needs.
  */
 
 const languageLoaders = {
@@ -45,21 +38,106 @@ const themeLoaders = [
   () => import('@shikijs/themes/github-dark-default').then((module) => module.default),
 ] as const;
 
-let highlighterPromise: ReturnType<typeof createHighlighterCore> | null = null;
+/**
+ * The bundled grammars that a grammar uses for fenced code and front matter but
+ * does not import itself (`embeddedLangsLazy` in `@shikijs/langs`). Without them
+ * that code renders in one color. Grammars such as `html` import the ones they
+ * embed, so they are not listed here.
+ */
+const lazyEmbeds: Partial<Record<SupportedLanguage, readonly SupportedLanguage[]>> = {
+  markdown: [
+    'css',
+    'html',
+    'ini',
+    'javascript',
+    'json',
+    'jsonc',
+    'python',
+    'shellscript',
+    'sql',
+    'tsx',
+    'typescript',
+    'yaml',
+  ],
+  mdx: [
+    'css',
+    'graphql',
+    'html',
+    'ini',
+    'javascript',
+    'json',
+    'markdown',
+    'python',
+    'shellscript',
+    'sql',
+    'tsx',
+    'typescript',
+    'yaml',
+  ],
+};
 
-function getHighlighter(): ReturnType<typeof createHighlighterCore> {
-  highlighterPromise ??= Promise.all([
+interface Shiki {
+  highlighter: HighlighterCore;
+  runtime: typeof import('./highlight-runtime.ts');
+}
+
+let shikiPromise: Promise<Shiki> | null = null;
+
+/** The runtime and the shared highlighter with both themes. A failed load is forgotten. */
+function loadShiki(): Promise<Shiki> {
+  shikiPromise ??= Promise.all([
+    import('./highlight-runtime.ts'),
     Promise.all(themeLoaders.map((loadTheme) => loadTheme())),
-    Promise.all(Object.values(languageLoaders).map((loadLanguage) => loadLanguage())),
-  ]).then(([themes, languages]) =>
-    createHighlighterCore({
-      themes,
-      langs: languages.flat(),
-      engine: createJavaScriptRegexEngine(),
-    }),
-  );
+  ])
+    .then(async ([runtime, themes]) => ({
+      runtime,
+      highlighter: await runtime.createHighlighterCore({
+        themes,
+        langs: [],
+        engine: runtime.createJavaScriptRegexEngine(),
+      }),
+    }))
+    .catch((error) => {
+      shikiPromise = null;
+      throw error;
+    });
 
-  return highlighterPromise;
+  return shikiPromise;
+}
+
+const languagePromises = new Map<SupportedLanguage, Promise<Shiki>>();
+
+/**
+ * Shiki with the grammar of `language` and the grammars it embeds. All parts
+ * load in parallel, and concurrent calls share one load. A failed load is
+ * forgotten, so the next call tries again.
+ */
+function loadLanguage(language: SupportedLanguage): Promise<Shiki> {
+  const loading = languagePromises.get(language);
+  if (loading) return loading;
+
+  const loaded = Promise.all([
+    loadShiki(),
+    languageLoaders[language](),
+    ...(lazyEmbeds[language] ?? []).map(loadLanguage),
+  ])
+    .then(async ([shiki, grammar]) => {
+      await shiki.highlighter.loadLanguage(grammar);
+      return shiki;
+    })
+    .catch((error) => {
+      languagePromises.delete(language);
+      throw error;
+    });
+  languagePromises.set(language, loaded);
+  return loaded;
+}
+
+/** The shared highlighter with every supported grammar. `highlightCode` loads only what it needs. */
+async function getHighlighter(): Promise<HighlighterCore> {
+  const languages = Object.keys(languageLoaders) as SupportedLanguage[];
+  await Promise.all(languages.map(loadLanguage));
+  return (await loadShiki()).highlighter;
 }
 
 const highlightedCodeCache = new Map<string, Promise<string>>();
@@ -78,25 +156,30 @@ async function highlightCode(code: string, language: SupportedLanguage): Promise
   const cached = highlightedCodeCache.get(cacheKey);
   if (cached) return cached;
 
-  const highlighted = getHighlighter().then((highlighter) =>
-    highlighter.codeToHtml(code, {
-      lang: language,
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark-default',
-      },
-      // github-light's orange (#e36209, used for GraphQL fields, CSS properties
-      // and similar) is 3.5:1 on a white card. #a35200 is 5.6:1 and keeps the hue.
-      colorReplacements: { 'github-light': { '#e36209': '#a35200' } },
-      transformers: [
-        transformerNotationDiff({ matchAlgorithm: 'v3' }),
-        transformerNotationHighlight({ matchAlgorithm: 'v3' }),
-        transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
-        transformerNotationFocus({ matchAlgorithm: 'v3' }),
-        transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
-      ],
-    }),
-  );
+  const highlighted = loadLanguage(language)
+    .then(({ highlighter, runtime }) =>
+      highlighter.codeToHtml(code, {
+        lang: language,
+        themes: {
+          light: 'github-light',
+          dark: 'github-dark-default',
+        },
+        // github-light's orange (#e36209, used for GraphQL fields, CSS properties
+        // and similar) is 3.5:1 on a white card. #a35200 is 5.6:1 and keeps the hue.
+        colorReplacements: { 'github-light': { '#e36209': '#a35200' } },
+        transformers: [
+          runtime.transformerNotationDiff({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationHighlight({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationFocus({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
+        ],
+      }),
+    )
+    .catch((error) => {
+      highlightedCodeCache.delete(cacheKey);
+      throw error;
+    });
   highlightedCodeCache.set(cacheKey, highlighted);
   return highlighted;
 }

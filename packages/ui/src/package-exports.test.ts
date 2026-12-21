@@ -27,6 +27,7 @@ describe('package exports', () => {
     'components/molecules/code-block/file-type-icons',
     'components/molecules/code-block/process-code',
     'components/molecules/data-table/data-table-helpers',
+    'lib/highlight-runtime',
   ])('%s is internal', (subpath) => {
     expect(() => resolve(subpath)).toThrow();
   });
@@ -38,6 +39,7 @@ describe('package exports', () => {
     'components/molecules/data-table/data-table-types',
     'components/molecules/illustrations/illustration-types',
     'components/atoms/button',
+    'lib/highlight',
     'lib/state-dictionary',
     'hooks/use-copy',
   ])('%s is public', (subpath) => {
