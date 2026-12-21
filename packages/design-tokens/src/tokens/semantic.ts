@@ -2,6 +2,10 @@ import { brand, destructive, info, neutral, success, surfaces, viz, warning } fr
 
 export const lightTheme = {
   background: surfaces[972],
+  // The website's page, behind its sections, header bar and footer. Website
+  // only: product screens sit on `background`. The website is dark, so light
+  // mode keeps the product canvas.
+  'website-background': 'var(--background)',
   foreground: neutral[900],
   // Secondary text: descriptions, table values, inactive navigation. Sits
   // between `foreground` and `muted-foreground`. Not the text on a
@@ -159,6 +163,9 @@ export const darkTheme = {
   // The canvas is lifted off black so the raised and overlay tiers can step
   // up in even increments above it.
   background: neutral[900],
+  // The website's near-black page. Product windows shown on it keep the
+  // lifted `background` and surface tiers.
+  'website-background': neutral[950],
   foreground: 'oklch(0.956 0.004 231)',
   'foreground-secondary': neutral[200],
   // Dark mode expresses the page tiers through lightness. `surface` sits

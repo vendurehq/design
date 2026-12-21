@@ -100,6 +100,10 @@ export const tokenGuidance = [
         body: "A shape inside another rounded shape, with a small gap between them, derives its corner: inner radius = outer radius - gap, where the gap is the parent's padding plus its border width. Write it from the outer token: rounded-[calc(var(--radius-xl)-5px)] for a chip 5px inside an 8px field (3px), rounded-[calc(var(--radius-2xl)-5px)] for a menu item 5px inside a 12px popup (7px). A flush shape (gap 0) takes the outer radius. When the gap is as big as the outer radius or bigger, such as the padded content of a dialog or a card, the inner shape keeps its own role radius instead.",
       },
       {
+        title: 'The website has its own page colour',
+        body: 'The website page, its sections, header bar and footer, sits on website-background: near-black in dark mode. Product screens never use it; they sit on background. A product window shown on the website keeps background and the surface tiers, so it reads as a product screen above the page.',
+      },
+      {
         title: 'Neutral intensity has an order',
         body: 'Use muted for the lowest emphasis and for hover and selected fills on rows, items and ghost controls. Use secondary for supporting filled surfaces. Use accent as the hover step for a control that already rests on muted.',
       },
