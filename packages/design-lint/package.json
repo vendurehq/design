@@ -24,7 +24,7 @@
   ],
   "scripts": {
     "lint": "biome check eslint scripts test",
-    "check-types": "tsc --noEmit --allowJs --checkJs --module ESNext --moduleResolution bundler --target ESNext eslint/index.js",
+    "check-types": "tsc --ignoreConfig --noEmit --allowJs --checkJs --module ESNext --moduleResolution bundler --target ESNext eslint/index.js",
     "generate": "bun scripts/generate-grit.ts",
     "check-freshness": "bun scripts/generate-grit.ts && git diff --exit-code biome/",
     "test": "bun test",
