@@ -46,7 +46,8 @@ export const NOT_UI = [
 
 // CI plumbing that cannot change how a story renders. A diff of only these files
 // and NOT_UI paths scans SMOKE_STORIES. The a11y selector, the test runner and
-// its config are not in this list: a change to them scans all stories.
+// its config are not in this list: a change to them scans all stories. ci.yml
+// also holds lines that apply to all stories, see `ciLineForAllStories`.
 export const CI_ONLY = [
   /^\.github\/workflows\/ci\.yml$/,
   /^scripts\/(nx-ci-cache|select-ci-scope|test-ui-changed)(\.test)?\.ts$/,
@@ -65,6 +66,21 @@ export const SMOKE_STORIES = [
 ]
   .map((name) => `packages/ui/stories/${name}.stories.tsx`)
   .sort();
+
+const CI_WORKFLOW = '.github/workflows/ci.yml';
+
+// Lines of ci.yml that apply to all stories: the Bun version that builds Storybook
+// and the a11y steps.
+const ALL_STORIES_LINE = /bun-version|setup-bun|a11y|test-storybook|stories/;
+
+/** The first added or removed line of a ci.yml diff that applies to all stories. */
+export function ciLineForAllStories(diff: string): string | undefined {
+  return diff
+    .split('\n')
+    .find(
+      (line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line) && ALL_STORIES_LINE.test(line),
+    );
+}
 
 // Only files in these folders can select a part of the stories.
 const SELECTABLE = /^packages\/ui\/(guidance|src|stories)\//;
@@ -203,7 +219,8 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
     }
   }
 
-  // The stories that the other changes select also run the CI changes.
+  // A product change in the same diff selects its own stories. That scan also
+  // runs the CI changes, so the smoke stories are not added.
   if (related.size === 0 && ciOnly) {
     const missing = SMOKE_STORIES.find((story) => !importers.has(story));
     if (missing) return all(`the smoke story ${missing} is not in the module graph`);
@@ -244,6 +261,10 @@ export function pullRequestChanges(): Change[] {
 function select(stats: Stats | undefined): Selection {
   if (process.env.GITHUB_EVENT_NAME !== 'pull_request') return all('not a pull request');
   const changes = pullRequestChanges();
+  if (changes.some((change) => change.path === CI_WORKFLOW)) {
+    const line = ciLineForAllStories(git('diff', '-U0', 'HEAD^1', 'HEAD', '--', CI_WORKFLOW));
+    if (line) return all(`${CI_WORKFLOW} changes a line that applies to all stories: ${line}`);
+  }
   return stats ? selectStories(changes, stats) : selectWithoutGraph(changes);
 }
 

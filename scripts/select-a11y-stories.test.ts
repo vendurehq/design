@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   type Change,
+  ciLineForAllStories,
   notUiInGraph,
   SMOKE_STORIES,
   STORY_CAP,
@@ -315,6 +316,40 @@ describe('CI plumbing only', () => {
   });
 });
 
+describe('ci.yml lines that apply to all stories', () => {
+  const diff = (...lines: string[]) =>
+    [
+      '--- a/.github/workflows/ci.yml',
+      '+++ b/.github/workflows/ci.yml',
+      '@@ -1 +1 @@',
+      ...lines,
+    ].join('\n');
+
+  test.each([
+    '-          bun-version: "1.4.4"',
+    '+        uses: oven-sh/setup-bun@v2.3.0',
+    "+        if: steps.a11y.outputs.mode != 'none'",
+    '-          run() { bun run test-storybook -- --url http://127.0.0.1:6006 --ci "$@"; }',
+    '+          mapfile -t stories < list.txt',
+  ])('%s', (line) => {
+    expect(ciLineForAllStories(diff('+      # unrelated', line))).toBe(line);
+  });
+
+  test('the Nx cache and browser install lines of #548 do not', () => {
+    expect(
+      ciLineForAllStories(
+        diff(
+          '+      - name: Restore Nx cache',
+          '+          key: nx-v1-pr-cache',
+          '-        run: cd apps/storybook && bunx playwright install --with-deps chromium',
+          '+        run: cd apps/storybook && bunx playwright install --with-deps --only-shell chromium',
+          ' context line with a11y',
+        ),
+      ),
+    ).toBeUndefined();
+  });
+});
+
 describe('without a Storybook build', () => {
   test('a diff that NOT_UI ignores in full scans no story', () => {
     expect(selectWithoutGraph(modified('docs/testing.md', 'packages/ui/src/a.test.ts')).mode).toBe(
@@ -440,6 +475,24 @@ describe('in a merge commit', () => {
       output: 'mode=related\n',
       patterns: SMOKE_STORIES.map((story) => `/${story.replace(/[.]/g, '\\.')}$\n`).join(''),
     });
+  });
+
+  const bun = (dir: string) => {
+    mkdirSync(path.join(dir, '.github/workflows'), { recursive: true });
+    writeFileSync(path.join(dir, '.github/workflows/ci.yml'), 'bun-version: "1.5.0"\n');
+  };
+
+  test('a ci.yml change to the Bun version scans all stories', () => {
+    expect(run(bun)).toEqual({ output: 'mode=all\n', patterns: '' });
+  });
+
+  test('a ci.yml change to the Bun version with a component change scans all stories', () => {
+    expect(
+      run((dir) => {
+        bun(dir);
+        edit(dir);
+      }),
+    ).toEqual({ output: 'mode=all\n', patterns: '' });
   });
 
   test('a scheduled run with a CI-only change scans all stories', () => {
