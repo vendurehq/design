@@ -54,6 +54,7 @@ To consume the design system in your app, follow the [getting started guide](./d
 - [UI components](./docs/ui-components.md): component catalog and usage
 - [Agent skills](./docs/agent-skills.md): global installation for Codex and Claude Code
 - [Testing](./docs/testing.md): CI accessibility gate and on-demand visual snapshots
+- [Task runner](./docs/task-runner.md): Nx commands, cache rules and CI build
 - [Releasing](./docs/releasing.md): how packages are versioned and published
 
 ## Agent setup
@@ -76,7 +77,7 @@ Enable either the recommended ESLint config or the Biome GritQL plugin as shown 
 
 ## Development
 
-This repo uses [Bun](https://bun.sh) and [Turborepo](https://turborepo.com).
+This repo uses [Bun](https://bun.sh) and [Nx](https://nx.dev). See [Task runner](./docs/task-runner.md) for the commands and the cache rules.
 
 ```bash
 # Install dependencies

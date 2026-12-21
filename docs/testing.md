@@ -81,6 +81,6 @@ The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. T
 | Documentation, skills, evals, `packages/design-lint`, unit tests, the snapshot capture, other workflows | None. The job does not install or start a browser |
 | All other cases | All |
 
-All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Turborepo configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Nx configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
 
 The selection cannot see a class name that a component builds at run time. Tailwind generates such a class only if another scanned file contains the full name. A pull request that removes that other name does not select the component. The nightly run scans it.
