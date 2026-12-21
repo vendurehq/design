@@ -9,6 +9,7 @@
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/bunfig.toml",
+      "{workspaceRoot}/bun.lock",
       { "runtime": "bun --version" }
     ],
     "biome": ["{workspaceRoot}/biome.json", "{workspaceRoot}/packages/design-lint/biome/**/*"]
