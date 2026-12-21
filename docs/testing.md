@@ -69,6 +69,8 @@ The PNGs land in `apps/storybook/visual-output/`. Rendering differs across OSes 
 
 The accessibility gate runs in the `CI` job in `.github/workflows/ci.yml`. It serves the Storybook build that the `Build` step produces. It does not require secrets.
 
+The test runner starts Chromium headless, so Playwright uses the Chrome Headless Shell. The job installs it with `playwright install --with-deps --only-shell chromium`, which also installs the system packages. It does not download the full Chromium build (177 MiB). Most of the time of the headless shell (114 MiB) is the unpack, not the download. The job does not cache the browser, because a cache restore also downloads and unpacks an archive of that size.
+
 The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
 
 ### Which stories a pull request scans
