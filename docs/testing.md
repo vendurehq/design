@@ -69,7 +69,7 @@ The PNGs land in `apps/storybook/visual-output/`. Rendering differs across OSes 
 
 The accessibility gate runs in the `CI` job in `.github/workflows/ci.yml`. It serves the Storybook build that the `Build` step produces. It does not require secrets.
 
-The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. The nightly run scans all stories and deploys nothing. Lint, type checks, unit tests, the build and the package checks always run in full.
+The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
 
 ### Which stories a pull request scans
 
@@ -77,10 +77,24 @@ The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. T
 
 | Changed files | Stories scanned |
 | --- | --- |
-| Modules under `packages/ui/src`, `stories` or `guidance` that the graph connects only to story files | The story files that import them, directly or not |
-| Documentation, skills, evals, `packages/design-lint`, unit tests, the snapshot capture, other workflows | None. The job does not install or start a browser |
+| Modules under `packages/ui/src`, `stories` or `guidance` that the graph connects only to story files | The story files that import them, directly or not, up to 12 files (see below) |
+| Documentation, skills, evals, `packages/design-lint`, unit tests, the snapshot capture, other workflows | None. The job does not build Storybook, install a browser or start one |
 | All other cases | All |
 
-All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Turborepo configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Nx configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+
+#### Broad selections
+
+When the changes reach more than 12 story files (`STORY_CAP`), the job scans these files:
+
+1. Each changed story file.
+2. The own stories of each changed module: `button.stories.tsx` and `button-guidance.stories.tsx` for `button.tsx`. If a module has no own story, the related stories with the fewest import steps.
+3. Other related stories, to a total of 12: the fewest import steps first, then in a fixed order from a hash of the path. The same diff always selects the same files.
+
+The job always scans the files of steps 1 and 2, also when they are more than 12. The log lists the files that it scans and the files that it defers. The nightly run scans all stories, so a violation in a deferred story shows on the next nightly run, not on the pull request.
+
+A change to `button.tsx` reaches 63 story files, of which 34 import it directly. The pull request scans 12 and defers 51. Locally, a scan of 1 story file takes about 16 s, 12 files about 37 s, 63 files about 89 s and all 118 files about 134 s. About 13 s of each scan is the start of the test runner and the browser.
+
+If Storybook was not built, the job scans no story only when each changed file is one of the paths in the "None" row. Otherwise it fails. The module graph must not hold a path from that row. If it holds one, the selection fails, so that a change to that path cannot skip the build.
 
 The selection cannot see a class name that a component builds at run time. Tailwind generates such a class only if another scanned file contains the full name. A pull request that removes that other name does not select the component. The nightly run scans it.

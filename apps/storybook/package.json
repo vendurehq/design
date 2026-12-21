@@ -7,10 +7,38 @@
     "dev": "storybook dev -p 6006",
     "storybook": "storybook dev -p 6006",
     "build": "storybook build",
+    "build:stats": "storybook build --stats-json",
     "check-types": "tsc --noEmit",
     "lint": "biome lint ../../packages/ui/stories",
     "test-storybook": "test-storybook",
     "test:visual": "playwright test"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "options": {
+          "script": "build:stats"
+        }
+      },
+      "check-types": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "@vendure-io/ui"
+            ],
+            "target": "check-types:stories"
+          }
+        ]
+      },
+      "lint": {
+        "inputs": [
+          "default",
+          "biome",
+          "{workspaceRoot}/packages/ui/stories/**/*"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@vendure-io/design-tokens": "workspace:*",

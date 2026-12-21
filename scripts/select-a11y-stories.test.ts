@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { type Change, type Stats, selectStories } from './select-a11y-stories';
+import {
+  type Change,
+  notUiInGraph,
+  STORY_CAP,
+  type Stats,
+  selectStories,
+  selectWithoutGraph,
+} from './select-a11y-stories';
 
 // Module names are relative to apps/storybook, as in preview-stats.json.
 const ui = (file: string) => `./../../packages/ui/${file}`;
@@ -65,6 +72,101 @@ describe('related stories', () => {
   });
 });
 
+describe('a broad selection', () => {
+  // button <- 20 consumer stories; button <- card <- 10 more; badge <- 15 of the same consumers.
+  const consumers = Array.from({ length: 20 }, (_, i) => `stories/consumer-${i}.stories.tsx`);
+  const viaCard = Array.from({ length: 10 }, (_, i) => `stories/card-user-${i}.stories.tsx`);
+  const stories = [
+    ...consumers,
+    ...viaCard,
+    'stories/button.stories.tsx',
+    'stories/button-guidance.stories.tsx',
+    'stories/badge.stories.tsx',
+  ];
+  const broad = graph({
+    [ui('src/button.tsx')]: [
+      ui('src/card.tsx'),
+      ui('stories/button.stories.tsx'),
+      ...consumers.map(ui),
+    ],
+    // The guidance story imports the component story, so only the own-story rule reaches it.
+    [ui('stories/button.stories.tsx')]: [entry, ui('stories/button-guidance.stories.tsx')],
+    [ui('src/card.tsx')]: viaCard.map(ui),
+    [ui('src/badge.tsx')]: [ui('stories/badge.stories.tsx'), ...consumers.slice(0, 15).map(ui)],
+    [ui('src/lib/utils.ts')]: stories.map(ui),
+    ...Object.fromEntries(
+      stories
+        .filter((story) => story !== 'stories/button.stories.tsx')
+        .map((story) => [ui(story), [entry]]),
+    ),
+  });
+  const pick = (...paths: string[]) => selectStories(modified(...paths), broad);
+  const repo = (file: string) => `packages/ui/${file}`;
+
+  test('scans the own stories and a sample up to the cap', () => {
+    const selection = pick('packages/ui/src/button.tsx');
+    expect(selection.mode).toBe('related');
+    expect(selection.stories).toHaveLength(STORY_CAP);
+    expect(selection.stories).toContain(repo('stories/button.stories.tsx'));
+    expect(selection.stories).toContain(repo('stories/button-guidance.stories.tsx'));
+    expect(selection.deferred).toHaveLength(32 - STORY_CAP);
+    expect([...selection.stories, ...(selection.deferred ?? [])].sort()).toEqual(
+      [
+        ...consumers,
+        ...viaCard,
+        'stories/button.stories.tsx',
+        'stories/button-guidance.stories.tsx',
+      ]
+        .map(repo)
+        .sort(),
+    );
+  });
+
+  test('samples direct importers before indirect ones', () => {
+    const { stories: scanned } = pick('packages/ui/src/button.tsx');
+    expect(scanned.filter((story) => story.includes('card-user'))).toEqual([]);
+  });
+
+  test('the sample is the same on each run', () => {
+    expect(pick('packages/ui/src/button.tsx')).toEqual(pick('packages/ui/src/button.tsx'));
+  });
+
+  test('keeps the own stories of each change and each changed story', () => {
+    const scanned = pick(
+      'packages/ui/src/button.tsx',
+      'packages/ui/src/badge.tsx',
+      'packages/ui/stories/card-user-7.stories.tsx',
+    ).stories;
+    expect(scanned).toHaveLength(STORY_CAP);
+    for (const story of [
+      'stories/button.stories.tsx',
+      'stories/button-guidance.stories.tsx',
+      'stories/badge.stories.tsx',
+      'stories/card-user-7.stories.tsx',
+    ]) {
+      expect(scanned).toContain(repo(story));
+    }
+  });
+
+  test('keeps all changed stories when they are more than the cap', () => {
+    const edited = viaCard.concat(consumers.slice(0, 5)).map(repo);
+    const selection = pick(...edited);
+    expect(selection.stories).toEqual([...edited].sort());
+    expect(selection.deferred).toEqual([]);
+  });
+
+  test('without own stories, keeps the nearest stories', () => {
+    expect(pick('packages/ui/src/card.tsx')).toMatchObject({
+      stories: viaCard.map(repo).sort(),
+      deferred: [],
+    });
+  });
+
+  test('a shared helper keeps its direct importers', () => {
+    expect(pick('packages/ui/src/lib/utils.ts').stories).toHaveLength(stories.length);
+  });
+});
+
 describe('no browser work', () => {
   test.each([
     'docs/testing.md',
@@ -120,12 +222,46 @@ describe('full run', () => {
   });
 });
 
+describe('without a Storybook build', () => {
+  test('a diff that NOT_UI ignores in full scans no story', () => {
+    expect(selectWithoutGraph(modified('docs/testing.md', 'packages/ui/src/a.test.ts')).mode).toBe(
+      'none',
+    );
+  });
+
+  test.each([
+    'packages/ui/src/badge.tsx',
+    'bun.lock',
+    'scripts/select-a11y-stories.ts',
+  ])('%s selects all stories', (path) => {
+    expect(selectWithoutGraph(modified('docs/testing.md', path)).mode).toBe('all');
+  });
+
+  test('an empty diff selects all stories', () => {
+    expect(selectWithoutGraph([]).mode).toBe('all');
+  });
+});
+
+describe('the module graph and NOT_UI', () => {
+  test('a graph without NOT_UI paths passes', () => {
+    expect(notUiInGraph(stats)).toEqual([]);
+  });
+
+  test('a NOT_UI path in the graph is reported', () => {
+    const held = graph({ [ui('README.md')]: [ui('stories/badge.stories.tsx')] });
+    expect(notUiInGraph(held)).toEqual(['packages/ui/README.md']);
+  });
+});
+
 describe('in a merge commit', () => {
   const script = path.join(import.meta.dirname, 'select-a11y-stories.ts');
   const badge = 'packages/ui/src/badge.tsx';
 
   // The checkout of a pull request: a merge of the head into the base.
-  function run(change: (dir: string) => void, eventName = 'pull_request') {
+  function run(
+    change: (dir: string) => void,
+    { eventName = 'pull_request', built = true, exitCode = 0 } = {},
+  ) {
     const dir = mkdtempSync(path.join(tmpdir(), 'a11y-selection-'));
     const git = (...args: string[]) => {
       const env = {
@@ -157,7 +293,9 @@ describe('in a merge commit', () => {
       git('switch', '--quiet', 'main');
       git('merge', '--quiet', '--no-ff', '-m', 'merge', 'head');
       // Written after the merge: the build output is not tracked.
-      write('apps/storybook/storybook-static/preview-stats.json', JSON.stringify(stats));
+      if (built) {
+        write('apps/storybook/storybook-static/preview-stats.json', JSON.stringify(stats));
+      }
 
       const output = path.join(dir, 'output');
       const result = Bun.spawnSync(['bun', script], {
@@ -169,7 +307,7 @@ describe('in a merge commit', () => {
           RUNNER_TEMP: dir,
         },
       });
-      expect(result.exitCode).toBe(0);
+      expect(result.exitCode).toBe(exitCode);
       return {
         output: readFileSync(output, 'utf8'),
         patterns: readFileSync(path.join(dir, 'a11y-stories.txt'), 'utf8'),
@@ -195,6 +333,19 @@ describe('in a merge commit', () => {
   });
 
   test('a scheduled run scans all stories', () => {
-    expect(run(edit, 'schedule')).toEqual({ output: 'mode=all\n', patterns: '' });
+    expect(run(edit, { eventName: 'schedule' })).toEqual({ output: 'mode=all\n', patterns: '' });
+  });
+
+  const document = (dir: string) => {
+    mkdirSync(path.join(dir, 'docs'));
+    writeFileSync(path.join(dir, 'docs/testing.md'), 'More text.\n');
+  };
+
+  test('without a build, a documentation change scans no story', () => {
+    expect(run(document, { built: false })).toEqual({ output: 'mode=none\n', patterns: '' });
+  });
+
+  test('without a build, a source change fails the job', () => {
+    expect(run(edit, { built: false, exitCode: 1 }).output).toBe('mode=all\n');
   });
 });
