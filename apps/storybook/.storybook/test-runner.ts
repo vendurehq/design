@@ -1,6 +1,6 @@
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import { getStoryContext } from '@storybook/test-runner';
-import { type getViolations, injectAxe } from 'axe-playwright';
+import { type getAxeResults, injectAxe } from 'axe-playwright';
 
 // Violations at these impact levels fail the build. `minor`/`moderate` findings
 // are logged but non-blocking, matching axe-core's own severity scale.
@@ -10,7 +10,14 @@ const THEMES = ['light', 'dark'] as const;
 declare global {
   interface Window {
     /** The axe instance that `preVisit` injected into this page. */
-    __a11yGateAxe?: Window['axe'];
+    __a11yGateAxe?: {
+      run: (
+        context: Parameters<typeof getAxeResults>[1],
+        options: Parameters<typeof getAxeResults>[2],
+      ) => ReturnType<typeof getAxeResults>;
+      /** axe-core sets this while a run is in progress. */
+      _running?: boolean;
+    };
   }
 }
 
@@ -19,8 +26,11 @@ const config: TestRunnerConfig = {
     // The test-runner renders all stories of a file in one page, so reuse the
     // axe that this hook injected there earlier. A new page (the next file, or
     // a retry after a navigation) has none yet. The scan never uses a global
-    // `axe` from another source.
-    const injected = await page.evaluate(() => typeof window.__a11yGateAxe?.run === 'function');
+    // `axe` from another source. An instance that is still busy with a scan
+    // that timed out would refuse to run, so inject a new one in its place.
+    const injected = await page.evaluate(
+      () => typeof window.__a11yGateAxe?.run === 'function' && !window.__a11yGateAxe._running,
+    );
     if (!injected) {
       await injectAxe(page);
       await page.evaluate(() => {
@@ -53,16 +63,17 @@ const config: TestRunnerConfig = {
 
       // Return only the violations from the page. The full axe result also
       // holds every pass, which is large and is not read here.
-      const violations: Awaited<ReturnType<typeof getViolations>> = await page.evaluate(
-        async (options) => {
-          const results = await window.__a11yGateAxe.run('#storybook-root', {
-            resultTypes: ['violations'],
-            ...options,
-          });
-          return results.violations;
-        },
-        storyContext.parameters?.a11y?.config,
-      );
+      const violations = await page.evaluate(async (options) => {
+        const axe = window.__a11yGateAxe;
+        if (!axe) {
+          throw new Error('The axe that preVisit injects is missing from the page.');
+        }
+        const results = await axe.run('#storybook-root', {
+          resultTypes: ['violations'],
+          ...options,
+        });
+        return results.violations;
+      }, storyContext.parameters?.a11y?.config);
       const blocking = violations.filter((violation) =>
         BLOCKING_IMPACTS.has(violation.impact ?? ''),
       );
