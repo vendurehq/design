@@ -74,6 +74,17 @@ The `CI` job in `.github/workflows/ci.yml` runs one Nx command for lint, type ch
 2. If each changed file is in an Nx project, in a task input (`bun.lock`, `bunfig.toml`, `tsconfig.base.json`, `biome.json`) or on the `NOT_UI` list of `scripts/select-a11y-stories.ts`, the job runs `nx affected -t lint check-types build test pack:check --base=HEAD^1 --head=HEAD`.
 3. In all other cases the job runs `nx run-many` with the same targets: a changed root file such as `package.json`, `nx.json`, `.gitignore` or `ci.yml`, a changed CI script, an empty diff, an error, and the nightly run.
 
+### Unit tests of `@vendure-io/ui` on a pull request
+
+When the diff changes or adds files in `packages/ui/src` and no other input of the ui tests, `select-ci-scope.ts` writes `ui-tests=changed`. Then:
+
+1. Nx runs the affected `lint`, `check-types`, `build` and `pack:check` tasks. It runs no `test` task: only design-tokens, design-lint and ui have one, and such a diff reaches only the ui tests. The ui type check builds design-tokens first.
+2. `scripts/test-ui-changed.ts` runs `bun test --changed=HEAD^1` in `packages/ui`. Bun runs each test file that imports a changed file, directly or not, also through the `@vendure-io/ui/*` alias. Then the script runs `src/package-exports.test.ts`, because that test reads the exports map and the file tree, not imports. If Bun selects no test file, the script runs all ui tests.
+
+Nx does not cache this run, so it cannot change a cached result of the full ui tests. A failure fails the job. There is no retry.
+
+The tests stay with Nx for a deleted or renamed file, a change in `packages/ui` outside `src` (for example `package.json`, `tsconfig.json` or a story), a design token, `packages/design-lint`, `bun.lock`, `bunfig.toml`, `tsconfig.base.json`, and each full run. Locally, the full ui suite (37 files, 368 tests) takes about 2.4 s. `--changed` runs 1 file for a changed test, 17 files for `button.tsx` and 32 files for `lib/utils.ts`, in 0.6 s to 2.2 s.
+
 When Nx selects no task, the log shows `No tasks were run`. An error in Nx fails the job. `bun run check-freshness` and the tests in `scripts/` always run.
 
 The Storybook build writes the module graph that the a11y story selection reads. When Nx does not build Storybook, the selection scans no story only if each changed file is on the `NOT_UI` list. In all other cases the job fails. See [Testing](./testing.md#ci).

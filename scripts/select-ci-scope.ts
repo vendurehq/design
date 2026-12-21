@@ -19,6 +19,13 @@ export interface Scope {
   reason: string;
 }
 
+/**
+ * How CI runs the unit tests of `@vendure-io/ui`. `changed` runs
+ * scripts/test-ui-changed.ts in place of the Nx `test` task of ui. `nx` leaves the
+ * ui tests to Nx.
+ */
+export type UiTests = 'changed' | 'nx';
+
 // Files outside the projects that the Nx task inputs name (`sharedGlobals` and
 // `biome` in nx.json). Nx selects the tasks that read them.
 const TASK_INPUTS = [/^bun\.lock$/, /^bunfig\.toml$/, /^tsconfig\.base\.json$/, /^biome\.json$/];
@@ -35,6 +42,38 @@ export function selectScope(changes: Change[], projectRoots: string[]): Scope {
     return full(`${file} is outside the Nx projects and the task inputs`);
   }
   return { mode: 'affected', reason: 'each changed file is in a project, a task input or NOT_UI' };
+}
+
+// Inputs of a test task that `bun test --changed` in packages/ui cannot see: files
+// that the ui tests read without an import, and the projects of the other test
+// tasks (design-tokens, design-lint). Storybook has no test task.
+const TEST_INPUTS = [
+  /^bun\.lock$/,
+  /^bunfig\.toml$/,
+  /^tsconfig\.base\.json$/,
+  /^packages\/design-tokens\//,
+  /^packages\/design-lint\//,
+  /^packages\/ui\/(?!src\/)/,
+];
+
+/**
+ * `changed` only when the diff changes or adds files in packages/ui/src and no
+ * other input of a test task. Then ui is the only affected test task, and CI runs
+ * Nx without the `test` target. A delete or rename, a ui config file, a design
+ * token, design-lint, the lockfile and the TypeScript base config leave the tests
+ * to Nx.
+ */
+export function selectUiTests(scope: Scope, changes: Change[]): UiTests {
+  if (scope.mode !== 'affected') return 'nx';
+  let uiSource = false;
+  for (const { status, path: file } of changes) {
+    if (TEST_INPUTS.some((pattern) => pattern.test(file))) return 'nx';
+    if (file.startsWith('packages/ui/src/')) {
+      if (status !== 'A' && status !== 'M') return 'nx';
+      uiSource = true;
+    }
+  }
+  return uiSource ? 'changed' : 'nx';
 }
 
 /** The project roots from the Nx project graph. Nx keeps the graph for the next command. */
@@ -55,15 +94,23 @@ function projectRoots(): string[] {
 
 if (import.meta.main) {
   let scope: Scope;
+  let uiTests: UiTests = 'nx';
   try {
-    scope =
-      process.env.GITHUB_EVENT_NAME === 'pull_request'
-        ? selectScope(pullRequestChanges(), projectRoots())
-        : full('not a pull request');
+    if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+      const changes = pullRequestChanges();
+      scope = selectScope(changes, projectRoots());
+      uiTests = selectUiTests(scope, changes);
+    } else {
+      scope = full('not a pull request');
+    }
   } catch (error) {
     scope = full(`selection failed: ${error}`);
+    uiTests = 'nx';
   }
 
   console.log(`Nx scope: ${scope.mode} (${scope.reason})`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `mode=${scope.mode}\n`);
+  console.log(`ui unit tests: ${uiTests}`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `mode=${scope.mode}\nui-tests=${uiTests}\n`);
+  }
 }

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Change } from './select-a11y-stories';
-import { selectScope } from './select-ci-scope';
+import { selectScope, selectUiTests } from './select-ci-scope';
 
 const roots = ['packages/design-lint', 'packages/design-tokens', 'packages/ui', 'apps/storybook'];
 const modified = (...paths: string[]): Change[] => paths.map((path) => ({ status: 'M', path }));
@@ -64,6 +64,54 @@ describe('full run', () => {
 
   test('a path that only starts like a project root', () => {
     expect(selectScope(modified('packages/ui-next/src/a.ts'), roots).mode).toBe('full');
+  });
+});
+
+describe('ui unit tests', () => {
+  const uiTests = (changes: Change[]) => selectUiTests(selectScope(changes, roots), changes);
+
+  test.each([
+    ['component', ['packages/ui/src/components/atoms/button.tsx']],
+    ['unit test', ['packages/ui/src/components/atoms/alert.test.tsx']],
+    ['component and documentation', ['packages/ui/src/lib/utils.ts', 'docs/testing.md']],
+    [
+      'component and Storybook setup',
+      ['packages/ui/src/lib/utils.ts', 'apps/storybook/.storybook/main.ts'],
+    ],
+  ])('%s: the changed tests', (_, paths) => {
+    expect(uiTests(modified(...paths))).toBe('changed');
+  });
+
+  test('an added test file: the changed tests', () => {
+    expect(uiTests([{ status: 'A', path: 'packages/ui/src/lib/new.test.ts' }])).toBe('changed');
+  });
+
+  test.each([
+    ['story', ['packages/ui/stories/button.stories.tsx']],
+    ['ui manifest', ['packages/ui/src/lib/utils.ts', 'packages/ui/package.json']],
+    ['ui TypeScript config', ['packages/ui/src/lib/utils.ts', 'packages/ui/tsconfig.json']],
+    [
+      'design token',
+      ['packages/ui/src/lib/utils.ts', 'packages/design-tokens/src/tokens/colors.ts'],
+    ],
+    ['lockfile', ['packages/ui/src/lib/utils.ts', 'bun.lock']],
+    ['TypeScript base config', ['packages/ui/src/lib/utils.ts', 'tsconfig.base.json']],
+    ['design-lint', ['packages/ui/src/lib/utils.ts', 'packages/design-lint/eslint/index.js']],
+    ['no ui change', ['docs/testing.md']],
+  ])('%s: Nx', (_, paths) => {
+    expect(uiTests(modified(...paths))).toBe('nx');
+  });
+
+  test('a delete or rename: Nx', () => {
+    const rename = [
+      { status: 'D', path: 'packages/ui/src/lib/old.ts' },
+      { status: 'A', path: 'packages/ui/src/lib/new.ts' },
+    ];
+    expect(uiTests(rename)).toBe('nx');
+  });
+
+  test('a full run: Nx', () => {
+    expect(uiTests(modified('packages/ui/src/lib/utils.ts', 'package.json'))).toBe('nx');
   });
 });
 
@@ -146,4 +194,13 @@ describe('Nx selects the tasks that read a file', () => {
     },
     30_000,
   );
+  // CI runs Nx without the `test` target when selectUiTests gives `changed`.
+  // That is safe only while a ui source file reaches no other test task, and the
+  // ui type check builds design-tokens for the ui tests.
+  test('a ui source file reaches only the ui tests and builds design-tokens', () => {
+    const tasks = affected('packages/ui/src/lib/utils.ts');
+    expect(tasks.filter((task) => task.endsWith(':test'))).toEqual(['ui:test']);
+    expect(tasks).toContain('ui:check-types:src');
+    expect(tasks).toContain('design-tokens:build');
+  }, 30_000);
 });

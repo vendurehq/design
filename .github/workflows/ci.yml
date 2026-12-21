@@ -41,11 +41,20 @@ jobs:
       - name: Lint, type check, build, test and package smoke test
         run: |
           targets=(lint check-types build test pack:check)
-          if [[ "${{ steps.scope.outputs.mode }}" == affected ]]; then
-            bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
-          else
+          if [[ "${{ steps.scope.outputs.mode }}" != affected ]]; then
             bunx nx run-many -t "${targets[@]}"
+          elif [[ "${{ steps.scope.outputs.ui-tests }}" == changed ]]; then
+            # The diff reaches no test task but the ui tests. They run in the next step.
+            bunx nx affected -t lint check-types build pack:check --base=HEAD^1 --head=HEAD
+          else
+            bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
           fi
+
+      # Only ui source edits: the ui unit tests that the diff reaches, not cached.
+      # The ui type check above built design-tokens. See docs/task-runner.md.
+      - name: Test the changed ui units
+        if: steps.scope.outputs.ui-tests == 'changed'
+        run: bun scripts/test-ui-changed.ts
 
       - name: Check generated files and skill references
         run: bun run check-freshness
@@ -53,8 +62,9 @@ jobs:
       - name: Test the CI selection
         run: bun test ./scripts/
 
-      # Pull requests scan the stories that the diff can affect. The nightly run
-      # scans all stories. See docs/testing.md.
+      # Pull requests scan the stories that the diff can affect, at most 12 plus the
+      # own stories of each change. The log lists the deferred stories. The nightly
+      # run scans all stories. See docs/testing.md.
       - name: Select a11y stories
         id: a11y
         run: bun scripts/select-a11y-stories.ts
