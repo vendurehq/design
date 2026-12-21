@@ -110,17 +110,7 @@ Other data of `.nx/workspace-data`, such as the project graph and the file map, 
 
 By default, Nx names the task database after the machine ID, so a new runner does not open a restored database. The job sets `NX_DB_NAME=ci`, so Nx opens `.nx/workspace-data/ci-v<schema>.db` on each runner. The schema number comes from Nx, so a new Nx version can change it. A new Nx version changes `bun.lock` and so the key.
 
-Locally, in two new clones of this workspace with a load average of about 210 (`nx run-many -t lint check-types build test pack:check`):
-
-| Run | Result | Time |
-| --- | --- | --- |
-| Cold | 18 tasks run | 96 s |
-| Save | 15 entries, 17 MB (3.7 MB as `.tar.gz`) | 1.1 s |
-| Restore in the second clone | 15 entries | 1.5 s |
-| Warm, second clone | 15 cache hits, 3 `pack:check` runs | 8.4 s |
-| Change to `packages/ui/src/lib/utils.ts` | 8 hits (design-tokens, design-lint, `storybook:lint`), the other `ui` and `storybook` tasks run | 79 s |
-
-These times are from a loaded machine. They do not include the upload and the download of `actions/cache`. On CI, the Nx step of a full cold run took 28 s, with a critical path of 23 s (the design-tokens build, then the Storybook build).
+The stored folder holds a few MB. The save and the restore each take a few seconds. The pull request that added the cache lists the measurements.
 
 `scripts/nx-ci-cache.test.ts` runs Nx on this workspace with a new cache folder and database. It checks that a second runner takes the task from the restored cache, and that a restore puts nothing back for a missing or extra entry, a link, a malformed manifest, a hash that is not a decimal number or is listed twice, another database name, another Nx version or a damaged database.
 

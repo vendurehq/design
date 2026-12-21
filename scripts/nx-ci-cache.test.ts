@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   cpSync,
@@ -176,6 +177,15 @@ describe('save and restore', () => {
       'Nx has another version',
       /stored by Nx 0\.0\.0/,
       (copy) => editManifest(copy, (manifest) => ({ ...manifest, nxVersion: '0.0.0' })),
+    ],
+    [
+      'the database does not index an entry',
+      /database and the manifest list other entries/,
+      (copy) => {
+        const db = new Database(path.join(copy, manifestOf(copy).dbFile));
+        db.run('DELETE FROM cache_outputs');
+        db.close();
+      },
     ],
     [
       'the database is damaged',

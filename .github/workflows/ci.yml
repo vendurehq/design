@@ -72,8 +72,8 @@ jobs:
             bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
           fi
 
-      # Also after a failure: the successful tasks are kept. A bookkeeping error
-      # does not fail the job.
+      # Also after a failure: the successful tasks are kept. An error in the save
+      # script does not fail the job.
       - name: Prepare Nx cache
         id: nx-save
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

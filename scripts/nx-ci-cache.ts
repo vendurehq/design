@@ -25,7 +25,11 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 
-/** Targets that only read their inputs. Other cached targets stay on the runner. */
+/**
+ * The cached targets of nx.json that CI may store. Their result depends only on
+ * the inputs that Nx hashes. A new cached target is not stored until it is added
+ * here, after a check that the same is true for it.
+ */
 export const SAFE_TARGETS = new Set([
   'build',
   'lint',
