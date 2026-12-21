@@ -8,22 +8,23 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev",
-    "lint": "turbo run lint",
+    "build": "nx run-many -t build",
+    "dev": "nx run-many -t dev",
+    "lint": "nx run-many -t lint",
     "format": "biome format --write .",
-    "check-types": "turbo run check-types",
-    "check-freshness": "turbo run check-freshness && bun run skills:check",
-    "test": "turbo run test",
-    "pack:check": "turbo run pack:check",
-    "storybook": "turbo run storybook",
+    "check-types": "nx run-many -t check-types",
+    "check-freshness": "nx run-many -t check-freshness && bun run skills:check",
+    "test": "nx run-many -t test",
+    "pack:check": "nx run-many -t pack:check",
+    "storybook": "nx run-many -t storybook",
     "skills:generate": "bun scripts/generate-skill-references.ts",
     "skills:check": "bun scripts/generate-skill-references.ts --check && bun scripts/validate-skills.ts",
-    "clean": "turbo run clean"
+    "clean": "nx run-many -t clean"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@types/bun": "^1.2.9",
+    "nx": "24.1.1",
     "turbo": "^2.5.3",
     "typescript": "^5.8.2"
   }

@@ -41,11 +41,12 @@ jobs:
 
       # Also builds apps/storybook/storybook-static, which the a11y gate serves.
       # --stats-json writes the module graph that the story selection reads. Only the
-      # Storybook build knows the flag, so --only keeps it from the dependencies.
+      # Storybook build knows the flag, so --excludeTaskDependencies keeps it from
+      # the dependencies.
       - name: Build
         run: |
-          bunx turbo run build --filter='!@vendure-io/storybook'
-          bunx turbo run build --filter=@vendure-io/storybook --only -- --stats-json
+          bunx nx run-many -t build --exclude=@vendure-io/storybook
+          bunx nx run @vendure-io/storybook:build --excludeTaskDependencies --stats-json
 
       - name: Test
         run: bun run test

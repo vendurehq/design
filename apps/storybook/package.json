@@ -12,6 +12,17 @@
     "test-storybook": "test-storybook",
     "test:visual": "playwright test"
   },
+  "nx": {
+    "targets": {
+      "lint": {
+        "inputs": [
+          "default",
+          "biome",
+          "{workspaceRoot}/packages/ui/stories/**/*"
+        ]
+      }
+    }
+  },
   "dependencies": {
     "@vendure-io/design-tokens": "workspace:*",
     "@vendure-io/ui": "workspace:*",
