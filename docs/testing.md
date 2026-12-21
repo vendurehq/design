@@ -81,9 +81,27 @@ The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. T
 | --- | --- |
 | Modules under `packages/ui/src`, `stories` or `guidance` that the graph connects only to story files | The story files that import them, directly or not, up to 12 files (see below) |
 | Documentation, skills, evals, `packages/design-lint`, unit tests, the snapshot capture, other workflows | None. The job does not build Storybook, install a browser or start one |
+| Only CI plumbing, with or without files from the "None" row | A fixed set of smoke story files (see below) |
 | All other cases | All |
 
-All stories run for design tokens, the Storybook setup, manifests, the lockfile, TypeScript and Nx configuration, `ci.yml`, the selector, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+All stories run for design tokens, the Storybook setup, the test runner and its config, manifests, the lockfile, TypeScript and Nx configuration, the a11y selector and its test, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+
+#### CI plumbing
+
+These files do not change how a story renders (`CI_ONLY`), except for the `ci.yml` lines below:
+
+- `.github/workflows/ci.yml`
+- `scripts/nx-ci-cache.ts`, `scripts/select-ci-scope.ts`, `scripts/test-ui-changed.ts` and their tests
+
+A pull request that adds or changes only these files, and files from the "None" row, scans a fixed set of story files: `SMOKE_STORIES` in `scripts/select-a11y-stories.ts`. The set has plain controls, labels on Base UI inputs, form fields, a composite table with `play` functions, interaction tests and a guidance story. It runs the build, the server, the browser and the scan in both themes.
+
+- A change to `ci.yml` scans all stories when an added or removed line names the Bun version (`bun-version`, `setup-bun`) or the a11y steps (`a11y`, `test-storybook`, `stories`). This also applies when the pull request changes other files.
+- A pull request that also changes a component or a story scans the stories of that change, not the smoke set.
+- A pull request that also changes a file that selects all stories scans all stories.
+- A deleted or renamed CI file scans all stories.
+- If the module graph does not hold a smoke story, the selection scans all stories. The selector test also fails when a smoke story file is missing.
+
+A `ci.yml` change to other lines, for example the server or the browser install, runs only with the smoke stories. The nightly run scans all stories.
 
 #### Broad selections
 
