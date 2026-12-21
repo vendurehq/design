@@ -4,5 +4,5 @@
     "outDir": "dist",
     "types": ["bun", "vite/client"]
   },
-  "include": [".storybook/**/*", "playwright.config.ts", "visual/**/*"]
+  "include": [".storybook/**/*", "playwright.config.ts", "scripts/**/*", "visual/**/*"]
 }

@@ -107,10 +107,18 @@ jobs:
         run: bun scripts/select-a11y-stories.ts
 
       # The test runner starts Chromium headless, which uses the headless shell.
-      # The full Chromium build is not downloaded. See docs/testing.md.
+      # The full Chromium build is not downloaded. The runner image has the system
+      # libraries and fonts, so apt runs only if the check finds that one is
+      # missing. See docs/testing.md.
       - name: Install Playwright browsers
         if: steps.a11y.outputs.mode != 'none'
-        run: cd apps/storybook && bunx playwright install --with-deps --only-shell chromium
+        working-directory: apps/storybook
+        run: |
+          bunx playwright install --only-shell chromium
+          if ! bun scripts/check-browser.ts; then
+            bunx playwright install-deps chromium
+            bun scripts/check-browser.ts
+          fi
 
       - name: Serve Storybook static build
         if: steps.a11y.outputs.mode != 'none'
