@@ -100,9 +100,12 @@ jobs:
         run: bun test ./scripts/
 
       # Fails when an export or an exported type changes and the API report was
-      # not updated. Needs the token types from the design-tokens build. See docs/releasing.md.
+      # not updated. It reads the token types from the design-tokens build, which
+      # an affected run can skip. See docs/releasing.md.
       - name: API report
-        run: bun run api:check
+        run: |
+          bunx nx run @vendure-io/design-tokens:build
+          bun run api:check
 
       # Pull requests scan the stories that the diff can affect, at most 12 plus the
       # own stories of each change. A diff of only CI plumbing scans a fixed smoke
