@@ -3,12 +3,15 @@ name: CI
 on:
   pull_request:
     branches: [main, v3]
-  # Nightly full validation of main. It deploys nothing.
+  # Nightly full validation of main at 03:17 UTC and of v3 at 03:47 UTC. It
+  # deploys nothing. GitHub runs a schedule only from the default branch.
   schedule:
     - cron: "17 3 * * *"
+    - cron: "47 3 * * *"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Both nightly runs have the ref of main, so the cron entry keeps them apart.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.schedule && format('-{0}', github.event.schedule) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -19,10 +22,14 @@ jobs:
       # One name for the Nx task database on each runner. Nx uses the machine ID
       # by default, so a restored database would not open. See docs/task-runner.md.
       NX_DB_NAME: ci
+      # The branch of the v3 nightly run. Empty for all other events: the
+      # checkout keeps its default ref.
+      NIGHTLY_REF: ${{ github.event.schedule == '47 3 * * *' && 'v3' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
         with:
+          ref: ${{ env.NIGHTLY_REF }}
           # The merge commit and its parents: the a11y story selection reads the diff.
           fetch-depth: 2
 
@@ -98,6 +105,14 @@ jobs:
 
       - name: Test the CI selection
         run: bun test ./scripts/
+
+      # Only the nightly run of v3: main has no API report. The commands are
+      # the same as in the ci.yml of v3.
+      - name: API report
+        if: env.NIGHTLY_REF == 'v3'
+        run: |
+          bunx nx run @vendure-io/design-tokens:build
+          bun run api:check
 
       # Pull requests scan the stories that the diff can affect, at most 12 plus the
       # own stories of each change. A diff of only CI plumbing scans a fixed smoke

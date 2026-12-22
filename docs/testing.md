@@ -75,7 +75,7 @@ The test runner starts Chromium headless, so Playwright uses the Chrome Headless
 
 The hosted runner image has the system libraries that the headless shell needs, and Latin fonts. Thus the job does not run apt. `apps/storybook/scripts/check-browser.ts` looks for a Latin system font, then starts the headless shell and renders a page. If a check fails, the job installs the system packages with `playwright install-deps chromium` and does the checks again. The stories use the Inter, Public Sans and Geist Mono web fonts, so they do not need the CJK, Thai and Unifont packages that `install-deps` adds. The job does not use the official Playwright image (`mcr.microsoft.com/playwright`). It contains all browsers: for Playwright 1.61.1 it is 930 MiB compressed and 2.3 GiB unpacked. Its pull takes longer than the browser download.
 
-The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
+The `CI` job runs on each pull request, and each night at 03:17 UTC on `main` and at 03:47 UTC on `v3`. GitHub runs a schedule only from `main`, so the `v3` run uses the `ci.yml` of `main` with the scripts of `v3`, and it also runs the API report. The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
 
 ### Which stories a pull request scans
 
