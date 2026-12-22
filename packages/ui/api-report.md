@@ -241,7 +241,7 @@ export { Avatar, AvatarImage, AvatarFallback, AvatarGroup, AvatarGroupCount, Ava
 import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps } from "class-variance-authority";
 declare const badgeVariants: (props?: ({
-    variant?: "link" | "destructive" | "default" | "brand" | "outline" | "ghost" | "primary" | null | undefined;
+    variant?: "brand" | "default" | "destructive" | "ghost" | "link" | "outline" | "primary" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function Badge({ className, variant, render, ...props }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>): import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>>;
 export { Badge, badgeVariants };
@@ -312,8 +312,8 @@ import * as React from "react";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { type VariantProps } from "class-variance-authority";
 declare const buttonVariants: (props?: ({
-    variant?: "link" | "destructive" | "default" | "brand" | "outline" | "secondary" | "ghost" | "destructive-outline" | null | undefined;
-    size?: "default" | "icon" | "sm" | "xs" | "lg" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "brand" | "default" | "destructive" | "destructive-outline" | "ghost" | "link" | "outline" | "secondary" | null | undefined;
+    size?: "default" | "icon" | "icon-lg" | "icon-sm" | "icon-xs" | "lg" | "sm" | "xs" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
 declare function Button({ className, variant, size, render, nativeButton, ...props }: ButtonProps): import("react/jsx-runtime").JSX.Element;
@@ -709,7 +709,7 @@ import { type VariantProps } from "class-variance-authority";
 declare function Empty({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function EmptyHeader({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare const emptyMediaVariants: (props?: ({
-    variant?: "default" | "icon" | "bare" | null | undefined;
+    variant?: "bare" | "default" | "icon" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function EmptyMedia({ className, variant, ...props }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>): import("react/jsx-runtime").JSX.Element;
 declare function EmptyTitle({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
@@ -729,7 +729,7 @@ declare function FieldLegend({ className, variant, ...props }: React.ComponentPr
 }): import("react/jsx-runtime").JSX.Element;
 declare function FieldGroup({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare const fieldVariants: (props?: ({
-    orientation?: "horizontal" | "vertical" | "responsive" | null | undefined;
+    orientation?: "horizontal" | "responsive" | "vertical" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 type FieldMessageKind = "description" | "error";
 type FieldContextValue = {
@@ -801,11 +801,11 @@ declare function InputGroup({ className, size, ...props }: React.ComponentProps<
     size?: "sm" | "default";
 }): import("react/jsx-runtime").JSX.Element;
 declare const inputGroupAddonVariants: (props?: ({
-    align?: "inline-end" | "inline-start" | "block-start" | "block-end" | null | undefined;
+    align?: "block-end" | "block-start" | "inline-end" | "inline-start" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function InputGroupAddon({ className, align, ...props }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>): import("react/jsx-runtime").JSX.Element;
 declare const inputGroupButtonVariants: (props?: ({
-    size?: "sm" | "xs" | "icon-xs" | "icon-sm" | null | undefined;
+    size?: "icon-sm" | "icon-xs" | "sm" | "xs" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function InputGroupButton({ className, type, variant, size, ...props }: Omit<React.ComponentProps<typeof Button>, "size" | "type"> & VariantProps<typeof inputGroupButtonVariants> & {
     type?: "button" | "submit" | "reset";
@@ -842,12 +842,12 @@ import { Separator } from "@vendure-io/ui/components/atoms/separator";
 declare function ItemGroup({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
 declare function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Separator>): import("react/jsx-runtime").JSX.Element;
 declare const itemVariants: (props?: ({
-    variant?: "default" | "outline" | "muted" | null | undefined;
+    variant?: "default" | "muted" | "outline" | null | undefined;
     size?: "default" | "sm" | "xs" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function Item({ className, variant, size, render, ...props }: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 declare const itemMediaVariants: (props?: ({
-    variant?: "image" | "default" | "icon" | null | undefined;
+    variant?: "default" | "icon" | "image" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function ItemMedia({ className, variant, ...props }: React.ComponentProps<"div"> & VariantProps<typeof itemMediaVariants>): import("react/jsx-runtime").JSX.Element;
 declare function ItemContent({ className, ...props }: React.ComponentProps<"div">): import("react/jsx-runtime").JSX.Element;
@@ -1142,7 +1142,7 @@ declare function SidebarMenu({ className, slidingIndicator, children, ...props }
 declare function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">): import("react/jsx-runtime").JSX.Element;
 declare const sidebarMenuButtonVariants: (props?: ({
     variant?: "default" | "outline" | null | undefined;
-    size?: "default" | "sm" | "lg" | null | undefined;
+    size?: "default" | "lg" | "sm" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function SidebarMenuButton({ render, active: activeProp, isActive, hasActiveChild, variant, size, tooltip, className, ...props }: useRender.ComponentProps<"button"> & React.ComponentProps<"button"> & {
     active?: boolean;
@@ -1256,7 +1256,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps } from "class-variance-authority";
 declare function Tabs({ className, orientation, ...props }: TabsPrimitive.Root.Props): import("react/jsx-runtime").JSX.Element;
 declare const tabsListVariants: (props?: ({
-    variant?: "line" | "default" | null | undefined;
+    variant?: "default" | "line" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function TabsList({ className, variant, ...props }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>): import("react/jsx-runtime").JSX.Element;
 declare function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props): import("react/jsx-runtime").JSX.Element;
@@ -1297,7 +1297,7 @@ import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { type VariantProps } from "class-variance-authority";
 declare const toggleVariants: (props?: ({
     variant?: "default" | "outline" | null | undefined;
-    size?: "default" | "sm" | "lg" | null | undefined;
+    size?: "default" | "lg" | "sm" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function Toggle({ className, variant, size, ...props }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>): import("react/jsx-runtime").JSX.Element;
 export { Toggle, toggleVariants };
@@ -1338,7 +1338,7 @@ export { Tooltip, TooltipTrigger, TooltipContent, TooltipLabelSwap, TooltipProvi
 
 ```ts
 import { type ComponentProps, type ReactNode } from 'react';
-export declare const ACTION_NEEDED_TONES: readonly ["critical", "warning", "info"];
+export declare const ACTION_NEEDED_TONES: readonly ['critical', 'warning', 'info'];
 export type ActionNeededTone = (typeof ACTION_NEEDED_TONES)[number];
 export interface ActionNeededItem {
     key: string;
@@ -1349,7 +1349,7 @@ export interface ActionNeededItem {
     icon?: ReactNode;
 }
 export declare function actionNeededCounts(items: readonly Pick<ActionNeededItem, 'tone'>[]): {
-    tone: "info" | "warning" | "critical";
+    tone: "critical" | "info" | "warning";
     count: number;
 }[];
 export type FoldMemoryStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -1751,8 +1751,8 @@ import type * as React from 'react';
 type CountBadgeTone = Tone | 'brand';
 type CountBadgePlacement = 'inline' | 'corner';
 declare const countBadgeVariants: (props?: ({
-    tone?: "progress" | "neutral" | "info" | "success" | "warning" | "critical" | "brand" | null | undefined;
-    placement?: "inline" | "corner" | null | undefined;
+    tone?: "brand" | "critical" | "info" | "neutral" | "progress" | "success" | "warning" | null | undefined;
+    placement?: "corner" | "inline" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function formatCount(count: number, max: number): string;
 interface CountBadgeProps extends Omit<React.ComponentProps<'span'>, 'children'> {
@@ -2153,7 +2153,7 @@ export { DateTimePicker, type DateTimePickerProps };
 import { type VariantProps } from 'class-variance-authority';
 import { type ComponentProps, type ReactNode } from 'react';
 declare const descriptionListVariants: (props?: ({
-    orientation?: "horizontal" | "vertical" | "responsive" | null | undefined;
+    orientation?: "horizontal" | "responsive" | "vertical" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function DescriptionList({ className, orientation, ...props }: ComponentProps<'dl'> & VariantProps<typeof descriptionListVariants>): import("react/jsx-runtime").JSX.Element;
 declare function DescriptionItem({ className, ...props }: ComponentProps<'div'>): import("react/jsx-runtime").JSX.Element;
@@ -2903,7 +2903,7 @@ export { ErrorState };
 ```ts
 import { type VariantProps } from 'class-variance-authority';
 declare const loadingStateVariants: (props?: ({
-    variant?: "spinner" | "skeleton" | null | undefined;
+    variant?: "skeleton" | "spinner" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 export interface LoadingStateProps extends React.ComponentProps<'output'>, VariantProps<typeof loadingStateVariants> {
     rows?: number;
@@ -2956,9 +2956,9 @@ type StatusBadgeAppearance = 'chip' | 'bare' | 'icon' | 'text' | 'dot';
 type StatusBadgeSize = 'default' | 'lg';
 type StatusBadgeReveal = 'always' | 'row';
 declare const statusBadgeVariants: (props?: ({
-    tone?: "progress" | "neutral" | "info" | "success" | "warning" | "critical" | null | undefined;
+    tone?: "critical" | "info" | "neutral" | "progress" | "success" | "warning" | null | undefined;
     size?: "default" | "lg" | null | undefined;
-    reveal?: "row" | "always" | null | undefined;
+    reveal?: "always" | "row" | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 interface StatusBadgeProps extends useRender.ComponentProps<'span'> {
     tone?: Tone;
@@ -3146,7 +3146,7 @@ export interface StateMap<S extends string> {
 }
 export declare function stateNameToWords(state: string): string;
 export declare function defineStateEntries<S extends string>(entries: Record<S, StateEntry>): StateMap<S>;
-export declare const commonStates: StateMap<"disabled" | "completed" | "pending" | "error" | "active" | "failed" | "inactive" | "enabled" | "cancelled" | "expired" | "revoked" | "draft" | "suspended" | "approved" | "rejected" | "degraded" | "unknown">;
+export declare const commonStates: StateMap<"active" | "approved" | "cancelled" | "completed" | "degraded" | "disabled" | "draft" | "enabled" | "error" | "expired" | "failed" | "inactive" | "pending" | "rejected" | "revoked" | "suspended" | "unknown">;
 export declare const TONE_SEVERITY: {
     neutral: number;
     success: number;

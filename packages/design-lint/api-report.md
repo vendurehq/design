@@ -36,293 +36,103 @@
 ## `@vendure-io/design-lint`
 
 ```ts
-export default plugin;
-export type ParentNode = import("estree").Node | {
-    type: "JSXAttribute";
+export type ParentNode = import('estree').Node | {
+    type: 'JSXAttribute';
     name: {
-        type: "JSXIdentifier";
+        type: 'JSXIdentifier';
         name: string;
     } | {
-        type: "JSXNamespacedName";
+        type: 'JSXNamespacedName';
     };
 };
-declare namespace plugin {
-    namespace configs {
-        let recommended: {
-            name: string;
-            plugins: {
-                '@vendure-io/design': {
-                    meta: {
-                        name: string;
-                    };
-                    rules: {
-                        'no-raw-colors': {
-                            meta: {
-                                type: string;
-                                docs: {
-                                    description: string;
-                                };
-                                schema: never[];
-                                messages: {
-                                    rawColor: string;
-                                };
-                            };
-                            create(context: import("eslint").Rule.RuleContext): {
-                                Literal: (node: import("estree").Literal & {
-                                    parent?: ParentNode;
-                                }) => void;
-                                TemplateElement: (node: import("estree").TemplateElement) => void;
-                            };
-                        };
-                        'no-raw-font-sizes': {
-                            meta: {
-                                type: string;
-                                docs: {
-                                    description: string;
-                                };
-                                schema: never[];
-                                messages: {
-                                    rawFontSize: string;
-                                };
-                            };
-                            create(context: import("eslint").Rule.RuleContext): {
-                                Literal: (node: import("estree").Literal & {
-                                    parent?: ParentNode;
-                                }) => void;
-                                TemplateElement: (node: import("estree").TemplateElement) => void;
-                            };
-                        };
-                        'no-raw-radius': import("eslint").Rule.RuleModule;
-                        'no-raw-shadow': import("eslint").Rule.RuleModule;
-                        'no-raw-spacing': import("eslint").Rule.RuleModule;
-                        'no-raw-font': import("eslint").Rule.RuleModule;
-                        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
-                        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
-                        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
-                        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
-                        'no-command-in-popover': import("eslint").Rule.RuleModule;
-                        'no-native-title': import("eslint").Rule.RuleModule;
-                        'no-dialog-width-class': import("eslint").Rule.RuleModule;
-                    };
-                    configs: {};
-                };
-            };
-            rules: {
-                '@vendure-io/design/no-raw-colors': string;
-                '@vendure-io/design/no-raw-font-sizes': string;
-                '@vendure-io/design/no-raw-radius': string;
-                '@vendure-io/design/no-raw-shadow': string;
-                '@vendure-io/design/no-raw-spacing': string;
-                '@vendure-io/design/no-raw-font': string;
-                '@vendure-io/design/no-hand-built-description-list': string;
-                '@vendure-io/design/no-hand-drawn-timeline-marker': string;
-                '@vendure-io/design/no-hand-drawn-spinner-or-kbd': string;
-                '@vendure-io/design/no-hand-rounded-avatar': string;
-                '@vendure-io/design/no-command-in-popover': string;
-                '@vendure-io/design/no-native-title': string;
-                '@vendure-io/design/no-dialog-width-class': string;
-            };
-        }[];
-    }
-}
-export const noCommandInPopover: import("eslint").Rule.RuleModule;
-export const noDialogWidthClass: import("eslint").Rule.RuleModule;
-export const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
-export const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
-export const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
-export const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
-export const noNativeTitle: import("eslint").Rule.RuleModule;
-export namespace noRawColors {
-    namespace meta {
-        let type: string;
-        namespace docs {
-            let description: string;
-        }
-        let schema: never[];
-        namespace messages {
-            let rawColor: string;
-        }
-    }
-    function create(context: import("eslint").Rule.RuleContext): {
-        Literal: (node: import("estree").Literal & {
-            parent?: ParentNode;
-        }) => void;
-        TemplateElement: (node: import("estree").TemplateElement) => void;
+declare const noRawColors: import('eslint').Rule.RuleModule;
+declare const noRawFontSizes: import('eslint').Rule.RuleModule;
+declare const noRawRadius: import("eslint").Rule.RuleModule;
+declare const noRawShadow: import("eslint").Rule.RuleModule;
+declare const noRawSpacing: import("eslint").Rule.RuleModule;
+declare const noRawFont: import("eslint").Rule.RuleModule;
+declare const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
+declare const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
+declare const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
+declare const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
+declare const noDialogWidthClass: import("eslint").Rule.RuleModule;
+declare const noCommandInPopover: import("eslint").Rule.RuleModule;
+declare const noNativeTitle: import("eslint").Rule.RuleModule;
+declare const plugin: {
+    meta: {
+        name: string;
     };
-}
-export const noRawFont: import("eslint").Rule.RuleModule;
-export namespace noRawFontSizes {
-    export namespace meta_1 {
-        let type_1: string;
-        export { type_1 as type };
-        export namespace docs_1 {
-            let description_1: string;
-            export { description_1 as description };
-        }
-        export { docs_1 as docs };
-        let schema_1: never[];
-        export { schema_1 as schema };
-        export namespace messages_1 {
-            let rawFontSize: string;
-        }
-        export { messages_1 as messages };
-    }
-    export { meta_1 as meta };
-    export function create(context: import("eslint").Rule.RuleContext): {
-        Literal: (node: import("estree").Literal & {
-            parent?: ParentNode;
-        }) => void;
-        TemplateElement: (node: import("estree").TemplateElement) => void;
+    rules: {
+        'no-raw-colors': import("eslint").Rule.RuleModule;
+        'no-raw-font-sizes': import("eslint").Rule.RuleModule;
+        'no-raw-radius': import("eslint").Rule.RuleModule;
+        'no-raw-shadow': import("eslint").Rule.RuleModule;
+        'no-raw-spacing': import("eslint").Rule.RuleModule;
+        'no-raw-font': import("eslint").Rule.RuleModule;
+        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
+        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
+        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
+        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
+        'no-command-in-popover': import("eslint").Rule.RuleModule;
+        'no-native-title': import("eslint").Rule.RuleModule;
+        'no-dialog-width-class': import("eslint").Rule.RuleModule;
     };
-}
-export const noRawRadius: import("eslint").Rule.RuleModule;
-export const noRawShadow: import("eslint").Rule.RuleModule;
-export const noRawSpacing: import("eslint").Rule.RuleModule;
+    configs: {
+        recommended: import('eslint').Linter.Config[];
+    };
+};
+export default plugin;
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
 ```
 
 ## `@vendure-io/design-lint/eslint`
 
 ```ts
-export default plugin;
-export type ParentNode = import("estree").Node | {
-    type: "JSXAttribute";
+export type ParentNode = import('estree').Node | {
+    type: 'JSXAttribute';
     name: {
-        type: "JSXIdentifier";
+        type: 'JSXIdentifier';
         name: string;
     } | {
-        type: "JSXNamespacedName";
+        type: 'JSXNamespacedName';
     };
 };
-declare namespace plugin {
-    namespace configs {
-        let recommended: {
-            name: string;
-            plugins: {
-                '@vendure-io/design': {
-                    meta: {
-                        name: string;
-                    };
-                    rules: {
-                        'no-raw-colors': {
-                            meta: {
-                                type: string;
-                                docs: {
-                                    description: string;
-                                };
-                                schema: never[];
-                                messages: {
-                                    rawColor: string;
-                                };
-                            };
-                            create(context: import("eslint").Rule.RuleContext): {
-                                Literal: (node: import("estree").Literal & {
-                                    parent?: ParentNode;
-                                }) => void;
-                                TemplateElement: (node: import("estree").TemplateElement) => void;
-                            };
-                        };
-                        'no-raw-font-sizes': {
-                            meta: {
-                                type: string;
-                                docs: {
-                                    description: string;
-                                };
-                                schema: never[];
-                                messages: {
-                                    rawFontSize: string;
-                                };
-                            };
-                            create(context: import("eslint").Rule.RuleContext): {
-                                Literal: (node: import("estree").Literal & {
-                                    parent?: ParentNode;
-                                }) => void;
-                                TemplateElement: (node: import("estree").TemplateElement) => void;
-                            };
-                        };
-                        'no-raw-radius': import("eslint").Rule.RuleModule;
-                        'no-raw-shadow': import("eslint").Rule.RuleModule;
-                        'no-raw-spacing': import("eslint").Rule.RuleModule;
-                        'no-raw-font': import("eslint").Rule.RuleModule;
-                        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
-                        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
-                        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
-                        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
-                        'no-command-in-popover': import("eslint").Rule.RuleModule;
-                        'no-native-title': import("eslint").Rule.RuleModule;
-                        'no-dialog-width-class': import("eslint").Rule.RuleModule;
-                    };
-                    configs: {};
-                };
-            };
-            rules: {
-                '@vendure-io/design/no-raw-colors': string;
-                '@vendure-io/design/no-raw-font-sizes': string;
-                '@vendure-io/design/no-raw-radius': string;
-                '@vendure-io/design/no-raw-shadow': string;
-                '@vendure-io/design/no-raw-spacing': string;
-                '@vendure-io/design/no-raw-font': string;
-                '@vendure-io/design/no-hand-built-description-list': string;
-                '@vendure-io/design/no-hand-drawn-timeline-marker': string;
-                '@vendure-io/design/no-hand-drawn-spinner-or-kbd': string;
-                '@vendure-io/design/no-hand-rounded-avatar': string;
-                '@vendure-io/design/no-command-in-popover': string;
-                '@vendure-io/design/no-native-title': string;
-                '@vendure-io/design/no-dialog-width-class': string;
-            };
-        }[];
-    }
-}
-export const noCommandInPopover: import("eslint").Rule.RuleModule;
-export const noDialogWidthClass: import("eslint").Rule.RuleModule;
-export const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
-export const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
-export const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
-export const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
-export const noNativeTitle: import("eslint").Rule.RuleModule;
-export namespace noRawColors {
-    namespace meta {
-        let type: string;
-        namespace docs {
-            let description: string;
-        }
-        let schema: never[];
-        namespace messages {
-            let rawColor: string;
-        }
-    }
-    function create(context: import("eslint").Rule.RuleContext): {
-        Literal: (node: import("estree").Literal & {
-            parent?: ParentNode;
-        }) => void;
-        TemplateElement: (node: import("estree").TemplateElement) => void;
+declare const noRawColors: import('eslint').Rule.RuleModule;
+declare const noRawFontSizes: import('eslint').Rule.RuleModule;
+declare const noRawRadius: import("eslint").Rule.RuleModule;
+declare const noRawShadow: import("eslint").Rule.RuleModule;
+declare const noRawSpacing: import("eslint").Rule.RuleModule;
+declare const noRawFont: import("eslint").Rule.RuleModule;
+declare const noHandBuiltDescriptionList: import("eslint").Rule.RuleModule;
+declare const noHandDrawnTimelineMarker: import("eslint").Rule.RuleModule;
+declare const noHandDrawnSpinnerOrKbd: import("eslint").Rule.RuleModule;
+declare const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
+declare const noDialogWidthClass: import("eslint").Rule.RuleModule;
+declare const noCommandInPopover: import("eslint").Rule.RuleModule;
+declare const noNativeTitle: import("eslint").Rule.RuleModule;
+declare const plugin: {
+    meta: {
+        name: string;
     };
-}
-export const noRawFont: import("eslint").Rule.RuleModule;
-export namespace noRawFontSizes {
-    export namespace meta_1 {
-        let type_1: string;
-        export { type_1 as type };
-        export namespace docs_1 {
-            let description_1: string;
-            export { description_1 as description };
-        }
-        export { docs_1 as docs };
-        let schema_1: never[];
-        export { schema_1 as schema };
-        export namespace messages_1 {
-            let rawFontSize: string;
-        }
-        export { messages_1 as messages };
-    }
-    export { meta_1 as meta };
-    export function create(context: import("eslint").Rule.RuleContext): {
-        Literal: (node: import("estree").Literal & {
-            parent?: ParentNode;
-        }) => void;
-        TemplateElement: (node: import("estree").TemplateElement) => void;
+    rules: {
+        'no-raw-colors': import("eslint").Rule.RuleModule;
+        'no-raw-font-sizes': import("eslint").Rule.RuleModule;
+        'no-raw-radius': import("eslint").Rule.RuleModule;
+        'no-raw-shadow': import("eslint").Rule.RuleModule;
+        'no-raw-spacing': import("eslint").Rule.RuleModule;
+        'no-raw-font': import("eslint").Rule.RuleModule;
+        'no-hand-built-description-list': import("eslint").Rule.RuleModule;
+        'no-hand-drawn-timeline-marker': import("eslint").Rule.RuleModule;
+        'no-hand-drawn-spinner-or-kbd': import("eslint").Rule.RuleModule;
+        'no-hand-rounded-avatar': import("eslint").Rule.RuleModule;
+        'no-command-in-popover': import("eslint").Rule.RuleModule;
+        'no-native-title': import("eslint").Rule.RuleModule;
+        'no-dialog-width-class': import("eslint").Rule.RuleModule;
     };
-}
-export const noRawRadius: import("eslint").Rule.RuleModule;
-export const noRawShadow: import("eslint").Rule.RuleModule;
-export const noRawSpacing: import("eslint").Rule.RuleModule;
+    configs: {
+        recommended: import('eslint').Linter.Config[];
+    };
+};
+export default plugin;
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
 ```

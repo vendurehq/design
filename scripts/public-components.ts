@@ -5,7 +5,8 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import ts from 'typescript';
+// The sync API reads a Node-internal pipe handle that Bun does not have.
+import { API, JsxEmit, SymbolFlags } from 'typescript/async';
 import { expandExports } from './api-report.ts';
 
 const packageDir = resolve(import.meta.dir, '../packages/ui');
@@ -21,7 +22,7 @@ function listFiles(dir: string): string[] {
 }
 
 /** Component name → the import path that exports it. */
-export function publicComponents(): Map<string, string> {
+export async function publicComponents(): Promise<Map<string, string>> {
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
   // `expandExports` lets `./components/molecules/*` reach paths that a more
   // specific `null` pattern such as `./components/molecules/code-block/*` hides.
@@ -33,27 +34,32 @@ export function publicComponents(): Map<string, string> {
       entry.subpath.startsWith('./components/') &&
       !hidden.some((prefix) => entry.subpath.startsWith(prefix)),
   );
-  const program = ts.createProgram(
-    entries.map((entry) => join(packageDir, entry.file)),
-    { jsx: ts.JsxEmit.ReactJSX, allowJs: false, noEmit: true, skipLibCheck: true },
-  );
-  const checker = program.getTypeChecker();
-  const components = new Map<string, string>();
-  for (const entry of entries) {
-    const sourceFile = program.getSourceFile(join(packageDir, entry.file));
-    const moduleSymbol = sourceFile && checker.getSymbolAtLocation(sourceFile);
-    if (!moduleSymbol) throw new Error(`Cannot read ${entry.file}`);
-    for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
-      const target =
-        symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-      if (!(target.flags & ts.SymbolFlags.Value)) continue;
-      if (!/^[A-Z][A-Za-z0-9]*$/.test(symbol.name) || /^[A-Z0-9_]+$/.test(symbol.name)) continue;
-      if (!components.has(symbol.name)) components.set(symbol.name, entry.subpath);
+  const api = new API({ cwd: packageDir });
+  try {
+    const program = await api.createProgram(
+      entries.map((entry) => join(packageDir, entry.file)),
+      { jsx: JsxEmit.ReactJSX, allowJs: false, noEmit: true, skipLibCheck: true },
+    );
+    const checker = program.getProject().checker;
+    const components = new Map<string, string>();
+    for (const entry of entries) {
+      const sourceFile = await program.getSourceFile(join(packageDir, entry.file));
+      const moduleSymbol = sourceFile && (await checker.getSymbolAtLocation(sourceFile));
+      if (!moduleSymbol) throw new Error(`Cannot read ${entry.file}`);
+      for (const symbol of await checker.getExportsOfModule(moduleSymbol)) {
+        const target =
+          symbol.flags & SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol;
+        if (!(target.flags & SymbolFlags.Value)) continue;
+        if (!/^[A-Z][A-Za-z0-9]*$/.test(symbol.name) || /^[A-Z0-9_]+$/.test(symbol.name)) continue;
+        if (!components.has(symbol.name)) components.set(symbol.name, entry.subpath);
+      }
     }
+    return components;
+  } finally {
+    await api.close();
   }
-  return components;
 }
 
 if (import.meta.main) {
-  for (const [name, subpath] of publicComponents()) console.log(`${name}\t${subpath}`);
+  for (const [name, subpath] of await publicComponents()) console.log(`${name}\t${subpath}`);
 }

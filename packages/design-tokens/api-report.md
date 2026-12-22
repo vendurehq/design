@@ -25,96 +25,96 @@ export * from './typography.js';
 
 ```ts
 export declare const brand: {
-    readonly 50: "oklch(0.97 0.02 231)";
-    readonly 100: "oklch(0.93 0.04 231)";
-    readonly 200: "oklch(0.87 0.08 231)";
-    readonly 300: "oklch(0.83 0.11 231)";
-    readonly 400: "oklch(0.8 0.13 231)";
-    readonly 500: "oklch(0.76 0.15 231)";
-    readonly 600: "oklch(0.65 0.16 231)";
-    readonly 700: "oklch(0.54 0.16 231)";
-    readonly 800: "oklch(0.43 0.13 231)";
-    readonly 900: "oklch(0.33 0.1 231)";
-    readonly 950: "oklch(0.25 0.07 231)";
+    readonly 50: 'oklch(0.97 0.02 231)';
+    readonly 100: 'oklch(0.93 0.04 231)';
+    readonly 200: 'oklch(0.87 0.08 231)';
+    readonly 300: 'oklch(0.83 0.11 231)';
+    readonly 400: 'oklch(0.8 0.13 231)';
+    readonly 500: 'oklch(0.76 0.15 231)';
+    readonly 600: 'oklch(0.65 0.16 231)';
+    readonly 700: 'oklch(0.54 0.16 231)';
+    readonly 800: 'oklch(0.43 0.13 231)';
+    readonly 900: 'oklch(0.33 0.1 231)';
+    readonly 950: 'oklch(0.25 0.07 231)';
 };
 export declare const neutral: {
-    readonly 50: "oklch(0.97 0.004 231)";
-    readonly 100: "oklch(0.93 0.004 231)";
-    readonly 200: "oklch(0.87 0.004 231)";
-    readonly 300: "oklch(0.78 0.004 231)";
-    readonly 400: "oklch(0.68 0.005 231)";
-    readonly 500: "oklch(0.55 0.005 231)";
-    readonly 600: "oklch(0.45 0.005 231)";
-    readonly 700: "oklch(0.37 0.007 231)";
-    readonly 800: "oklch(0.28 0.007 231)";
-    readonly 900: "oklch(0.2 0.007 231)";
-    readonly 950: "oklch(0.13 0.007 231)";
+    readonly 50: 'oklch(0.97 0.004 231)';
+    readonly 100: 'oklch(0.93 0.004 231)';
+    readonly 200: 'oklch(0.87 0.004 231)';
+    readonly 300: 'oklch(0.78 0.004 231)';
+    readonly 400: 'oklch(0.68 0.005 231)';
+    readonly 500: 'oklch(0.55 0.005 231)';
+    readonly 600: 'oklch(0.45 0.005 231)';
+    readonly 700: 'oklch(0.37 0.007 231)';
+    readonly 800: 'oklch(0.28 0.007 231)';
+    readonly 900: 'oklch(0.2 0.007 231)';
+    readonly 950: 'oklch(0.13 0.007 231)';
 };
 export declare const surfaces: {
-    readonly 1000: "oklch(1 0 0)";
-    readonly 986: "oklch(0.986 0.004 231)";
-    readonly 972: "oklch(0.972 0.004 231)";
-    readonly 238: "oklch(0.238 0.007 231)";
-    readonly 222: "oklch(0.222 0.007 231)";
+    readonly 1000: 'oklch(1 0 0)';
+    readonly 986: 'oklch(0.986 0.004 231)';
+    readonly 972: 'oklch(0.972 0.004 231)';
+    readonly 238: 'oklch(0.238 0.007 231)';
+    readonly 222: 'oklch(0.222 0.007 231)';
 };
 export declare const success: {
-    readonly 50: "oklch(0.97 0.02 145)";
-    readonly 100: "oklch(0.93 0.04 145)";
-    readonly 200: "oklch(0.87 0.07 145)";
-    readonly 300: "oklch(0.78 0.11 145)";
-    readonly 400: "oklch(0.68 0.15 145)";
-    readonly 500: "oklch(0.55 0.17 145)";
-    readonly 600: "oklch(0.48 0.15 145)";
-    readonly 700: "oklch(0.4 0.13 145)";
-    readonly 800: "oklch(0.33 0.1 145)";
-    readonly 900: "oklch(0.27 0.08 145)";
-    readonly 950: "oklch(0.2 0.06 145)";
+    readonly 50: 'oklch(0.97 0.02 145)';
+    readonly 100: 'oklch(0.93 0.04 145)';
+    readonly 200: 'oklch(0.87 0.07 145)';
+    readonly 300: 'oklch(0.78 0.11 145)';
+    readonly 400: 'oklch(0.68 0.15 145)';
+    readonly 500: 'oklch(0.55 0.17 145)';
+    readonly 600: 'oklch(0.48 0.15 145)';
+    readonly 700: 'oklch(0.4 0.13 145)';
+    readonly 800: 'oklch(0.33 0.1 145)';
+    readonly 900: 'oklch(0.27 0.08 145)';
+    readonly 950: 'oklch(0.2 0.06 145)';
 };
 export declare const warning: {
-    readonly 50: "oklch(0.97 0.02 85)";
-    readonly 100: "oklch(0.93 0.05 85)";
-    readonly 200: "oklch(0.87 0.08 85)";
-    readonly 300: "oklch(0.78 0.12 85)";
-    readonly 400: "oklch(0.72 0.15 85)";
-    readonly 500: "oklch(0.65 0.18 85)";
-    readonly 600: "oklch(0.55 0.13 85)";
-    readonly 700: "oklch(0.45 0.11 85)";
-    readonly 800: "oklch(0.37 0.09 85)";
-    readonly 900: "oklch(0.28 0.06 85)";
-    readonly 950: "oklch(0.2 0.04 85)";
+    readonly 50: 'oklch(0.97 0.02 85)';
+    readonly 100: 'oklch(0.93 0.05 85)';
+    readonly 200: 'oklch(0.87 0.08 85)';
+    readonly 300: 'oklch(0.78 0.12 85)';
+    readonly 400: 'oklch(0.72 0.15 85)';
+    readonly 500: 'oklch(0.65 0.18 85)';
+    readonly 600: 'oklch(0.55 0.13 85)';
+    readonly 700: 'oklch(0.45 0.11 85)';
+    readonly 800: 'oklch(0.37 0.09 85)';
+    readonly 900: 'oklch(0.28 0.06 85)';
+    readonly 950: 'oklch(0.2 0.04 85)';
 };
 export declare const destructive: {
-    readonly 50: "oklch(0.97 0.02 25)";
-    readonly 100: "oklch(0.93 0.05 25)";
-    readonly 200: "oklch(0.87 0.08 25)";
-    readonly 300: "oklch(0.78 0.12 25)";
-    readonly 400: "oklch(0.68 0.16 25)";
-    readonly 500: "oklch(0.55 0.2 25)";
-    readonly 600: "oklch(0.48 0.18 25)";
-    readonly 700: "oklch(0.4 0.15 25)";
-    readonly 800: "oklch(0.33 0.12 25)";
-    readonly 900: "oklch(0.27 0.09 25)";
-    readonly 950: "oklch(0.2 0.06 25)";
+    readonly 50: 'oklch(0.97 0.02 25)';
+    readonly 100: 'oklch(0.93 0.05 25)';
+    readonly 200: 'oklch(0.87 0.08 25)';
+    readonly 300: 'oklch(0.78 0.12 25)';
+    readonly 400: 'oklch(0.68 0.16 25)';
+    readonly 500: 'oklch(0.55 0.2 25)';
+    readonly 600: 'oklch(0.48 0.18 25)';
+    readonly 700: 'oklch(0.4 0.15 25)';
+    readonly 800: 'oklch(0.33 0.12 25)';
+    readonly 900: 'oklch(0.27 0.09 25)';
+    readonly 950: 'oklch(0.2 0.06 25)';
 };
 export declare const info: {
-    readonly 50: "oklch(0.97 0.02 250)";
-    readonly 100: "oklch(0.93 0.05 250)";
-    readonly 200: "oklch(0.87 0.08 250)";
-    readonly 300: "oklch(0.78 0.12 250)";
-    readonly 400: "oklch(0.68 0.16 250)";
-    readonly 500: "oklch(0.55 0.19 250)";
-    readonly 600: "oklch(0.48 0.17 250)";
-    readonly 700: "oklch(0.4 0.15 250)";
-    readonly 800: "oklch(0.33 0.12 250)";
-    readonly 900: "oklch(0.27 0.09 250)";
-    readonly 950: "oklch(0.2 0.06 250)";
+    readonly 50: 'oklch(0.97 0.02 250)';
+    readonly 100: 'oklch(0.93 0.05 250)';
+    readonly 200: 'oklch(0.87 0.08 250)';
+    readonly 300: 'oklch(0.78 0.12 250)';
+    readonly 400: 'oklch(0.68 0.16 250)';
+    readonly 500: 'oklch(0.55 0.19 250)';
+    readonly 600: 'oklch(0.48 0.17 250)';
+    readonly 700: 'oklch(0.4 0.15 250)';
+    readonly 800: 'oklch(0.33 0.12 250)';
+    readonly 900: 'oklch(0.27 0.09 250)';
+    readonly 950: 'oklch(0.2 0.06 250)';
 };
 export declare const viz: {
-    readonly 1: "oklch(0.56 0.12 250)";
-    readonly 2: "oklch(0.64 0.12 145)";
-    readonly 3: "oklch(0.51 0.13 320)";
-    readonly 4: "oklch(0.66 0.12 85)";
-    readonly 5: "oklch(0.58 0.13 25)";
+    readonly 1: 'oklch(0.56 0.12 250)';
+    readonly 2: 'oklch(0.64 0.12 145)';
+    readonly 3: 'oklch(0.51 0.13 320)';
+    readonly 4: 'oklch(0.66 0.12 85)';
+    readonly 5: 'oklch(0.58 0.13 25)';
 };
 ```
 
@@ -122,76 +122,76 @@ export declare const viz: {
 
 ```ts
 export declare const easing: {
-    readonly default: "cubic-bezier(0.4, 0, 0.2, 1)";
-    readonly in: "cubic-bezier(0.4, 0, 1, 1)";
-    readonly out: "cubic-bezier(0.19, 1, 0.22, 1)";
-    readonly inOut: "cubic-bezier(0.4, 0, 0.2, 1)";
-    readonly spring: "cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-    readonly drawer: "cubic-bezier(0.32, 0.72, 0, 1)";
-    readonly height: "cubic-bezier(0.25, 1, 0.5, 1)";
-    readonly press: "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
-    readonly soft: "cubic-bezier(0.25, 0.1, 0.25, 1)";
-    readonly flash: "cubic-bezier(0, 0, 0.58, 1)";
-    readonly drawerContent: "cubic-bezier(0.45, 1.005, 0, 1.005)";
-    readonly fold: "cubic-bezier(0.23, 1, 0.32, 1)";
+    readonly default: 'cubic-bezier(0.4, 0, 0.2, 1)';
+    readonly in: 'cubic-bezier(0.4, 0, 1, 1)';
+    readonly out: 'cubic-bezier(0.19, 1, 0.22, 1)';
+    readonly inOut: 'cubic-bezier(0.4, 0, 0.2, 1)';
+    readonly spring: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+    readonly drawer: 'cubic-bezier(0.32, 0.72, 0, 1)';
+    readonly height: 'cubic-bezier(0.25, 1, 0.5, 1)';
+    readonly press: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    readonly soft: 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+    readonly flash: 'cubic-bezier(0, 0, 0.58, 1)';
+    readonly drawerContent: 'cubic-bezier(0.45, 1.005, 0, 1.005)';
+    readonly fold: 'cubic-bezier(0.23, 1, 0.32, 1)';
 };
 export declare const duration: {
-    readonly instant: "0ms";
-    readonly fast: "100ms";
-    readonly quick: "120ms";
-    readonly moderate: "150ms";
-    readonly normal: "200ms";
-    readonly slow: "300ms";
-    readonly slower: "500ms";
-    readonly paletteExit: "110ms";
-    readonly paletteEnter: "160ms";
-    readonly paletteMove: "180ms";
-    readonly tooltipEnter: "125ms";
-    readonly tooltipDelay: "350ms";
-    readonly tooltipLabelFade: "180ms";
-    readonly tooltipLabelMove: "260ms";
-    readonly tooltipResize: "260ms";
-    readonly progressFill: "240ms";
-    readonly rowEnter: "240ms";
-    readonly rowSwapOut: "80ms";
-    readonly rowSwapDelay: "60ms";
-    readonly popupFade: "160ms";
-    readonly popupResize: "200ms";
-    readonly sidebarPill: "280ms";
-    readonly toastExitFade: "160ms";
-    readonly toastExitMove: "180ms";
-    readonly toastFade: "220ms";
-    readonly toastMove: "260ms";
-    readonly checkMarkDelay: "15ms";
-    readonly dialogScrim: "180ms";
-    readonly dialogEnter: "240ms";
-    readonly dialogExit: "140ms";
-    readonly drawerSlide: "280ms";
-    readonly drawerSwipe: "240ms";
-    readonly alertEnter: "240ms";
-    readonly foldOpen: "240ms";
-    readonly foldClose: "160ms";
-    readonly foldRowIn: "220ms";
-    readonly foldRowOut: "140ms";
-    readonly foldBadgeIn: "180ms";
-    readonly foldHandOff: "110ms";
-    readonly foldStagger: "50ms";
-    readonly foldStep: "30ms";
-    readonly buttonIconTurn: "220ms";
-    readonly refreshTurn: "700ms";
-    readonly externalArrow: "220ms";
-    readonly pageFade: "220ms";
-    readonly pageRise: "260ms";
-    readonly pageSwitch: "280ms";
-    readonly pageReloadFade: "240ms";
-    readonly pageReloadSettle: "280ms";
-    readonly livePulse: "2.4s";
-    readonly matchFlash: "1.4s";
+    readonly instant: '0ms';
+    readonly fast: '100ms';
+    readonly quick: '120ms';
+    readonly moderate: '150ms';
+    readonly normal: '200ms';
+    readonly slow: '300ms';
+    readonly slower: '500ms';
+    readonly paletteExit: '110ms';
+    readonly paletteEnter: '160ms';
+    readonly paletteMove: '180ms';
+    readonly tooltipEnter: '125ms';
+    readonly tooltipDelay: '350ms';
+    readonly tooltipLabelFade: '180ms';
+    readonly tooltipLabelMove: '260ms';
+    readonly tooltipResize: '260ms';
+    readonly progressFill: '240ms';
+    readonly rowEnter: '240ms';
+    readonly rowSwapOut: '80ms';
+    readonly rowSwapDelay: '60ms';
+    readonly popupFade: '160ms';
+    readonly popupResize: '200ms';
+    readonly sidebarPill: '280ms';
+    readonly toastExitFade: '160ms';
+    readonly toastExitMove: '180ms';
+    readonly toastFade: '220ms';
+    readonly toastMove: '260ms';
+    readonly checkMarkDelay: '15ms';
+    readonly dialogScrim: '180ms';
+    readonly dialogEnter: '240ms';
+    readonly dialogExit: '140ms';
+    readonly drawerSlide: '280ms';
+    readonly drawerSwipe: '240ms';
+    readonly alertEnter: '240ms';
+    readonly foldOpen: '240ms';
+    readonly foldClose: '160ms';
+    readonly foldRowIn: '220ms';
+    readonly foldRowOut: '140ms';
+    readonly foldBadgeIn: '180ms';
+    readonly foldHandOff: '110ms';
+    readonly foldStagger: '50ms';
+    readonly foldStep: '30ms';
+    readonly buttonIconTurn: '220ms';
+    readonly refreshTurn: '700ms';
+    readonly externalArrow: '220ms';
+    readonly pageFade: '220ms';
+    readonly pageRise: '260ms';
+    readonly pageSwitch: '280ms';
+    readonly pageReloadFade: '240ms';
+    readonly pageReloadSettle: '280ms';
+    readonly livePulse: '2.4s';
+    readonly matchFlash: '1.4s';
 };
 export declare const animation: {
-    readonly shimmer: "shimmer 1.75s linear infinite";
-    readonly spinSlow: "spin-slow 1.6s linear infinite";
-    readonly progressSweep: "progress-sweep 2.2s linear infinite";
+    readonly shimmer: 'shimmer 1.75s linear infinite';
+    readonly spinSlow: 'spin-slow 1.6s linear infinite';
+    readonly progressSweep: 'progress-sweep 2.2s linear infinite';
     readonly livePulse: "live-pulse 2.4s cubic-bezier(0.19, 1, 0.22, 1) infinite";
     readonly pageEnter: "page-fade 220ms cubic-bezier(0.19, 1, 0.22, 1), page-rise 260ms cubic-bezier(0.19, 1, 0.22, 1)";
     readonly pageFade: "page-fade 220ms cubic-bezier(0.19, 1, 0.22, 1)";
@@ -203,72 +203,72 @@ export declare const animation: {
 export declare const keyframes: {
     readonly shimmer: {
         readonly from: {
-            readonly backgroundPosition: "-200% 0";
+            readonly backgroundPosition: '-200% 0';
         };
         readonly to: {
-            readonly backgroundPosition: "200% 0";
+            readonly backgroundPosition: '200% 0';
         };
     };
     readonly spinSlow: {
         readonly to: {
-            readonly transform: "rotate(360deg)";
+            readonly transform: 'rotate(360deg)';
         };
     };
     readonly progressSweep: {
         readonly from: {
-            readonly transform: "translateX(-100%)";
+            readonly transform: 'translateX(-100%)';
         };
         readonly to: {
-            readonly transform: "translateX(250%)";
+            readonly transform: 'translateX(250%)';
         };
     };
     readonly livePulse: {
         readonly '0%': {
-            readonly transform: "scale(1)";
-            readonly opacity: "0.45";
+            readonly transform: 'scale(1)';
+            readonly opacity: '0.45';
         };
         readonly '70%': {
-            readonly transform: "scale(2.6)";
-            readonly opacity: "0";
+            readonly transform: 'scale(2.6)';
+            readonly opacity: '0';
         };
         readonly '100%': {
-            readonly transform: "scale(2.6)";
-            readonly opacity: "0";
+            readonly transform: 'scale(2.6)';
+            readonly opacity: '0';
         };
     };
     readonly pageFade: {
         readonly from: {
-            readonly opacity: "0";
+            readonly opacity: '0';
         };
     };
     readonly pageRise: {
         readonly from: {
-            readonly transform: "translateY(6px)";
+            readonly transform: 'translateY(6px)';
         };
     };
     readonly pageReloadFade: {
         readonly from: {
-            readonly opacity: "0.35";
+            readonly opacity: '0.35';
         };
     };
     readonly pageReloadSettle: {
         readonly from: {
-            readonly filter: "blur(3px)";
-            readonly transform: "translateY(3px)";
+            readonly filter: 'blur(3px)';
+            readonly transform: 'translateY(3px)';
         };
     };
     readonly pageSwitchLine: {
         readonly '0%': {
-            readonly transform: "scaleX(0)";
-            readonly opacity: "1";
+            readonly transform: 'scaleX(0)';
+            readonly opacity: '1';
         };
         readonly '60%': {
-            readonly transform: "scaleX(1)";
-            readonly opacity: "1";
+            readonly transform: 'scaleX(1)';
+            readonly opacity: '1';
         };
         readonly '100%': {
-            readonly transform: "scaleX(1)";
-            readonly opacity: "0";
+            readonly transform: 'scaleX(1)';
+            readonly opacity: '0';
         };
     };
     readonly matchFlash: {
@@ -288,14 +288,14 @@ export declare const keyframes: {
 
 ```ts
 export declare const radii: {
-    readonly none: "0";
-    readonly sm: "0.125rem";
-    readonly md: "0.25rem";
-    readonly lg: "0.375rem";
-    readonly xl: "0.5rem";
-    readonly '2xl': "0.75rem";
-    readonly '3xl': "1rem";
-    readonly full: "9999px";
+    readonly none: '0';
+    readonly sm: '0.125rem';
+    readonly md: '0.25rem';
+    readonly lg: '0.375rem';
+    readonly xl: '0.5rem';
+    readonly '2xl': '0.75rem';
+    readonly '3xl': '1rem';
+    readonly full: '9999px';
 };
 ```
 
@@ -305,31 +305,31 @@ export declare const radii: {
 export declare const lightTheme: {
     readonly background: "oklch(0.972 0.004 231)";
     readonly foreground: "oklch(0.2 0.007 231)";
-    readonly 'foreground-secondary': "oklch(0.38 0.007 231)";
+    readonly 'foreground-secondary': 'oklch(0.38 0.007 231)';
     readonly surface: "oklch(0.986 0.004 231)";
     readonly 'surface-raised': "oklch(1 0 0)";
-    readonly overlay: "var(--surface-raised)";
-    readonly inset: "color-mix(in oklab, black 5%, transparent)";
-    readonly scrim: "color-mix(in oklab, black 45%, transparent)";
-    readonly 'scrim-subtle': "color-mix(in oklab, black 18%, transparent)";
-    readonly card: "var(--surface-raised)";
-    readonly 'card-foreground': "var(--foreground)";
-    readonly popover: "var(--overlay)";
-    readonly 'popover-foreground': "var(--foreground)";
+    readonly overlay: 'var(--surface-raised)';
+    readonly inset: 'color-mix(in oklab, black 5%, transparent)';
+    readonly scrim: 'color-mix(in oklab, black 45%, transparent)';
+    readonly 'scrim-subtle': 'color-mix(in oklab, black 18%, transparent)';
+    readonly card: 'var(--surface-raised)';
+    readonly 'card-foreground': 'var(--foreground)';
+    readonly popover: 'var(--overlay)';
+    readonly 'popover-foreground': 'var(--foreground)';
     readonly primary: "oklch(0.2 0.007 231)";
     readonly 'primary-foreground': "oklch(0.97 0.004 231)";
     readonly brand: "oklch(0.76 0.15 231)";
     readonly 'brand-foreground': "oklch(0.13 0.007 231)";
     readonly 'brand-indicator': "oklch(0.65 0.16 231)";
     readonly 'brand-text': "oklch(0.43 0.13 231)";
-    readonly secondary: "color-mix(in oklab, var(--foreground) 7%, transparent)";
+    readonly secondary: 'color-mix(in oklab, var(--foreground) 7%, transparent)';
     readonly 'secondary-foreground': "oklch(0.2 0.007 231)";
-    readonly muted: "color-mix(in oklab, var(--foreground) 5.5%, transparent)";
-    readonly field: "color-mix(in oklab, var(--foreground) 3%, transparent)";
-    readonly 'field-readonly': "var(--secondary)";
-    readonly 'muted-foreground': "oklch(0.505 0.005 231)";
+    readonly muted: 'color-mix(in oklab, var(--foreground) 5.5%, transparent)';
+    readonly field: 'color-mix(in oklab, var(--foreground) 3%, transparent)';
+    readonly 'field-readonly': 'var(--secondary)';
+    readonly 'muted-foreground': 'oklch(0.505 0.005 231)';
     readonly 'faint-foreground': "oklch(0.68 0.005 231)";
-    readonly accent: "color-mix(in oklab, var(--foreground) 8.5%, transparent)";
+    readonly accent: 'color-mix(in oklab, var(--foreground) 8.5%, transparent)';
     readonly 'accent-foreground': "oklch(0.2 0.007 231)";
     readonly destructive: "oklch(0.55 0.2 25)";
     readonly 'destructive-foreground': "oklch(0.97 0.02 25)";
@@ -355,65 +355,65 @@ export declare const lightTheme: {
     readonly 'neutral-subtle-foreground': "oklch(0.2 0.007 231)";
     readonly 'neutral-border': "oklch(0.87 0.004 231)";
     readonly 'success-text': "oklch(0.48 0.15 145)";
-    readonly 'warning-text': "oklch(0.519 0.146 49)";
-    readonly 'destructive-text': "oklch(0.53 0.193 24)";
-    readonly 'info-text': "oklch(0.501 0.112 236)";
-    readonly 'warning-indicator': "oklch(0.767 0.157 72)";
-    readonly 'neutral-text': "var(--muted-foreground)";
+    readonly 'warning-text': 'oklch(0.519 0.146 49)';
+    readonly 'destructive-text': 'oklch(0.53 0.193 24)';
+    readonly 'info-text': 'oklch(0.501 0.112 236)';
+    readonly 'warning-indicator': 'oklch(0.767 0.157 72)';
+    readonly 'neutral-text': 'var(--muted-foreground)';
     readonly 'code-highlight': "color-mix(in oklab, oklch(0.55 0.19 250) 10%, transparent)";
     readonly 'code-highlight-accent': "oklch(0.55 0.19 250)";
     readonly 'code-diff-add': "color-mix(in oklab, oklch(0.55 0.17 145) 10%, transparent)";
     readonly 'code-diff-add-accent': "oklch(0.55 0.17 145)";
     readonly 'code-diff-remove': "color-mix(in oklab, oklch(0.55 0.2 25) 10%, transparent)";
     readonly 'code-diff-remove-accent': "oklch(0.55 0.2 25)";
-    readonly 'code-inline': "var(--secondary)";
-    readonly 'code-inline-border': "var(--border)";
-    readonly border: "color-mix(in oklab, var(--foreground) 9.75%, transparent)";
-    readonly input: "color-mix(in oklab, var(--foreground) 18%, transparent)";
-    readonly 'control-border': "oklch(0.62 0.005 231)";
-    readonly ring: "var(--brand-indicator)";
+    readonly 'code-inline': 'var(--secondary)';
+    readonly 'code-inline-border': 'var(--border)';
+    readonly border: 'color-mix(in oklab, var(--foreground) 9.75%, transparent)';
+    readonly input: 'color-mix(in oklab, var(--foreground) 18%, transparent)';
+    readonly 'control-border': 'oklch(0.62 0.005 231)';
+    readonly ring: 'var(--brand-indicator)';
     readonly 'chart-1': "oklch(0.56 0.12 250)";
     readonly 'chart-2': "oklch(0.64 0.12 145)";
     readonly 'chart-3': "oklch(0.51 0.13 320)";
     readonly 'chart-4': "oklch(0.66 0.12 85)";
     readonly 'chart-5': "oklch(0.58 0.13 25)";
-    readonly sidebar: "var(--background)";
-    readonly 'sidebar-foreground': "var(--foreground-secondary)";
+    readonly sidebar: 'var(--background)';
+    readonly 'sidebar-foreground': 'var(--foreground-secondary)';
     readonly 'sidebar-primary': "oklch(0.2 0.007 231)";
     readonly 'sidebar-primary-foreground': "oklch(0.97 0.004 231)";
     readonly 'sidebar-accent': "oklch(0.93 0.004 231)";
-    readonly 'sidebar-accent-foreground': "var(--foreground)";
-    readonly 'sidebar-border': "var(--border)";
-    readonly 'sidebar-ring': "var(--brand-indicator)";
+    readonly 'sidebar-accent-foreground': 'var(--foreground)';
+    readonly 'sidebar-border': 'var(--border)';
+    readonly 'sidebar-ring': 'var(--brand-indicator)';
 };
 export declare const darkTheme: {
     readonly background: "oklch(0.2 0.007 231)";
-    readonly foreground: "oklch(0.956 0.004 231)";
+    readonly foreground: 'oklch(0.956 0.004 231)';
     readonly 'foreground-secondary': "oklch(0.87 0.004 231)";
     readonly surface: "oklch(0.222 0.007 231)";
     readonly 'surface-raised': "oklch(0.238 0.007 231)";
-    readonly overlay: "var(--surface-raised)";
-    readonly inset: "color-mix(in oklab, black 40%, transparent)";
-    readonly scrim: "color-mix(in oklab, black 45%, transparent)";
-    readonly 'scrim-subtle': "color-mix(in oklab, black 42%, transparent)";
-    readonly card: "var(--surface-raised)";
-    readonly 'card-foreground': "var(--foreground)";
-    readonly popover: "var(--overlay)";
-    readonly 'popover-foreground': "var(--foreground)";
+    readonly overlay: 'var(--surface-raised)';
+    readonly inset: 'color-mix(in oklab, black 40%, transparent)';
+    readonly scrim: 'color-mix(in oklab, black 45%, transparent)';
+    readonly 'scrim-subtle': 'color-mix(in oklab, black 42%, transparent)';
+    readonly card: 'var(--surface-raised)';
+    readonly 'card-foreground': 'var(--foreground)';
+    readonly popover: 'var(--overlay)';
+    readonly 'popover-foreground': 'var(--foreground)';
     readonly primary: "oklch(0.93 0.004 231)";
     readonly 'primary-foreground': "oklch(0.2 0.007 231)";
     readonly brand: "oklch(0.76 0.15 231)";
     readonly 'brand-foreground': "oklch(0.13 0.007 231)";
     readonly 'brand-indicator': "oklch(0.76 0.15 231)";
     readonly 'brand-text': "oklch(0.76 0.15 231)";
-    readonly secondary: "color-mix(in oklab, var(--foreground) 7%, transparent)";
+    readonly secondary: 'color-mix(in oklab, var(--foreground) 7%, transparent)';
     readonly 'secondary-foreground': "oklch(0.93 0.004 231)";
-    readonly muted: "color-mix(in oklab, var(--foreground) 6%, transparent)";
-    readonly field: "var(--muted)";
-    readonly 'field-readonly': "color-mix(in oklab, var(--foreground) 12%, transparent)";
-    readonly 'muted-foreground': "oklch(0.715 0.005 231)";
+    readonly muted: 'color-mix(in oklab, var(--foreground) 6%, transparent)';
+    readonly field: 'var(--muted)';
+    readonly 'field-readonly': 'color-mix(in oklab, var(--foreground) 12%, transparent)';
+    readonly 'muted-foreground': 'oklch(0.715 0.005 231)';
     readonly 'faint-foreground': "oklch(0.55 0.005 231)";
-    readonly accent: "color-mix(in oklab, var(--foreground) 9.5%, transparent)";
+    readonly accent: 'color-mix(in oklab, var(--foreground) 9.5%, transparent)';
     readonly 'accent-foreground': "oklch(0.93 0.004 231)";
     readonly destructive: "oklch(0.55 0.2 25)";
     readonly 'destructive-foreground': "oklch(0.97 0.02 25)";
@@ -438,11 +438,11 @@ export declare const darkTheme: {
     readonly 'neutral-subtle': "color-mix(in oklab, oklch(0.2 0.007 231) 40%, transparent)";
     readonly 'neutral-subtle-foreground': "oklch(0.78 0.004 231)";
     readonly 'neutral-border': "oklch(0.28 0.007 231)";
-    readonly 'success-text': "oklch(0.794 0.175 156)";
-    readonly 'warning-text': "oklch(0.845 0.147 79)";
-    readonly 'destructive-text': "oklch(0.713 0.181 20)";
+    readonly 'success-text': 'oklch(0.794 0.175 156)';
+    readonly 'warning-text': 'oklch(0.845 0.147 79)';
+    readonly 'destructive-text': 'oklch(0.713 0.181 20)';
     readonly 'info-text': "oklch(0.8 0.13 231)";
-    readonly 'warning-indicator': "var(--warning-text)";
+    readonly 'warning-indicator': 'var(--warning-text)';
     readonly 'neutral-text': "oklch(0.78 0.004 231)";
     readonly 'code-highlight': "color-mix(in oklab, oklch(0.55 0.19 250) 10%, transparent)";
     readonly 'code-highlight-accent': "oklch(0.55 0.19 250)";
@@ -450,24 +450,24 @@ export declare const darkTheme: {
     readonly 'code-diff-add-accent': "oklch(0.55 0.17 145)";
     readonly 'code-diff-remove': "color-mix(in oklab, oklch(0.55 0.2 25) 10%, transparent)";
     readonly 'code-diff-remove-accent': "oklch(0.55 0.2 25)";
-    readonly 'code-inline': "var(--secondary)";
-    readonly 'code-inline-border': "var(--border)";
-    readonly border: "color-mix(in oklab, white 7.5%, transparent)";
-    readonly input: "color-mix(in oklab, white 13%, transparent)";
-    readonly 'control-border': "color-mix(in oklab, var(--foreground) 40%, transparent)";
+    readonly 'code-inline': 'var(--secondary)';
+    readonly 'code-inline-border': 'var(--border)';
+    readonly border: 'color-mix(in oklab, white 7.5%, transparent)';
+    readonly input: 'color-mix(in oklab, white 13%, transparent)';
+    readonly 'control-border': 'color-mix(in oklab, var(--foreground) 40%, transparent)';
     readonly ring: "oklch(0.76 0.15 231)";
     readonly 'chart-1': "oklch(0.56 0.12 250)";
     readonly 'chart-2': "oklch(0.64 0.12 145)";
     readonly 'chart-3': "oklch(0.51 0.13 320)";
     readonly 'chart-4': "oklch(0.66 0.12 85)";
     readonly 'chart-5': "oklch(0.58 0.13 25)";
-    readonly sidebar: "var(--background)";
-    readonly 'sidebar-foreground': "var(--foreground-secondary)";
+    readonly sidebar: 'var(--background)';
+    readonly 'sidebar-foreground': 'var(--foreground-secondary)';
     readonly 'sidebar-primary': "oklch(0.93 0.004 231)";
     readonly 'sidebar-primary-foreground': "oklch(0.2 0.007 231)";
     readonly 'sidebar-accent': "oklch(0.28 0.007 231)";
-    readonly 'sidebar-accent-foreground': "var(--foreground)";
-    readonly 'sidebar-border': "var(--border)";
+    readonly 'sidebar-accent-foreground': 'var(--foreground)';
+    readonly 'sidebar-border': 'var(--border)';
     readonly 'sidebar-ring': "oklch(0.76 0.15 231)";
 };
 ```
@@ -478,12 +478,12 @@ export declare const darkTheme: {
 export declare const lightShadows: {
     readonly overlay: `0 0 0 1px ${string}, 0 12px 32px -8px ${string}, 0 4px 8px -4px ${string}`;
     readonly control: `0 1px 0 ${string}, 0 1px 2px ${string}`;
-    readonly scrolled: "0 1px 0 var(--input)";
+    readonly scrolled: '0 1px 0 var(--input)';
 };
 export declare const darkShadows: {
-    readonly overlay: "0 0 0 1px oklch(1 0 0 / 0.12), 0 16px 40px -8px oklch(0 0 0 / 0.6)";
-    readonly control: "0 1px 0 oklch(0 0 0 / 0.2)";
-    readonly scrolled: "0 1px 0 var(--input)";
+    readonly overlay: '0 0 0 1px oklch(1 0 0 / 0.12), 0 16px 40px -8px oklch(0 0 0 / 0.6)';
+    readonly control: '0 1px 0 oklch(0 0 0 / 0.2)';
+    readonly scrolled: '0 1px 0 var(--input)';
 };
 ```
 
@@ -491,98 +491,98 @@ export declare const darkShadows: {
 
 ```ts
 export declare const fontFamily: {
-    readonly sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
-    readonly heading: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
-    readonly body: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
-    readonly mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, monospace";
-    readonly display: "\"Public Sans Variable\", \"Public Sans\", system-ui, sans-serif";
+    readonly sans: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif';
+    readonly heading: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif';
+    readonly body: '"Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif';
+    readonly mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
+    readonly display: '"Public Sans Variable", "Public Sans", system-ui, sans-serif';
 };
 export declare const fontFeatureSettings: {
-    readonly sans: "\"cv11\", \"ss01\", \"ss03\"";
-    readonly heading: "\"cv11\", \"ss01\", \"ss03\"";
-    readonly body: "\"cv11\", \"ss01\", \"ss03\"";
-    readonly mono: "\"liga\", \"calt\"";
-    readonly display: "normal";
+    readonly sans: '"cv11", "ss01", "ss03"';
+    readonly heading: '"cv11", "ss01", "ss03"';
+    readonly body: '"cv11", "ss01", "ss03"';
+    readonly mono: '"liga", "calt"';
+    readonly display: 'normal';
 };
 export declare const fontSize: {
-    readonly '2xs': "0.6875rem";
-    readonly xs: "0.75rem";
-    readonly sm: "0.875rem";
-    readonly base: "1rem";
-    readonly lg: "1.125rem";
-    readonly xl: "1.25rem";
-    readonly '2xl': "1.5rem";
-    readonly '3xl': "1.875rem";
-    readonly '4xl': "2.25rem";
-    readonly '5xl': "3rem";
+    readonly '2xs': '0.6875rem';
+    readonly xs: '0.75rem';
+    readonly sm: '0.875rem';
+    readonly base: '1rem';
+    readonly lg: '1.125rem';
+    readonly xl: '1.25rem';
+    readonly '2xl': '1.5rem';
+    readonly '3xl': '1.875rem';
+    readonly '4xl': '2.25rem';
+    readonly '5xl': '3rem';
 };
 export declare const fontSizeLineHeight: {
-    readonly '2xs': "calc(1 / 0.6875)";
-    readonly sm: "calc(1.25 / 0.875)";
+    readonly '2xs': 'calc(1 / 0.6875)';
+    readonly sm: 'calc(1.25 / 0.875)';
 };
 export declare const fontWeight: {
-    readonly normal: "400";
-    readonly medium: "500";
-    readonly semibold: "600";
-    readonly bold: "700";
+    readonly normal: '400';
+    readonly medium: '500';
+    readonly semibold: '600';
+    readonly bold: '700';
 };
 export declare const letterSpacing: {
-    readonly tighter: "-0.05em";
-    readonly tight: "-0.025em";
-    readonly normal: "0em";
-    readonly wide: "0.025em";
+    readonly tighter: '-0.05em';
+    readonly tight: '-0.025em';
+    readonly normal: '0em';
+    readonly wide: '0.025em';
 };
 export declare const textStyles: {
     readonly 'page-title': {
         readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
-        readonly fontSize: "1.375rem";
+        readonly fontSize: '1.375rem';
         readonly fontWeight: "600";
-        readonly letterSpacing: "-0.018em";
-        readonly lineHeight: "1.625rem";
-        readonly textWrapStyle: "balance";
+        readonly letterSpacing: '-0.018em';
+        readonly lineHeight: '1.625rem';
+        readonly textWrapStyle: 'balance';
     };
     readonly 'section-title': {
         readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "1rem";
         readonly fontWeight: "600";
-        readonly letterSpacing: "-0.01em";
-        readonly lineHeight: "1.3";
-        readonly textWrapStyle: "balance";
+        readonly letterSpacing: '-0.01em';
+        readonly lineHeight: '1.3';
+        readonly textWrapStyle: 'balance';
     };
     readonly 'dialog-title': {
         readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "1rem";
         readonly fontWeight: "600";
-        readonly letterSpacing: "-0.01em";
-        readonly lineHeight: "1.5rem";
-        readonly textWrapStyle: "balance";
+        readonly letterSpacing: '-0.01em';
+        readonly lineHeight: '1.5rem';
+        readonly textWrapStyle: 'balance';
     };
     readonly 'card-title': {
         readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
-        readonly fontSize: "0.875rem";
+        readonly fontSize: '0.875rem';
         readonly fontWeight: "600";
-        readonly letterSpacing: "-0.005em";
-        readonly lineHeight: "1.4";
-        readonly textWrapStyle: "balance";
+        readonly letterSpacing: '-0.005em';
+        readonly lineHeight: '1.4';
+        readonly textWrapStyle: 'balance';
     };
     readonly body: {
         readonly fontFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", system-ui, sans-serif";
         readonly fontSize: "0.875rem";
         readonly fontWeight: "400";
-        readonly lineHeight: "1.5";
-        readonly textWrapStyle: "pretty";
+        readonly lineHeight: '1.5';
+        readonly textWrapStyle: 'pretty';
     };
     readonly caption: {
         readonly fontSize: "0.75rem";
         readonly fontWeight: "400";
-        readonly lineHeight: "1.4";
+        readonly lineHeight: '1.4';
     };
     readonly code: {
         readonly fontFamily: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, monospace";
         readonly fontFeatureSettings: "\"liga\", \"calt\"";
         readonly fontSize: "0.875rem";
         readonly fontWeight: "400";
-        readonly lineHeight: "1.5";
+        readonly lineHeight: '1.5';
     };
     readonly 'display-xl': {
         fontFamily: "\"Public Sans Variable\", \"Public Sans\", system-ui, sans-serif";

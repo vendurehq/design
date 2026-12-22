@@ -542,7 +542,8 @@ const plugin = {
     'no-native-title': noNativeTitle,
     'no-dialog-width-class': noDialogWidthClass,
   },
-  configs: { recommended },
+  // TypeScript 7 cannot name the inferred type of `recommended` in declarations.
+  configs: /** @type {{ recommended: import('eslint').Linter.Config[] }} */ ({ recommended }),
 };
 
 recommended.push({
