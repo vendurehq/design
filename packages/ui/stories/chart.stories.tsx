@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import {
   Area,
   AreaChart,
@@ -176,6 +176,11 @@ const paymentConfig = {
   crypto: { label: 'Crypto', color: 'var(--chart-5)' },
 } satisfies ChartConfig;
 
+/** The accessible name of a slice: the method's display label and its value. */
+function sliceLabel({ method, value }: (typeof paymentBreakdown)[number]) {
+  return `${paymentConfig[method as keyof typeof paymentConfig].label}: ${value.toLocaleString('en-US')}`;
+}
+
 export const DonutFiveSlices: Story = {
   name: 'Donut — 5 payment methods',
   parameters: {
@@ -199,12 +204,10 @@ export const DonutFiveSlices: Story = {
           strokeWidth={2}
         >
           {paymentBreakdown.map((entry) => (
-            // recharts draws each slice as an `img`. It needs a name, and
-            // only the consumer knows what the slice means.
             <Cell
               key={entry.method}
               fill={`var(--color-${entry.method})`}
-              aria-label={`${paymentConfig[entry.method as keyof typeof paymentConfig].label}: ${entry.value}`}
+              aria-label={sliceLabel(entry)}
             />
           ))}
         </Pie>
@@ -221,6 +224,10 @@ export const DonutFiveSlices: Story = {
         paymentBreakdown.length,
       ),
     );
+    const canvas = within(canvasElement);
+    for (const entry of paymentBreakdown) {
+      await expect(canvas.getByRole('img', { name: sliceLabel(entry) })).toBeInTheDocument();
+    }
   },
 };
 

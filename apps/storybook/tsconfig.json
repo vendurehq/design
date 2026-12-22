@@ -1,7 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist"
+    "outDir": "dist",
+    "types": ["bun", "vite/client"]
   },
-  "include": [".storybook/**/*"]
+  "include": [".storybook/**/*", "scripts/**/*"]
 }

@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main, v3]
+  # Nightly full validation of main. It deploys nothing.
+  schedule:
+    - cron: "17 3 * * *"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,9 +15,16 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
+    env:
+      # One name for the Nx task database on each runner. Nx uses the machine ID
+      # by default, so a restored database would not open. See docs/task-runner.md.
+      NX_DB_NAME: ci
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
+        with:
+          # The merge commit and its parents: the a11y story selection reads the diff.
+          fetch-depth: 2
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
@@ -24,46 +34,101 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Lint
-        run: bun run lint
+      # Pull requests keep the Nx cache of their successful lint, type check,
+      # build and test tasks between runs. Only this pull request reads it, and
+      # each lockfile has its own. The nightly run starts empty.
+      # See docs/task-runner.md#cache-between-ci-runs.
+      - name: Restore Nx cache
+        id: nx-restore
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/nx-cache
+          key: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-
 
-      - name: Type check
-        run: bun run check-types
+      # Restores nothing when the stored cache is incomplete or from another Nx version.
+      - name: Load Nx cache
+        if: github.event_name == 'pull_request'
+        run: bun scripts/nx-ci-cache.ts restore "$RUNNER_TEMP/nx-cache"
 
-      - name: Check generated CSS freshness
+      # Pull requests run the Nx tasks that the diff reaches. A change that Nx
+      # cannot see, and the nightly run, run all tasks. See docs/task-runner.md.
+      - name: Select Nx scope
+        id: scope
+        run: bun scripts/select-ci-scope.ts
+
+      # The Storybook build writes apps/storybook/storybook-static with the module
+      # graph (preview-stats.json) that the story selection reads.
+      - name: Lint, type check, build, test and package smoke test
+        run: |
+          targets=(lint check-types build test pack:check)
+          if [[ "${{ steps.scope.outputs.mode }}" != affected ]]; then
+            bunx nx run-many -t "${targets[@]}"
+          elif [[ "${{ steps.scope.outputs.ui-tests }}" == changed ]]; then
+            # The diff reaches no test task but the ui tests. They run in the next step.
+            bunx nx affected -t lint check-types build pack:check --base=HEAD^1 --head=HEAD
+          else
+            bunx nx affected -t "${targets[@]}" --base=HEAD^1 --head=HEAD
+          fi
+
+      # Also after a failure: the successful tasks are kept. An error in the save
+      # script does not fail the job.
+      - name: Prepare Nx cache
+        id: nx-save
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: bun scripts/nx-ci-cache.ts save "$RUNNER_TEMP/nx-cache"
+
+      - name: Save Nx cache
+        if: ${{ !cancelled() && steps.nx-save.outputs.changed == 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/nx-cache
+          key: ${{ steps.nx-restore.outputs.cache-primary-key }}
+
+      # Only ui source edits: the ui unit tests that the diff reaches, not cached.
+      # The ui type check above built design-tokens. See docs/task-runner.md.
+      - name: Test the changed ui units
+        if: steps.scope.outputs.ui-tests == 'changed'
+        run: bun scripts/test-ui-changed.ts
+
+      - name: Check generated files and skill references
         run: bun run check-freshness
 
-      - name: Build
-        run: bun run build
-
-      - name: Test
-        run: bun run test
-
-      # Not part of `bun run test`: it runs the steps of deploy-preview.yml, which need Bash and Git.
-      - name: Test the Storybook preview comment
-        run: bun test scripts/storybook-preview-comment.test.ts
+      - name: Test the CI selection
+        run: bun test ./scripts/
 
       # Fails when an export or an exported type changes and the API report was
-      # not updated. Needs the build above (the token types). See docs/releasing.md.
+      # not updated. Needs the token types from the design-tokens build. See docs/releasing.md.
       - name: API report
         run: bun run api:check
 
-      - name: Package smoke test
-        run: bun run pack:check
+      # Pull requests scan the stories that the diff can affect, at most 12 plus the
+      # own stories of each change. A diff of only CI plumbing scans a fixed smoke
+      # set. The log lists the deferred stories. The nightly run scans all stories.
+      # See docs/testing.md.
+      - name: Select a11y stories
+        id: a11y
+        run: bun scripts/select-a11y-stories.ts
 
-      # Only PRs targeting the stable branch run the browser suite. The
-      # workspace build above already produces apps/storybook/storybook-static.
+      # The test runner starts Chromium headless, which uses the headless shell.
+      # The full Chromium build is not downloaded. The runner image has the system
+      # libraries and fonts, so apt runs only if the check finds that one is
+      # missing. See docs/testing.md. The browser suite does not run on pull
+      # requests into v3.
       - name: Install Playwright browsers
-        if: github.base_ref == 'main'
+        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        working-directory: apps/storybook
         run: |
-          cd apps/storybook
-          if ! bunx playwright install --with-deps chromium; then
-            echo "::warning::System package install failed. Installing the browser only; the runner image has Chromium's system libraries."
-            bunx playwright install chromium
+          bunx playwright install --only-shell chromium
+          if ! bun scripts/check-browser.ts; then
+            bunx playwright install-deps chromium
+            bun scripts/check-browser.ts
           fi
 
       - name: Serve Storybook static build
-        if: github.base_ref == 'main'
+        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
         run: |
           cd apps/storybook
           bunx http-server storybook-static --port 6006 --silent &
@@ -73,12 +138,20 @@ jobs:
             sleep 1
           done
 
-      # Blocking: every story is scanned in light and dark mode, and a serious or
-      # critical axe violation fails the build. See docs/testing.md.
+      # Blocking: every selected story is scanned in light and dark mode, and a
+      # serious or critical axe violation fails the build. See docs/testing.md.
       - name: Storybook a11y smoke test
-        if: github.base_ref == 'main'
-        run: cd apps/storybook && bun run test-storybook -- --url http://127.0.0.1:6006 --ci
+        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        run: |
+          mapfile -t stories < "$RUNNER_TEMP/a11y-stories.txt"
+          cd apps/storybook
+          run() { bun run test-storybook -- --url http://127.0.0.1:6006 --ci "$@"; }
+          # A pattern that matches no file is silent, so count the files first.
+          if (( ${#stories[@]} )); then
+            test "$(run --listTests "${stories[@]}" | grep -c '\.stories\.tsx\?$')" -eq "${#stories[@]}"
+          fi
+          run "${stories[@]}"
 
       - name: Stop Storybook static server
-        if: always() && github.base_ref == 'main'
+        if: always() && github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
         run: kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true
