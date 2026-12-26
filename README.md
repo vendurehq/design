@@ -52,6 +52,7 @@ To consume the design system in your app, follow the [getting started guide](./d
 
 - [Design tokens](./docs/design-tokens.md): token pipeline, CSS theme, usage
 - [UI components](./docs/ui-components.md): component catalog and usage
+- [Interaction standard](./docs/interaction-standard.md): navigation, loading, commands, forms and access rules, with a review checklist
 - [Agent skills](./docs/agent-skills.md): global installation for Codex and Claude Code
 - [Testing](./docs/testing.md): CI accessibility gate
 - [Task runner](./docs/task-runner.md): Nx commands, cache rules and CI build
