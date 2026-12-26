@@ -252,6 +252,12 @@ describe('DataTableRowLink', () => {
     }
   });
 
+  test('the chevron after the name stays visible on touch screens', () => {
+    const markup = html(<DataTable rows={rows} columns={linkedColumns} />);
+    const mark = markup.match(/data-slot="data-table-row-link-mark"[^>]*><svg[^>]*>/)?.[0];
+    expect(mark).toContain('in-data-click-selects:[@media(hover:none)]:opacity-100');
+  });
+
   test('renders through a router link element', () => {
     const RouterLink = (props: React.ComponentProps<'a'> & { to: string }) => {
       const { to, ...rest } = props;
@@ -833,6 +839,35 @@ describe('DataTable row selection (controlled source of truth)', () => {
     );
     expect(markup).toContain('role="checkbox"');
     expect(markup).toContain('Select all rows');
+  });
+
+  test('hover-revealed selection checkboxes stay visible on touch screens', () => {
+    const markup = html(
+      <DataTable
+        rows={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        rowSelection={{
+          value: {},
+          onValueChange: () => {},
+          enableRowSelection: (row) => row.id !== '2',
+        }}
+      />,
+    );
+    const checkboxes = markup.match(/<span[^>]*role="checkbox"[^>]*>/g) ?? [];
+    expect(checkboxes).toHaveLength(3);
+    const [selectAll, selectable, disabled] = checkboxes as [string, string, string];
+    for (const checkbox of checkboxes) expect(checkbox).toContain('opacity-0');
+    expect(selectAll).toContain('group-hover/header-row:opacity-100');
+    expect(selectAll).toContain('[@media(hover:none)]:opacity-100');
+    expect(selectable).toContain('group-hover/row:opacity-100');
+    // Only an enabled checkbox takes the touch rule: unguarded, it wins over
+    // the dimmed look of a row that cannot be selected.
+    expect(disabled).toContain('data-disabled=""');
+    for (const checkbox of [selectable, disabled]) {
+      expect(checkbox).toContain(' not-data-disabled:[@media(hover:none)]:opacity-100');
+      expect(checkbox).not.toContain(' [@media(hover:none)]:opacity-100');
+    }
   });
 
   test('controlled selection value marks the selected row', () => {
