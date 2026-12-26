@@ -631,7 +631,10 @@ async function whileClosing(parts: HTMLElement[], check: () => Promise<void>) {
   await waitFor(() => expect(parts[0]).not.toBeInTheDocument());
 }
 
-/** The open overlay blocks the page. The closing one lets a press through. */
+/**
+ * The open overlay blocks the page. A closing one lets a press through, and the
+ * closing popup still takes the presses on its own area.
+ */
 async function expectClicksPassWhileClosing(canvasElement: HTMLElement, slot: string) {
   const canvas = within(canvasElement);
   const pageButton = canvas.getByRole('button', { name: 'Page action' });
@@ -647,7 +650,7 @@ async function expectClicksPassWhileClosing(canvasElement: HTMLElement, slot: st
 
   await whileClosing([popup, overlay], async () => {
     await expect(hitAt(pageButton)).toBe(pageButton);
-    await expect(popup.contains(hitAt(popup))).toBe(false);
+    await expect(popup.contains(hitAt(popup))).toBe(true);
   });
 }
 
@@ -701,7 +704,10 @@ export const SheetClosingPassesClicks: Story = {
   play: ({ canvasElement }) => expectClicksPassWhileClosing(canvasElement, 'sheet'),
 };
 
-/** Closing the inner dialog leaves the outer one usable and the page blocked. */
+/**
+ * While the inner dialog closes, the outer one is usable outside the inner
+ * popup, and the page stays blocked.
+ */
 export const NestedDialogClosing: Story = {
   render: () => (
     <div className="flex gap-2">
@@ -710,9 +716,10 @@ export const NestedDialogClosing: Story = {
         <DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>
         <DialogContent>
           <DialogTitle>Edit product</DialogTitle>
+          {/* Puts the button below the area of the inner popup. */}
+          <div className="h-40" />
           <Dialog>
             <DialogTrigger render={<Button variant="outline" />}>Add variant</DialogTrigger>
-            {/* Narrow and short, so the outer dialog's button is under it. */}
             <DialogContent data-inner="">
               <DialogTitle>New variant</DialogTitle>
             </DialogContent>
@@ -735,9 +742,10 @@ export const NestedDialogClosing: Story = {
       return element as HTMLElement;
     });
     await Promise.all(inner.getAnimations().map((animation) => animation.finished));
-    await expect(outer.contains(hitAt(nestedTrigger))).toBe(false);
+    await expect(hitAt(pageButton)).toBe(overlay);
 
     await whileClosing([inner], async () => {
+      await expect(inner.contains(hitAt(inner))).toBe(true);
       await expect(hitAt(nestedTrigger)).toBe(nestedTrigger);
       await expect(hitAt(pageButton)).toBe(overlay);
     });
