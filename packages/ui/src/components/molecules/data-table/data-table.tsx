@@ -329,6 +329,7 @@ function DataTableRowLink({
                   'in-data-click-selects:group-hover/row:opacity-45 in-data-click-selects:group-hover/row-link:opacity-100 in-data-click-selects:group-focus-visible/row-link:opacity-100',
                   'in-data-click-selects:group-hover/row-link:translate-x-0.5 in-data-click-selects:group-focus-visible/row-link:translate-x-0.5 rtl:in-data-click-selects:group-hover/row-link:-translate-x-0.5 rtl:in-data-click-selects:group-focus-visible/row-link:-translate-x-0.5',
                   'motion-reduce:translate-x-0!',
+                  'in-data-click-selects:[@media(hover:none)]:opacity-100',
                 )}
               />
             </span>
@@ -875,9 +876,10 @@ function DataTable<TData>({
           // The checkboxes stay hidden until they're relevant: a header/row
           // checkbox reveals on hover of its row (the enclosing `group/*`), on
           // keyboard focus, or once it carries a checked/indeterminate state —
-          // so an idle table reads as content, not a selection grid. They're
-          // floated absolutely over the (zero-width) select cell so an empty
-          // selection reserves no gutter — no left gap to read as a bug.
+          // so an idle table reads as content, not a selection grid. A device
+          // without hover shows them always. They're floated absolutely over
+          // the (zero-width) select cell so an empty selection reserves no
+          // gutter — no left gap to read as a bug.
           header: ({ table }) => (
             <>
               <span
@@ -909,7 +911,7 @@ function DataTable<TData>({
                       }
                       aria-label={displayProps.current.l.selectAllRows}
                       className={cn(
-                        'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/header-row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100',
+                        'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/header-row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100 [@media(hover:none)]:opacity-100',
                         SELECT_CHECKBOX_HIT_CLASS,
                       )}
                     />
@@ -955,7 +957,7 @@ function DataTable<TData>({
                 }}
                 aria-label={displayProps.current.l.selectRow(row.index)}
                 className={cn(
-                  'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100',
+                  'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 not-data-disabled:[@media(hover:none)]:opacity-100',
                   SELECT_CHECKBOX_HIT_CLASS,
                   SELECT_RIPPLE_CHECKBOX_CLASS,
                 )}
