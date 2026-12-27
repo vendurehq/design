@@ -105,6 +105,13 @@ describe('Table scroll cue', () => {
     expect(unconditionalMasks).toEqual([]);
   });
 
+  test('the overflow starts at 0 on each container, so a nested table does not inherit it', () => {
+    const tokens = containerTokens(renderToStaticMarkup(<Table />));
+    expect(tokens).toEqual(
+      expect.arrayContaining(['[--table-overflow-start:0px]', '[--table-overflow-end:0px]']),
+    );
+  });
+
   test('each edge fades only behind its own overflow mark', () => {
     const tokens = containerTokens(renderToStaticMarkup(<Table />));
     expect(tokens).toEqual(
