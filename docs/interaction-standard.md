@@ -29,7 +29,7 @@ If only secondary data is missing, keep the title, context and available actions
 ## Commands and shortcuts
 
 - Offer the same permitted actions in menus, shortcut help and the command palette.
-- Mod+K opens commands or search. Mod is ⌘ on Apple platforms and Ctrl elsewhere.
+- Mod+K opens the command palette, which includes search. Mod is ⌘ on Apple platforms and Ctrl elsewhere.
 - Escape closes the top layer and restores focus.
 - Every action also works without a shortcut.
 
@@ -38,7 +38,10 @@ A shortcut does not act in these cases:
 - The user is composing text with an input method.
 - The key combination is a browser command that the user expects.
 - A dialog is open, and the action is behind it.
-- A single-key shortcut is typed outside its control. Give a single-key shortcut to one focused control, or let the user turn it off.
+- The user types a character in a text field.
+- The user turned off single-key shortcuts. Give a single-key shortcut to one focused control, or let the user turn it off.
+
+[Commands and shortcuts](./commands.md) defines the command fields, collisions, cleanup, keys and test cases.
 
 ## Search and lists
 
@@ -101,12 +104,14 @@ This is the behavior of `@vendure-io/ui` 3.0. Your app owns everything else.
 - [ ] Exercise cold entry, warm return, delayed refresh, failed refresh, revoked access and an identity change.
 - [ ] Capture each full-page placeholder that a warm visit shows.
 - [ ] Check Back, direct entry and "open in new tab".
+- [ ] For a palette, menu or shortcut change, run the [command test cases](./commands.md#test-cases).
 - [ ] Check keyboard, touch, reduced motion, visible focus and screen reader feedback.
 - [ ] Where relevant, test rejected and repeated writes, late results and reconnection.
 - [ ] Before you set a performance gate, measure a baseline. Record the fixture, sample size, timing distribution and exceptions.
 
 ## Related guidance
 
+- [Commands and shortcuts](./commands.md)
 - [Loading skeletons](./ui-components.md#loading-skeletons)
 - [DataTable loading rows](./ui-components.md#datatable-loading-rows)
 - [DataTable row links](./ui-components.md#datatable-row-links)
