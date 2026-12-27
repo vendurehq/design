@@ -17,6 +17,7 @@ import {
   type TableOptions,
 } from './data-table.tsx';
 import {
+  applyColumnIndents,
   buildDisplayColumns,
   columnAlign,
   columnContentIndent,
@@ -30,7 +31,6 @@ import {
   resolveClearFilters,
   resolveSlot,
   STATUS_BADGE_CONTENT_INSETS,
-  sameIndents,
 } from './data-table-helpers.tsx';
 import {
   readRowCount,
@@ -2443,11 +2443,38 @@ describe('measureColumnIndents', () => {
     // Indented by 19px, the chip now starts on the cell edge.
     expect(measure([{ columnId: 'state', indent: 19, content: 0 }])).toEqual({ state: 19 });
   });
+});
 
-  test('sameIndents compares by value', () => {
-    expect(sameIndents({ a: 1 }, { a: 1 })).toBe(true);
-    expect(sameIndents({ a: 1 }, { a: 2 })).toBe(false);
-    expect(sameIndents({ a: 1 }, {})).toBe(false);
+describe('applyColumnIndents', () => {
+  function apply(columnId: string, current: string, indent: string | undefined | null) {
+    const writes: string[] = [];
+    const cell = {
+      dataset: { columnId },
+      style: {
+        getPropertyValue: () => current,
+        setProperty: (_name: string, value: string) => writes.push(value),
+        removeProperty: () => writes.push('removed'),
+      },
+    };
+    applyColumnIndents({ querySelectorAll: () => [cell] } as unknown as HTMLTableElement, (id) =>
+      id === 'state' ? indent : undefined,
+    );
+    return writes;
+  }
+
+  test('writes, changes and removes an indent', () => {
+    expect(apply('state', '', '19px')).toEqual(['19px']);
+    expect(apply('state', '12px', '19px')).toEqual(['19px']);
+    expect(apply('state', '19px', undefined)).toEqual(['removed']);
+  });
+
+  test('does not touch a cell that already has its indent', () => {
+    expect(apply('state', '19px', '19px')).toEqual([]);
+    expect(apply('sku', '', undefined)).toEqual([]);
+  });
+
+  test('leaves a declared indent to React', () => {
+    expect(apply('state', 'max(0px, 4px)', null)).toEqual([]);
   });
 });
 

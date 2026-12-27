@@ -179,10 +179,27 @@ export function measureColumnIndents(table: HTMLTableElement): Record<string, nu
   return indents;
 }
 
-/** Shallow equality of two indent maps, so an unchanged measure keeps its state. */
-export function sameIndents(a: Record<string, number>, b: Record<string, number>): boolean {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+/**
+ * Writes the measured column indents to the header and body cells. A cell that
+ * already has its indent is not touched, so a repeated measure restyles nothing.
+ * `measuredIndent` returns undefined for a column without an indent, and null
+ * for a column with a declared one, which React renders.
+ */
+export function applyColumnIndents(
+  table: HTMLTableElement,
+  measuredIndent: (columnId: string) => string | undefined | null,
+): void {
+  const cells = Array.from(
+    table.querySelectorAll<HTMLElement>(':scope > * > tr > [data-column-id]'),
+  );
+  for (const cell of cells) {
+    const indent = measuredIndent(cell.dataset.columnId as string);
+    if (indent === null || cell.style.getPropertyValue('--column-indent') === (indent ?? '')) {
+      continue;
+    }
+    if (indent === undefined) cell.style.removeProperty('--column-indent');
+    else cell.style.setProperty('--column-indent', indent);
+  }
 }
 
 /**
