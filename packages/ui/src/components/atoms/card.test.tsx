@@ -112,10 +112,14 @@ describe('Card', () => {
       ),
       'card-header',
     );
-    const oneLine = header.filter((token) => token.startsWith('[&:has(>[data-slot=card-title])'));
+    const oneLine = header.filter((token) => /^\[&(\.border-b)?:has\(>\[data-slot=card-title\]\)/.test(token));
     expect(oneLine.some((token) => token.endsWith(':gap-y-0'))).toBe(true);
-    expect(oneLine.some((token) => token.includes(':*:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)]'))).toBe(true);
-    expect(oneLine.some((token) => token.includes(':[&.border-b]:*:my-'))).toBe(true);
+    const children = '>:where([data-slot=card-title],[data-slot=card-action])]:my-';
+    expect(oneLine.some((token) => token.includes(`${children}[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)]`))).toBe(true);
+    expect(oneLine.some((token) => token.startsWith('[&.border-b:has(') && token.includes(children))).toBe(true);
+    // No universal child after :has(): in Chromium one such rule makes any
+    // DOM change inside an element that :has() reads restyle its whole subtree.
+    expect(header.filter((token) => /:has\(.*(\*:|[\s_>]\*)/.test(token))).toEqual([]);
     // The header's own box keeps its place: no negative margin or min-height on it.
     expect(header.filter((token) => /(^|:)-m[tby]-|(^|:)min-h-/.test(token))).toEqual([]);
   });

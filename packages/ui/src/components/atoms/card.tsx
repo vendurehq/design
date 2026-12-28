@@ -33,6 +33,10 @@ import { interactiveCardVariants } from "../molecules/interactive-card.tsx"
 // stay hoverable above the link takes `data-card-control`. All of it is gated
 // on the card holding a CardLink, so a static card changes nothing. The class
 // names stay literal so Tailwind can scan them.
+// `[tabindex]` keeps a custom focusable control clickable, but it has a cost:
+// Chromium also restyles each element with a tabindex when it applies the
+// `:has()` rules again (see ONE_LINE_HEADER). LINKED_ROW_CLASS in
+// data-table.tsx has the same cost.
 const LINKED_CARD_CONTROLS =
   "[&:has([data-slot=card-link])_:is(a,button,input,select,textarea,[role=button],[tabindex],[data-tooltip-trigger],[data-slot=id-chip],[data-slot=anonymized-token],[data-slot=copyable-text],[data-card-control]):not([data-slot=card-link],[data-slot=id-chip]_*,[data-slot=anonymized-token]_*,[data-slot=copyable-text]_*)]:relative [&:has([data-slot=card-link])_:is(a,button,input,select,textarea,[role=button],[tabindex],[data-tooltip-trigger],[data-slot=id-chip],[data-slot=anonymized-token],[data-slot=copyable-text],[data-card-control]):not([data-slot=card-link],[data-slot=id-chip]_*,[data-slot=anonymized-token]_*,[data-slot=copyable-text]_*)]:z-10"
 
@@ -74,8 +78,13 @@ function Card({
 // header's box, so a card with its own padding or gap keeps its layout, and a
 // title that wraps makes the header taller. A header with a description,
 // controls or chips keeps the padded layout.
+// The margin rules name the two slots, which are all the children such a header
+// has, and do not use `*`. In Chromium, a DOM change inside an element that a
+// `:has()` rule reads restyles each element that can be the subject of any
+// `:has()` rule on the page. With `*`, that is every element: a live log in a
+// card restyled all its lines for each new line.
 const ONE_LINE_HEADER =
-  "[&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:gap-y-0 [&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:*:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)] [&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:[&.border-b]:*:my-[calc((var(--card-head)-2*var(--card-gap)-1px-1lh)/2)]"
+  "[&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:gap-y-0 [&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)] [&.border-b:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1px-1lh)/2)]"
 
 // Band dividers (consumer-applied border-b / border-t on header/footer) use the
 // same hairline as the card outline and the CardRows separators.

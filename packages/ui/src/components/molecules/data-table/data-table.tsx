@@ -160,8 +160,11 @@ const LINKED_ROW_CLASS = cn(
 // sets the edge padding with a descendant rule. `rowLinks` (`data-row-links`)
 // keeps the slot in every state, also while skeleton or empty rows have no
 // link to find, so the columns do not move when the linked rows arrive.
+// The `:has()` rule names the cells (`td`, `th`) and does not use `*`: with `*`,
+// Chromium restyles whole subtrees on DOM changes, also on pages without a
+// DataTable (see ONE_LINE_HEADER in card.tsx).
 const ROW_CHEVRON_SLOT_CLASS =
-  '[&:has([data-slot=data-table-row-link])_tr>*:last-child]:pe-[calc(var(--card-px)+--spacing(7))]! [&[data-row-links]_tr>*:last-child]:pe-[calc(var(--card-px)+--spacing(7))]!';
+  '[&:has([data-slot=data-table-row-link])_tr>:where(td,th):last-child]:pe-[calc(var(--card-px)+--spacing(7))]! [&[data-row-links]_tr>*:last-child]:pe-[calc(var(--card-px)+--spacing(7))]!';
 
 // Pinned (`pinFirstColumn`): a pinned cell is positioned, so it becomes the
 // containing block of the link's stretched ::after. A link in the pinned cell
