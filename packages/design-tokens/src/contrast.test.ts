@@ -494,7 +494,9 @@ for (const [themeName, theme] of Object.entries(themes)) {
     if (themeName === 'dark') {
       for (const slot of surfaceTextSlots) {
         test(`${slot} on website-background >= 4.5`, () => {
-          expect(contrastOf(theme, slot, 'website-background')).toBeGreaterThanOrEqual(MIN_CONTRAST);
+          expect(contrastOf(theme, slot, 'website-background')).toBeGreaterThanOrEqual(
+            MIN_CONTRAST,
+          );
         });
       }
       for (const slot of nonTextSlots) {
