@@ -6,6 +6,7 @@ import { Button } from '@vendure-io/ui/components/atoms/button';
 import { cn } from '@vendure-io/ui/lib/utils';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
+import { hideScrollbar } from '../../lib/hide-scrollbar.ts';
 
 type Edge = 'start' | 'end';
 
@@ -50,6 +51,9 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
   render?: useRender.ComponentProps<'div'>['render'];
 };
 
+type ScrollRowProps = ScrollRowPartProps;
+type ScrollRowViewportProps = ScrollRowPartProps;
+
 // The viewport scrolls sideways with no scrollbar: the fade and the buttons
 // say that there is more. Each edge with content past it fades out over up to
 // 32px, the length of the Table's scroll cue; the fade is a mask, so it needs
@@ -65,7 +69,8 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
 // Tailwind reads class names from this source as written, so each one is
 // spelled out in full.
 const viewportClass = [
-  'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [scroll-padding-inline:calc(var(--scroll-row-fade-size)+var(--spacing))]',
+  hideScrollbar,
+  'overflow-x-auto overflow-y-hidden overscroll-x-contain [scroll-padding-inline:calc(var(--scroll-row-fade-size)+var(--spacing))]',
   '[--scroll-row-fade-size:calc(var(--spacing)*8)] [--scroll-row-to:right] data-rtl:[--scroll-row-to:left]',
   '[--scroll-row-fade-start:min(var(--scroll-row-start,0px),var(--scroll-row-fade-size))] [--scroll-row-fade-end:min(var(--scroll-row-end,0px),var(--scroll-row-fade-size))]',
   '[--scroll-row-fade:linear-gradient(to_var(--scroll-row-to),transparent,black_var(--scroll-row-fade-start),black_calc(100%_-_var(--scroll-row-fade-end)),transparent)]',
@@ -89,7 +94,7 @@ function scrollBehavior(): ScrollBehavior {
  * hidden from assistive technology. A keyboard user scrolls by moving focus
  * through the items, and a focused item stops clear of the fade.
  */
-function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPartProps) {
+function ScrollRow({ className, render, ref, children, ...props }: ScrollRowProps) {
   const [viewport, setViewport] = React.useState<HTMLElement | null>(null);
   const [overflow, setOverflow] = React.useState(NO_OVERFLOW);
   const [rtl, setRtl] = React.useState(false);
@@ -127,12 +132,15 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
       if (!next.start && !next.end) setHovered(null);
     };
     update();
+    // A DOM without the observers (jsdom in a consumer's unit tests) gets the
+    // first measure only.
+    if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
     viewport.addEventListener('scroll', update, { passive: true });
     const row = viewport.closest('[data-scroll-row]');
     row?.addEventListener('pointerenter', update);
     // A web font that loads after the first measure widens the text without
     // resizing any observed box.
-    document.fonts.addEventListener('loadingdone', update);
+    document.fonts?.addEventListener('loadingdone', update);
     // The viewport and each item: an item that grows or shrinks changes the
     // overflow without changing the viewport. A wide part nested deeper than
     // an item is seen through the content changes and the fonts only.
@@ -143,15 +151,23 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
       for (const child of viewport.children) resize.observe(child);
     };
     observe();
+    // Content changes are measured once per frame: a streaming log changes
+    // many times between two frames.
+    let frame = 0;
     const mutations = new MutationObserver(() => {
-      observe();
-      update();
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        observe();
+        update();
+      });
     });
     mutations.observe(viewport, { childList: true, subtree: true, characterData: true });
     return () => {
       viewport.removeEventListener('scroll', update);
       row?.removeEventListener('pointerenter', update);
-      document.fonts.removeEventListener('loadingdone', update);
+      document.fonts?.removeEventListener('loadingdone', update);
+      cancelAnimationFrame(frame);
       resize.disconnect();
       mutations.disconnect();
     };
@@ -161,8 +177,14 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
     if (!viewport) return;
     const towardsEnd = edge === 'end' ? 1 : -1;
     const sign = rtl ? -towardsEnd : towardsEnd;
+    // On a narrow row, 80% would carry an item from under the end fade to
+    // under the start fade, so the step leaves room for both: the width less
+    // the scroll padding at each edge, but at least half the width.
+    const width = viewport.clientWidth;
+    const padding = Number.parseFloat(getComputedStyle(viewport).scrollPaddingInlineStart) || 0;
+    const step = Math.max(Math.min(width * SCROLL_STEP, width - 2 * padding), width / 2);
     viewport.scrollBy({
-      left: sign * viewport.clientWidth * SCROLL_STEP,
+      left: sign * step,
       behavior: scrollBehavior(),
     });
   };
@@ -177,7 +199,7 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
     ref,
     props: mergeProps<'div'>(
       {
-        className: cn('group/scroll-row relative min-w-0 overflow-clip', className),
+        className: cn('relative min-w-0 overflow-clip', className),
         ...{ 'data-slot': 'scroll-row', 'data-scroll-row': '' },
         children: (
           <>
@@ -212,7 +234,7 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
  * The part of a `ScrollRow` that scrolls. It takes the row's fade, hides its
  * scrollbar and keeps a focused item clear of the fade.
  */
-function ScrollRowViewport({ className, render, ref, ...props }: ScrollRowPartProps) {
+function ScrollRowViewport({ className, render, ref, ...props }: ScrollRowViewportProps) {
   const row = React.useContext(ScrollRowContext);
   if (!row) {
     throw new Error('ScrollRowViewport must be used inside a ScrollRow.');
@@ -281,7 +303,7 @@ function ScrollRowButton({
       onPointerLeave={onPointerLeave}
       className={cn(
         'pointer-events-none absolute inset-y-0 z-10 hidden items-center overflow-clip px-1 pointer-fine:flex',
-        'opacity-0 transition-opacity duration-quick ease-soft motion-reduce:transition-none group-hover/scroll-row:data-shown:opacity-100',
+        'opacity-0 transition-opacity duration-quick ease-soft motion-reduce:transition-none [[data-scroll-row]:hover>&]:data-shown:opacity-100',
         // Placed by the viewport's direction, which can differ from the row's.
         pointsLeft ? 'left-0' : 'right-0',
       )}
@@ -295,7 +317,7 @@ function ScrollRowButton({
         focusableWhenDisabled
         data-slot="scroll-row-button"
         data-shown={shown ? '' : undefined}
-        className="group-hover/scroll-row:data-shown:pointer-events-auto"
+        className="[[data-scroll-row]:hover>[data-slot=scroll-row-edge]>&]:data-shown:pointer-events-auto"
         onMouseDown={(event) => event.preventDefault()}
         onClick={onClick}
       >
@@ -306,3 +328,4 @@ function ScrollRowButton({
 }
 
 export { ScrollRow, ScrollRowViewport };
+export type { ScrollRowProps, ScrollRowViewportProps };

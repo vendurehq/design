@@ -2766,9 +2766,12 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
     ref?: React.Ref<HTMLElement>;
     render?: useRender.ComponentProps<'div'>['render'];
 };
-declare function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPartProps): import("react/jsx-runtime").JSX.Element;
-declare function ScrollRowViewport({ className, render, ref, ...props }: ScrollRowPartProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
+type ScrollRowProps = ScrollRowPartProps;
+type ScrollRowViewportProps = ScrollRowPartProps;
+declare function ScrollRow({ className, render, ref, children, ...props }: ScrollRowProps): import("react/jsx-runtime").JSX.Element;
+declare function ScrollRowViewport({ className, render, ref, ...props }: ScrollRowViewportProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 export { ScrollRow, ScrollRowViewport };
+export type { ScrollRowProps, ScrollRowViewportProps };
 ```
 
 ## `@vendure-io/ui/components/molecules/search-trigger`
