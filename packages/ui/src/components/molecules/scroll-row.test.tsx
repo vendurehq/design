@@ -39,7 +39,7 @@ describe('ScrollRow', () => {
       expect.arrayContaining([
         'overflow-x-auto',
         '[scrollbar-width:none]',
-        'scroll-px-9',
+        '[scroll-padding-inline:calc(var(--scroll-row-fade-size)+var(--spacing))]',
         'data-overflow-start:[mask-image:var(--scroll-row-fade)]',
         'data-overflow-end:[mask-image:var(--scroll-row-fade)]',
       ]),

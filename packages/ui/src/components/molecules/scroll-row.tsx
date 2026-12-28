@@ -18,12 +18,17 @@ const NO_OVERFLOW: Overflow = { start: false, end: false };
 
 // How far the content runs past each edge of the viewport, in px. Start and
 // end follow the reading direction. Right to left, browsers report
-// `scrollLeft` from 0 at the start down to a negative number at the end, so
-// the distance from the start is its absolute value.
-function overflowAtEdges(viewport: HTMLElement) {
+// `scrollLeft` from 0 at the start down to a negative number at the end. An
+// elastic overscroll past either end (Safari) is clamped, so it shows no fade.
+function overflowAtEdges(viewport: HTMLElement, rtl: boolean) {
   const overflow = Math.max(viewport.scrollWidth - viewport.clientWidth, 0);
-  const start = Math.min(Math.abs(viewport.scrollLeft), overflow);
+  const fromStart = rtl ? -viewport.scrollLeft : viewport.scrollLeft;
+  const start = Math.min(Math.max(fromStart, 0), overflow);
   return { start, end: overflow - start };
+}
+
+function isRtl(viewport: HTMLElement) {
+  return getComputedStyle(viewport).direction === 'rtl';
 }
 
 // A button scrolls by most of the visible width, so the item cut at the far
@@ -51,28 +56,24 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
 // no background colour and works on any surface. A row that fits has no mask.
 // The row writes how far the content runs past each edge (`--scroll-row-start`,
 // `--scroll-row-end`) on every scroll, so a fade grows over the first 32px of
-// the scroll, shrinks over the last 32px and is gone at each end. The viewport
-// sets no transition or animation, so the part it renders keeps its own.
-// `scroll-padding-inline` is the fade plus 4px, so a focused item stops clear
-// of the fade and of the button inside it.
-// The focus ring of a focusable viewport is drawn inside it, where the mask
-// would fade it, so while it shows, a 2px frame under it stays opaque.
+// the scroll, shrinks over the last 32px and is gone at each end. This is not
+// a scroll-driven animation on purpose: such an animation never finishes, so
+// code that waits for `document.getAnimations()` to settle would wait forever.
+// The viewport sets no transition or animation, so the part it renders keeps
+// its own. `scroll-padding-inline` is the fade plus 4px, so a focused item
+// stops clear of the fade and of the button inside it.
 // Tailwind reads class names from this source as written, so each one is
 // spelled out in full.
 const viewportClass = [
-  'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-9',
+  'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [scroll-padding-inline:calc(var(--scroll-row-fade-size)+var(--spacing))]',
   '[--scroll-row-fade-size:calc(var(--spacing)*8)] [--scroll-row-to:right] data-rtl:[--scroll-row-to:left]',
   '[--scroll-row-fade-start:min(var(--scroll-row-start,0px),var(--scroll-row-fade-size))] [--scroll-row-fade-end:min(var(--scroll-row-end,0px),var(--scroll-row-fade-size))]',
   '[--scroll-row-fade:linear-gradient(to_var(--scroll-row-to),transparent,black_var(--scroll-row-fade-start),black_calc(100%_-_var(--scroll-row-fade-end)),transparent)]',
   'data-overflow-start:[mask-image:var(--scroll-row-fade)] data-overflow-end:[mask-image:var(--scroll-row-fade)]',
-  'focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip)] focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip)] [--scroll-row-ring-strip:linear-gradient(black,black)]',
-  'focus-visible:[mask-position:0_0,left,right,top,bottom] focus-visible:[mask-size:100%_100%,2px_100%,2px_100%,100%_2px,100%_2px] focus-visible:[mask-repeat:no-repeat]',
 ].join(' ');
 
 function scrollBehavior(): ScrollBehavior {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? 'instant'
-    : 'smooth';
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 }
 
 /**
@@ -98,13 +99,18 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
   const [hovered, setHovered] = React.useState<Edge | null>(null);
 
   // Measure before the first paint, so an overflowing row shows its fade from
-  // the start. The scroll listener and the observers keep the marks and the
-  // fade lengths current; the state changes only when an edge starts or stops
-  // hiding content.
+  // the start. The scroll listener and the observers keep the marks, the
+  // direction and the fade lengths current; the state changes only when an
+  // edge starts or stops hiding content or the direction changes.
   React.useLayoutEffect(() => {
     if (!viewport) return;
     const update = () => {
-      const { start, end } = overflowAtEdges(viewport);
+      // Read before the style writes below, so the read forces no layout.
+      // The direction is read on each update, so a `dir` that changes on an
+      // ancestor is picked up by the next scroll, resize, content change or
+      // pointer over the row.
+      const nextRtl = isRtl(viewport);
+      const { start, end } = overflowAtEdges(viewport, nextRtl);
       // The fade lengths follow the scroll. A style write, not state: it
       // changes on every scroll event and renders nothing.
       viewport.style.setProperty('--scroll-row-start', `${start}px`);
@@ -112,44 +118,49 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
       // `scrollWidth` and `clientWidth` are rounded, so at the end of the
       // scroll up to 1px can still seem hidden. That is not worth a cue.
       const next = { start: start > 1, end: end > 1 };
+      setRtl(nextRtl);
       setOverflow((current) =>
         current.start === next.start && current.end === next.end ? current : next,
       );
+      // A row that stops overflowing unmounts its buttons before the pointer
+      // can leave them, so the hovered button is let go here.
+      if (!next.start && !next.end) setHovered(null);
     };
-    const updateDirection = () => setRtl(getComputedStyle(viewport).direction === 'rtl');
-    updateDirection();
     update();
     viewport.addEventListener('scroll', update, { passive: true });
+    const row = viewport.closest('[data-scroll-row]');
+    row?.addEventListener('pointerenter', update);
+    // A web font that loads after the first measure widens the text without
+    // resizing any observed box.
+    document.fonts.addEventListener('loadingdone', update);
     // The viewport and each item: an item that grows or shrinks changes the
-    // overflow without changing the viewport.
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    // overflow without changing the viewport. A wide part nested deeper than
+    // an item is seen through the content changes and the fonts only.
+    const resize = new ResizeObserver(update);
     const observe = () => {
-      if (!resize) return;
       resize.disconnect();
       resize.observe(viewport);
       for (const child of viewport.children) resize.observe(child);
     };
     observe();
-    const mutations =
-      typeof MutationObserver === 'undefined'
-        ? null
-        : new MutationObserver(() => {
-            observe();
-            updateDirection();
-            update();
-          });
-    mutations?.observe(viewport, { childList: true, subtree: true, characterData: true });
+    const mutations = new MutationObserver(() => {
+      observe();
+      update();
+    });
+    mutations.observe(viewport, { childList: true, subtree: true, characterData: true });
     return () => {
       viewport.removeEventListener('scroll', update);
-      resize?.disconnect();
-      mutations?.disconnect();
+      row?.removeEventListener('pointerenter', update);
+      document.fonts.removeEventListener('loadingdone', update);
+      resize.disconnect();
+      mutations.disconnect();
     };
   }, [viewport]);
 
   const scroll = (edge: Edge) => {
     if (!viewport) return;
     const towardsEnd = edge === 'end' ? 1 : -1;
-    const sign = getComputedStyle(viewport).direction === 'rtl' ? -towardsEnd : towardsEnd;
+    const sign = rtl ? -towardsEnd : towardsEnd;
     viewport.scrollBy({
       left: sign * viewport.clientWidth * SCROLL_STEP,
       behavior: scrollBehavior(),
@@ -158,6 +169,8 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
 
   const context = React.useMemo(() => ({ setViewport, overflow, rtl }), [overflow, rtl]);
 
+  // `data-slot` sits in the defaults of both parts, so an adopter can rename
+  // it (`tabs-nav`, `scroll-area`); `data-scroll-row` always marks the row.
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -165,6 +178,7 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
     props: mergeProps<'div'>(
       {
         className: cn('group/scroll-row relative min-w-0 overflow-clip', className),
+        ...{ 'data-slot': 'scroll-row', 'data-scroll-row': '' },
         children: (
           <>
             {children}
@@ -187,7 +201,7 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
           </>
         ),
       },
-      { ...{ 'data-slot': 'scroll-row' }, ...props },
+      props,
     ),
   });
 
@@ -235,14 +249,15 @@ interface ScrollRowButtonProps {
 // A button shows with a fine pointer only (`pointer-fine:flex`): a touch
 // screen swipes, and the fade is its cue. It fades in while the pointer is
 // over the row, in `quick` on the soft curve, and switches at once under
-// reduced motion. Disabled, it keeps the Button's disabled look (50%). The
-// edge strip lets the pointer through; only a shown button takes it. The strip
-// clips the Button's wider click area to the row, so a row shorter than that
-// area never makes a scrolling parent scroll. A press keeps the focus where it
-// was. The chevron points
-// at its edge in either direction. The direction is read from the viewport,
-// so a left-to-right code area in a right-to-left page keeps its buttons on
-// the sides its text starts and ends.
+// reduced motion. Disabled, it keeps the Button's disabled look (50%).
+// The edge strip lets the pointer through; only a shown button takes it. The
+// strip clips the Button's wider click area to the row, so a row shorter than
+// that area never makes a scrolling parent scroll. It is a <span>, so a row
+// rendered as a <span> stays valid inline markup.
+// A press keeps the focus where it was. The chevron points at its edge in
+// either direction. The direction is read from the viewport, so a
+// left-to-right code area in a right-to-left page keeps its buttons on the
+// sides its text starts and ends.
 function ScrollRowButton({
   edge,
   rtl,
@@ -254,7 +269,7 @@ function ScrollRowButton({
 }: ScrollRowButtonProps) {
   const pointsLeft = (edge === 'start') !== rtl;
   return (
-    <div
+    <span
       aria-hidden="true"
       data-slot="scroll-row-edge"
       data-edge={edge}
@@ -286,7 +301,7 @@ function ScrollRowButton({
       >
         {pointsLeft ? <ChevronLeftIcon /> : <ChevronRightIcon />}
       </Button>
-    </div>
+    </span>
   );
 }
 
