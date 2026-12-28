@@ -12,6 +12,7 @@ import {
   type CopyButtonProps,
   useCopyAction,
 } from '@vendure-io/ui/components/molecules/copyable-text';
+import { ScrollRow, ScrollRowViewport } from '@vendure-io/ui/components/molecules/scroll-row';
 import { cn } from '@vendure-io/ui/lib/utils';
 import type * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -169,7 +170,10 @@ function layerFor(chip: HTMLElement, need: number, rtl: boolean) {
     if (need + GAP <= full - fade) return { full, fade, scrolls: false };
   }
   const fade = Math.max(0, Math.min(FADE, room - (contents.at(-1)?.end ?? room - FADE)));
-  return { full: room, fade, scrolls: need + GAP > room - fade };
+  // A text that scrolls ends at the room's end with no soft end: its
+  // ScrollRow fades each edge that hides text, and that fade says there is more.
+  if (need + GAP > room - fade) return { full: room, fade: 0, scrolls: true };
+  return { full: room, fade, scrolls: false };
 }
 
 /**
@@ -343,48 +347,43 @@ function SecretValue({
 
   const openAttr = open ? '' : undefined;
 
+  // A text that is too long scrolls sideways in a ScrollRow: the edge that
+  // hides text fades, and a mouse gets scroll buttons. Scrolled to the end,
+  // the last character stops 8px before the end of the chip.
   const valueText =
     value === null ? null : (
-      <code
-        ref={text}
-        data-slot="secret-value-value"
-        data-open={openAttr}
-        data-scrolls={scrolls ? '' : undefined}
-        dir="ltr"
-        className={cn(
-          CROSSFADE,
-          // As high as the chip, so a swipe works on all of it.
-          // In a right-to-left page it still starts at the buttons.
-          'block cursor-text overflow-clip py-1 whitespace-pre outline-none select-text [text-align:match-parent]',
-          'not-data-open:opacity-0 not-data-open:blur-xs motion-reduce:opacity-100 motion-reduce:transition-none',
-          failed && 'text-destructive-text font-sans',
-          // A text that is too long scrolls sideways under the soft end, so the
-          // one fade also says that there is more. The text that has left at
-          // the start fades there, and scrolled to the end, the last character
-          // stops before the soft end.
-          scrolls &&
-            'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          scrolls &&
-            '[mask-image:linear-gradient(to_right,transparent,black_min(var(--scrolled,0px),var(--spacing)*6))]',
-          scrolls &&
-            "after:inline-block after:w-[calc(var(--fade)+var(--spacing)*2)] after:content-['']",
-        )}
-        onScroll={({ currentTarget }) =>
-          currentTarget.style.setProperty('--scrolled', `${currentTarget.scrollLeft}px`)
-        }
-        onKeyDown={(event) => {
-          // The browser scrolls with the arrow keys. Home and End would move the page.
-          if (!scrolls || (event.key !== 'Home' && event.key !== 'End')) return;
-          event.preventDefault();
-          const { currentTarget } = event;
-          currentTarget.scrollLeft = event.key === 'End' ? currentTarget.scrollWidth : 0;
-        }}
-        {...(failed && open ? { role: 'alert' } : {})}
-        {...(scrolls && shown ? { tabIndex: 0, role: 'group', 'aria-label': t.value } : {})}
-      >
-        {/* One line: a line break shows as a space. Copy gives the value as it is. */}
-        {value.replaceAll(/\r?\n/g, ' ')}
-      </code>
+      <ScrollRow>
+        <ScrollRowViewport
+          ref={text}
+          render={<code />}
+          data-slot="secret-value-value"
+          data-open={openAttr}
+          data-scrolls={scrolls ? '' : undefined}
+          dir="ltr"
+          className={cn(
+            CROSSFADE,
+            // As high as the chip, so a swipe works on all of it.
+            // In a right-to-left page it still starts at the buttons.
+            'block cursor-text py-1 whitespace-pre outline-none select-text [text-align:match-parent]',
+            'not-data-open:opacity-0 not-data-open:blur-xs motion-reduce:opacity-100 motion-reduce:transition-none',
+            failed && 'text-destructive-text font-sans',
+            scrolls &&
+              "after:inline-block after:w-[calc(var(--fade)+var(--spacing)*2)] after:content-['']",
+          )}
+          onKeyDown={(event) => {
+            // The browser scrolls with the arrow keys. Home and End would move the page.
+            if (!scrolls || (event.key !== 'Home' && event.key !== 'End')) return;
+            event.preventDefault();
+            const { currentTarget } = event;
+            currentTarget.scrollLeft = event.key === 'End' ? currentTarget.scrollWidth : 0;
+          }}
+          {...(failed && open ? { role: 'alert' } : {})}
+          {...(scrolls && shown ? { tabIndex: 0, role: 'group', 'aria-label': t.value } : {})}
+        >
+          {/* One line: a line break shows as a space. Copy gives the value as it is. */}
+          {value.replaceAll(/\r?\n/g, ' ')}
+        </ScrollRowViewport>
+      </ScrollRow>
     );
 
   const revealButton = (
