@@ -1262,11 +1262,11 @@ The old API no longer works, or it gives a different result. Change each call si
 - A block with `packageManagerSwitcher` shows "Terminal" in its header, or its filename. With a filename it now offers the versions too. ([design#491])
 - The header is always 44px high plus its border. Before, the tabs and a filename on two lines made it higher. A long filename is cut with an ellipsis. ([design#491])
 
-- A long line no longer shows a horizontal scrollbar. The block scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
+- A long line no longer shows a horizontal scrollbar. The block scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#564])
 
 #### Command
 
-- The list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
+- The list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. _next only_ ([design#138])
 - `CommandList` no longer renders the `command-results-ghost` layer or sets `data-results-ready` and `data-result-seen`. `CommandItemDetail` shows on every row, with no motion. _next only_ ([design#397])
 
@@ -1315,7 +1315,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### HoverCard, Popover, DropdownMenu, Menubar, Combobox and Select
 
-- The Combobox list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
+- The Combobox list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - Without `align`, the popup opens toward the centre of the screen. In 2.x, the default was `center` for HoverCard, Popover and Select, and `start` for the others. Pass `align` for the old behaviour. ([design#228], [design#261], [design#271], [design#323])
 
 #### IdChip
@@ -1351,12 +1351,12 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### ScrollArea
 
-- A horizontal ScrollArea has no scrollbar. Its content scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. Remove `<ScrollBar orientation="horizontal" />`; it is hidden. ([design#OSS2117])
-- The root and the viewport are ScrollRow parts. Their `data-slot` stays `scroll-area` and `scroll-area-viewport`. ([design#OSS2117])
+- A horizontal ScrollArea has no scrollbar. Its content scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. Remove `<ScrollBar orientation="horizontal" />`; it is hidden. ([design#564])
+- The root and the viewport are ScrollRow parts. Their `data-slot` stays `scroll-area` and `scroll-area-viewport`. ([design#564])
 
 #### Sidebar and SheetContent
 
-- `SidebarContent` and each `SidebarLevel` show their scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
+- `SidebarContent` and each `SidebarLevel` show their scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - `data-side` is `start` or `end`. Before, it was `left` or `right`. Change a selector such as `data-[side=right]:` to `data-[side=end]:`. ([design#441])
 
 #### SidebarMenu and SidebarMenuSubButton
@@ -1381,9 +1381,9 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### Tabs, TabsList and TabsNav
 
-- A row of tabs wider than its room scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
-- `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. A class on `TabsList` that placed it in the `Tabs` column (`self-center`, `self-end`, `ms-auto`) now applies in the row's viewport, where `self-*` aligns it vertically; put it on a wrapper instead. ([design#OSS2117])
-- `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `items-*`) on `TabsNav` no longer reaches them. A height on `TabsNav` still sets the height of the row. The `<nav>` no longer scrolls; its viewport does. ([design#OSS2117])
+- A row of tabs wider than its room scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#564])
+- `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. A class on `TabsList` that placed it in the `Tabs` column (`self-center`, `self-end`, `ms-auto`) now applies in the row's viewport, where `self-*` aligns it vertically; put it on a wrapper instead. ([design#564])
+- `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `items-*`) on `TabsNav` no longer reaches them. A height on `TabsNav` still sets the height of the row. The `<nav>` no longer scrolls; its viewport does. ([design#564])
 
 #### Tooltip
 
@@ -1404,7 +1404,7 @@ The old API no longer works, or it gives a different result. Change each call si
 - `data-open:`, `data-closed:`, `data-checked:`, `data-unchecked:` and `data-active:` match only the Base UI attribute (`[data-open]`). They no longer match `[data-state="open"]`. A Radix element must set the attribute or use `data-[state=open]:`. ([design#318])
 - The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
 
-- The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways; a list that scrolls keeps its scrollbar. ([design#OSS2117])
+- The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways; a list that scrolls keeps its scrollbar. ([design#564])
 
 ### Breaks in the next `@vendure-io/design-lint` minor
 
@@ -1534,6 +1534,7 @@ These call sites are on the adoption branches: the Console `vendurehq/console` `
 [design#474]: https://github.com/vendurehq/design/pull/474
 [design#476]: https://github.com/vendurehq/design/pull/476
 [design#491]: https://github.com/vendurehq/design/pull/491
+[design#564]: https://github.com/vendurehq/design/pull/564
 
 ## Migrating from 1.x to 2.0
 
