@@ -101,7 +101,7 @@ export const tokenGuidance = [
       },
       {
         title: 'The website has its own page colour',
-        body: 'The website page, its sections, header bar and footer, sits on website-background: near-black in dark mode. Product screens never use it; they sit on background. A product window shown on the website keeps background and the surface tiers, so it reads as a product screen above the page.',
+        body: 'The website page and its sections, header bar and footer sit on website-background: near-black in dark mode. Product screens never use it; they sit on background. A product window shown on the website keeps background and the surface tiers, so it reads as a product screen above the page. The website ships dark only; in light mode website-background is background.',
       },
       {
         title: 'Neutral intensity has an order',

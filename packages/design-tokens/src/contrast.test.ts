@@ -488,6 +488,24 @@ for (const [themeName, theme] of Object.entries(themes)) {
       }
     }
 
+    // The website page. Not a surface tier: the website ships dark only, and
+    // in light mode website-background is background, which the loops above
+    // already measure. Header text, links and buttons sit on it directly.
+    if (themeName === 'dark') {
+      for (const slot of surfaceTextSlots) {
+        test(`${slot} on website-background >= 4.5`, () => {
+          expect(contrastOf(theme, slot, 'website-background')).toBeGreaterThanOrEqual(MIN_CONTRAST);
+        });
+      }
+      for (const slot of nonTextSlots) {
+        test(`${slot} on website-background >= 3 (non-text)`, () => {
+          expect(contrastOf(theme, slot, 'website-background')).toBeGreaterThanOrEqual(
+            MIN_NON_TEXT_CONTRAST,
+          );
+        });
+      }
+    }
+
     if (themeName === 'dark') {
       for (const surface of surfaces) {
         test(`warning-indicator on ${surface} >= 3 (non-text)`, () => {

@@ -83,6 +83,7 @@ All colors use the OKLCH color space for perceptual uniformity.
 **Semantic colors** (slots, light/dark mode aware via CSS variables):
 
 - `background`, `foreground` — Page background and primary text
+- `website-background` — The website page, behind its sections, header bar and footer (`bg-website-background`). Website only: product screens sit on `background`. Near-black in dark mode; the website ships dark only, and in light mode it is `background`
 - `foreground-secondary` — Secondary text on any surface tier: descriptions, table values, inactive navigation (`text-foreground-secondary`). It sits between `foreground` and `muted-foreground`. It is not the text on a `secondary` fill; that is `secondary-foreground`
 - `surface`, `surface-raised`, `overlay` — The surface ramp: content plane, lifted elements, floating layer. Contrast between tiers separates content; borders divide siblings within a tier. `overlay` points at `surface-raised` in both themes; the `shadow-overlay` edge and drop separate floating content
 - `inset` — Sunken wells (tab tracks, skeletons) that read below their host surface

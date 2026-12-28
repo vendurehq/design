@@ -3,8 +3,8 @@ import { brand, destructive, info, neutral, success, surfaces, viz, warning } fr
 export const lightTheme = {
   background: surfaces[972],
   // The website's page, behind its sections, header bar and footer. Website
-  // only: product screens sit on `background`. The website is dark, so light
-  // mode keeps the product canvas.
+  // only: product screens sit on `background`. The website ships dark only,
+  // so light mode keeps the product canvas.
   'website-background': 'var(--background)',
   foreground: neutral[900],
   // Secondary text: descriptions, table values, inactive navigation. Sits
