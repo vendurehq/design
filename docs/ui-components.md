@@ -1383,7 +1383,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 - A row of tabs wider than its room scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
 - `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. ([design#OSS2117])
-- `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `flex`) on `TabsNav` no longer reaches them. The `<nav>` no longer scrolls; its viewport does. ([design#OSS2117])
+- `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `items-*`) on `TabsNav` no longer reaches them. A height on `TabsNav` still sets the height of the row. The `<nav>` no longer scrolls; its viewport does. ([design#OSS2117])
 
 #### Tooltip
 

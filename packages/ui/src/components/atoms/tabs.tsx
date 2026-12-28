@@ -114,12 +114,13 @@ function TabsNav({ className, children, ...props }: React.ComponentProps<"nav">)
     <ScrollRow
       render={<nav />}
       data-slot="tabs-nav"
-      className={cn("text-muted-foreground max-w-full", className)}
+      className={cn("text-muted-foreground flex h-9 max-w-full", className)}
       {...props}
     >
-      {/* The padding keeps the focus ring and the underline inside the
+      {/* The viewport fills the nav, so a height set on TabsNav reaches the
+          links. The padding keeps the focus ring and the underline inside the
           scroll box, which clips everything outside it. */}
-      <ScrollRowViewport className="flex h-9 items-center gap-1 p-0.75">
+      <ScrollRowViewport className="flex min-w-0 flex-1 items-center gap-1 p-0.75">
         {children}
       </ScrollRowViewport>
     </ScrollRow>
