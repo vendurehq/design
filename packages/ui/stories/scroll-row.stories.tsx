@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import * as React from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
 import { DirectionProvider } from '../src/components/atoms/direction.tsx';
@@ -100,13 +101,63 @@ export const EndOfTheRow: Story = {
   ),
   play: async ({ canvasElement }) => {
     const { viewport, end } = rowParts(canvasElement);
+    const place = end.getBoundingClientRect();
     await user.hover(end);
-    viewport.scrollTo({ left: viewport.scrollWidth, behavior: 'instant' });
-    await waitFor(() => expect(viewport).not.toHaveAttribute('data-overflow-end'));
+    // Click the end button until the row is at its end, as a reader would.
+    // Each click waits for its smooth scroll to end, as a reader's would.
+    for (let step = 0; step < 10 && viewport.hasAttribute('data-overflow-end'); step++) {
+      const ended = new Promise((resolve) => {
+        viewport.addEventListener('scrollend', resolve, { once: true });
+        setTimeout(resolve, 2000);
+      });
+      await user.click(end);
+      await ended;
+    }
+    await expect(viewport).not.toHaveAttribute('data-overflow-end');
+    // Still shown, disabled and where it was, so another click lands on it.
     await expect(end).toHaveAttribute('data-shown');
     await expect(end).toHaveAttribute('aria-disabled', 'true');
+    await expect(end.getBoundingClientRect().x).toBe(place.x);
+    const scrolled = viewport.scrollLeft;
+    await user.click(end);
+    await expect(viewport.scrollLeft).toBe(scrolled);
     await user.unhover(end);
     await waitFor(() => expect(end).not.toHaveAttribute('data-shown'));
+  },
+};
+
+/**
+ * A row that starts out fitting gets its fade and buttons when items are
+ * added, and loses them when the items go again.
+ */
+export const ContentChanges: Story = {
+  render: function Render() {
+    const [count, setCount] = React.useState(3);
+    return (
+      <div className="flex w-80 max-w-full flex-col gap-3">
+        <Categories count={count} />
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => setCount(categories.length)}>
+            Add items
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setCount(3)}>
+            Remove items
+          </Button>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const viewport = canvasElement.querySelector('[data-slot=scroll-row-viewport]');
+    await expect(viewport).not.toHaveAttribute('data-overflow-end');
+    await expect(canvasElement.querySelector('[data-slot=scroll-row-edge]')).toBeNull();
+    await user.click(canvas.getByRole('button', { name: 'Add items' }));
+    await waitFor(() => expect(viewport).toHaveAttribute('data-overflow-end'));
+    await expect(canvasElement.querySelector('[data-slot=scroll-row-edge]')).not.toBeNull();
+    await user.click(canvas.getByRole('button', { name: 'Remove items' }));
+    await waitFor(() => expect(viewport).not.toHaveAttribute('data-overflow-end'));
+    await expect(canvasElement.querySelector('[data-slot=scroll-row-edge]')).toBeNull();
   },
 };
 
@@ -193,5 +244,10 @@ export const RightToLeft: Story = {
     await expect(end.closest('[data-edge]')?.className).toContain('left-0');
     await user.click(end);
     await waitFor(() => expect(viewport.scrollLeft).toBeLessThan(0));
+    await waitFor(() => expect(viewport).toHaveAttribute('data-overflow-start'));
+    // At the end of the row, on the left, the end edge stops fading.
+    viewport.scrollTo({ left: -viewport.scrollWidth, behavior: 'instant' });
+    await waitFor(() => expect(viewport).not.toHaveAttribute('data-overflow-end'));
+    await expect(viewport).toHaveAttribute('data-overflow-start');
   },
 };
