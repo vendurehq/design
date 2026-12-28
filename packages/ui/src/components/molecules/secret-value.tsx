@@ -170,10 +170,7 @@ function layerFor(chip: HTMLElement, need: number, rtl: boolean) {
     if (need + GAP <= full - fade) return { full, fade, scrolls: false };
   }
   const fade = Math.max(0, Math.min(FADE, room - (contents.at(-1)?.end ?? room - FADE)));
-  // A text that scrolls ends at the room's end with no soft end: its
-  // ScrollRow fades each edge that hides text, and that fade says there is more.
-  if (need + GAP > room - fade) return { full: room, fade: 0, scrolls: true };
-  return { full: room, fade, scrolls: false };
+  return { full: room, fade, scrolls: need + GAP > room - fade };
 }
 
 /**
@@ -236,7 +233,7 @@ function useReveal(loadValue: () => Promise<string>, loadError: string) {
 // The chip in px, set by the component after it measures: `--rest` (its
 // width at rest), `--full` (the width of the open layer), `--text-x` (where
 // the dots start), `--fade` (the length of the soft end, 0 when the chip
-// covers nothing and shows all of its text) and `--scrolled`.
+// covers nothing and shows all of its text).
 const ROOT_STYLE = {
   // The front of the motion is soft. A chip that covers nothing ends hard.
   '--soft': `max(var(--fade, 0px), (1 - var(${PROGRESS})) * var(--spacing) * 8)`,
@@ -350,7 +347,7 @@ function SecretValue({
 
   // A text that is too long scrolls sideways in a ScrollRow: the edge that
   // hides text fades, and a mouse gets scroll buttons. Scrolled to the end,
-  // the last character stops 8px before the end of the chip.
+  // the last character stops 8px before the soft end of the chip.
   const valueText =
     value === null ? null : (
       <ScrollRow>
@@ -368,6 +365,8 @@ function SecretValue({
             'block cursor-text py-1 whitespace-pre outline-none select-text [text-align:match-parent]',
             'not-data-open:opacity-0 not-data-open:blur-xs motion-reduce:opacity-100 motion-reduce:transition-none',
             failed && 'text-destructive-text font-sans',
+            // Only a text that is too long scrolls, and then it takes focus.
+            !scrolls && 'overflow-x-clip',
             scrolls &&
               "after:inline-block after:w-[calc(var(--fade)+var(--spacing)*2)] after:content-['']",
           )}
