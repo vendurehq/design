@@ -46,25 +46,17 @@ describe('ScrollRow', () => {
     );
   });
 
-  test('the scroll buttons are for a fine pointer only, out of the tab order and hidden from assistive technology', () => {
+  test('a row that fits renders no scroll buttons', () => {
+    // The row has nothing to scroll until the browser measures it. The buttons
+    // (fine pointer only, out of the tab order, aria-hidden) are checked in the
+    // ScrollRow stories, where the row overflows.
     const html = render(
       <ScrollRow>
         <ScrollRowViewport>Items</ScrollRowViewport>
       </ScrollRow>,
     );
-    const edges = html.match(/<div aria-hidden="true" data-slot="scroll-row-edge"[^>]*>/g) ?? [];
-    expect(edges).toHaveLength(2);
-    for (const edge of edges) {
-      expect(edge).toContain('hidden');
-      expect(edge).toContain('pointer-fine:flex');
-      expect(edge).toContain('motion-reduce:transition-none');
-    }
-    const buttons = html.match(/<button[^>]*data-slot="scroll-row-button"[^>]*>/g) ?? [];
-    expect(buttons).toHaveLength(2);
-    for (const button of buttons) {
-      expect(button).toContain('tabindex="-1"');
-      expect(button).toContain('type="button"');
-    }
+    expect(html).not.toContain('data-slot="scroll-row-edge"');
+    expect(html).not.toContain('<button');
   });
 
   test('render sets the element of each part, and props reach it', () => {

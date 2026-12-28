@@ -76,7 +76,8 @@ export const Default: Story = {
     const { viewport, start, end } = rowParts(canvasElement);
     await expect(viewport).toHaveAttribute('data-overflow-end');
     await expect(viewport).not.toHaveAttribute('data-overflow-start');
-    // The buttons are for the pointer only.
+    // The buttons are for a fine pointer only.
+    await expect(end.closest('[data-edge]')?.className).toContain('pointer-fine:flex');
     await expect(end).toHaveAttribute('tabindex', '-1');
     await expect(end.closest('[aria-hidden="true"]')).not.toBeNull();
     await expect(start).toHaveAttribute('aria-disabled', 'true');
@@ -117,11 +118,10 @@ export const Fits: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const { viewport, start, end } = rowParts(canvasElement);
+    const viewport = canvasElement.querySelector('[data-slot=scroll-row-viewport]');
     await expect(viewport).not.toHaveAttribute('data-overflow-start');
     await expect(viewport).not.toHaveAttribute('data-overflow-end');
-    await expect(start).not.toHaveAttribute('data-shown');
-    await expect(end).not.toHaveAttribute('data-shown');
+    await expect(canvasElement.querySelector('[data-slot=scroll-row-edge]')).toBeNull();
   },
 };
 

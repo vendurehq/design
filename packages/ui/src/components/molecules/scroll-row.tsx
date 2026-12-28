@@ -165,18 +165,22 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
         children: (
           <>
             {children}
-            {(['start', 'end'] as const).map((edge) => (
-              <ScrollRowButton
-                key={edge}
-                edge={edge}
-                rtl={rtl}
-                shown={overflow[edge] || hovered === edge}
-                disabled={!overflow[edge]}
-                onPointerEnter={() => setHovered(edge)}
-                onPointerLeave={() => setHovered((current) => (current === edge ? null : current))}
-                onClick={() => scroll(edge)}
-              />
-            ))}
+            {/* A row that fits renders no buttons. */}
+            {(overflow.start || overflow.end) &&
+              (['start', 'end'] as const).map((edge) => (
+                <ScrollRowButton
+                  key={edge}
+                  edge={edge}
+                  rtl={rtl}
+                  shown={overflow[edge] || hovered === edge}
+                  disabled={!overflow[edge]}
+                  onPointerEnter={() => setHovered(edge)}
+                  onPointerLeave={() =>
+                    setHovered((current) => (current === edge ? null : current))
+                  }
+                  onClick={() => scroll(edge)}
+                />
+              ))}
           </>
         ),
       },
