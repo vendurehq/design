@@ -46,15 +46,15 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
 };
 
 // The viewport scrolls sideways with no scrollbar: the fade and the buttons
-// say that there is more. Each edge with content past it fades out over 32px,
-// the length of the Table's scroll cue; the fade is a mask, so it needs no
-// background colour and works on any surface. A row that fits has no mask.
-// Where the browser has scroll-driven animations, the fade grows over the
-// first 32px of the scroll and shrinks over the last 32px, so it follows the
-// scroll and is gone at each end. Elsewhere it switches with the
-// `data-overflow-*` marks. The viewport sets no transition, so the part it
-// renders keeps its own. `scroll-padding-inline` is the fade plus 4px, so a focused item
-// stops clear of the fade and of the button inside it.
+// say that there is more. Each edge with content past it fades out over up to
+// 32px, the length of the Table's scroll cue; the fade is a mask, so it needs
+// no background colour and works on any surface. A row that fits has no mask.
+// The row writes how far the content runs past each edge (`--scroll-row-start`,
+// `--scroll-row-end`) on every scroll, so a fade grows over the first 32px of
+// the scroll, shrinks over the last 32px and is gone at each end. The viewport
+// sets no transition or animation, so the part it renders keeps its own.
+// `scroll-padding-inline` is the fade plus 4px, so a focused item stops clear
+// of the fade and of the button inside it.
 // The focus ring of a focusable viewport is drawn inside it, where the mask
 // would fade it, so while it shows, a 2px frame under it stays opaque.
 // Tailwind reads class names from this source as written, so each one is
@@ -62,9 +62,7 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
 const viewportClass = [
   'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-9',
   '[--scroll-row-fade-size:calc(var(--spacing)*8)] [--scroll-row-to:right] data-rtl:[--scroll-row-to:left]',
-  'data-overflow-start:[--scroll-row-fade-start:var(--scroll-row-fade-size)] data-overflow-end:[--scroll-row-fade-end:var(--scroll-row-fade-size)]',
-  'supports-[animation-timeline:scroll()]:[animation-name:scroll-row-fade-start,scroll-row-fade-end] supports-[animation-timeline:scroll()]:[animation-duration:auto] supports-[animation-timeline:scroll()]:[animation-timing-function:linear] supports-[animation-timeline:scroll()]:[animation-fill-mode:both]',
-  'supports-[animation-timeline:scroll()]:[animation-timeline:scroll(self_inline),scroll(self_inline)] supports-[animation-timeline:scroll()]:[animation-range:0px_var(--scroll-row-fade-size),calc(100%_-_var(--scroll-row-fade-size))_100%]',
+  '[--scroll-row-fade-start:min(var(--scroll-row-start,0px),var(--scroll-row-fade-size))] [--scroll-row-fade-end:min(var(--scroll-row-end,0px),var(--scroll-row-fade-size))]',
   '[--scroll-row-fade:linear-gradient(to_var(--scroll-row-to),transparent,black_var(--scroll-row-fade-start),black_calc(100%_-_var(--scroll-row-fade-end)),transparent)]',
   'data-overflow-start:[mask-image:var(--scroll-row-fade)] data-overflow-end:[mask-image:var(--scroll-row-fade)]',
   'focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip)] focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip),var(--scroll-row-ring-strip)] [--scroll-row-ring-strip:linear-gradient(black,black)]',
@@ -100,12 +98,17 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
   const [hovered, setHovered] = React.useState<Edge | null>(null);
 
   // Measure before the first paint, so an overflowing row shows its fade from
-  // the start. The scroll listener and the observers keep the marks current;
-  // the state changes only when an edge starts or stops hiding content.
+  // the start. The scroll listener and the observers keep the marks and the
+  // fade lengths current; the state changes only when an edge starts or stops
+  // hiding content.
   React.useLayoutEffect(() => {
     if (!viewport) return;
     const update = () => {
       const { start, end } = overflowAtEdges(viewport);
+      // The fade lengths follow the scroll. A style write, not state: it
+      // changes on every scroll event and renders nothing.
+      viewport.style.setProperty('--scroll-row-start', `${start}px`);
+      viewport.style.setProperty('--scroll-row-end', `${end}px`);
       // `scrollWidth` and `clientWidth` are rounded, so at the end of the
       // scroll up to 1px can still seem hidden. That is not worth a cue.
       const next = { start: start > 1, end: end > 1 };

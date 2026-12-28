@@ -292,7 +292,7 @@ behavior you need instead of rebuilding it from atoms.
 
 > **CodeBlock texts.** `labels` translates the texts of one block: `copyCode`, `copied`, `terminal`, `code`, `showLess`, `showMore`, `copyFor`, `copiedFor` and `copyOptions`. `copyFor` and `copiedFor` hold `{option}`, the label of a copy option. `showMore` holds `{count}`, the number of hidden lines, formatted with `FormatProvider`'s `locale`: `labels={{ showMore: 'Afficher {count} lignes de plus' }}`. Each text also reads `messages.codeBlock`, and `labels` wins.
 
-> **ScrollRow.** A row that scrolls sideways and shows it: each edge with content past it fades, and with a mouse or trackpad a chevron button sits at each edge while the pointer is over the row. Touch gets the fade only, and a row that fits shows nothing. The row has no scrollbar. `<ScrollRow><ScrollRowViewport className="flex gap-1">{items}</ScrollRowViewport></ScrollRow>`. Both parts take `render` (`<ScrollRow render={<nav />}>`). TabsNav, TabsList, a horizontal ScrollArea, CodeBlock and SecretValue use it. The fade needs `@vendure-io/design-tokens/css/theme` from the same release.
+> **ScrollRow.** A row that scrolls sideways and shows it: each edge with content past it fades, and with a mouse or trackpad a chevron button sits at each edge while the pointer is over the row. Touch gets the fade only, and a row that fits shows nothing. The row has no scrollbar. `<ScrollRow><ScrollRowViewport className="flex gap-1">{items}</ScrollRowViewport></ScrollRow>`. Both parts take `render` (`<ScrollRow render={<nav />}>`). TabsNav, TabsList, a horizontal ScrollArea, CodeBlock and SecretValue use it.
 
 > **Timeline.** A feed of events about one thing, newest first, on one rail: `<Timeline><TimelineItem><TimelineMarker tone="warning" /><TimelineContent><TimelineTitle>The server restarted.</TimelineTitle><TimelineMeta><RelativeTime value={at} /></TimelineMeta></TimelineContent></TimelineItem></Timeline>`. A TimelineMarker with children (an icon) replaces the 8px dot. TimelineDetail holds a note or an amount under the meta line. TimelineLink makes the whole entry open a page. For days, put a TimelineGroupHeading before each day's Timeline. An entry added while the page is ope
 > **Checklist.** A short list of steps a person completes, with its progress: setting up a project or a store. Import from `@vendure-io/ui/components/molecules/checklist/checklist`.
@@ -1405,7 +1405,6 @@ The old API no longer works, or it gives a different result. Change each call si
 - The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
 
 - The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways; a list that scrolls keeps its scrollbar. ([design#OSS2117])
-- The theme CSS registers `--scroll-row-fade-start` and `--scroll-row-fade-end` and the `scroll-row-fade-start` and `scroll-row-fade-end` keyframes for ScrollRow. Without them a ScrollRow fades at a fixed length. ([design#OSS2117])
 
 ### Breaks in the next `@vendure-io/design-lint` minor
 

@@ -352,41 +352,6 @@ const keyframesCss = Object.entries(keyframes)
   .map(([name, steps]) => buildKeyframes(name, steps as Record<string, Record<string, string>>))
   .join('\n\n');
 
-// ScrollRow (@vendure-io/ui) fades each edge with the viewport's own scroll.
-// Its fade lengths animate, and a custom property animates only when it is
-// registered. They live here, loaded with the theme, so no row has to insert a
-// stylesheet at run time.
-const scrollRowCss = [
-  '/* ScrollRow (@vendure-io/ui): each edge fade grows and shrinks with the',
-  "   viewport's own scroll. A custom property animates only when it is",
-  '   registered. */',
-  ...(['start', 'end'] as const).flatMap((edge) => [
-    `@property --scroll-row-fade-${edge} {`,
-    '  syntax: "<length>";',
-    '  inherits: false;',
-    '  initial-value: 0px;',
-    '}',
-    '',
-  ]),
-  '@keyframes scroll-row-fade-start {',
-  '  from {',
-  '    --scroll-row-fade-start: 0px;',
-  '  }',
-  '  to {',
-  '    --scroll-row-fade-start: var(--scroll-row-fade-size);',
-  '  }',
-  '}',
-  '',
-  '@keyframes scroll-row-fade-end {',
-  '  from {',
-  '    --scroll-row-fade-end: var(--scroll-row-fade-size);',
-  '  }',
-  '  to {',
-  '    --scroll-row-fade-end: 0px;',
-  '  }',
-  '}',
-].join('\n');
-
 // text-style-* utilities — named type compositions (font, size, weight,
 // tracking, leading, line breaking). Type only, no color.
 function buildTextStyleUtility(name: string, props: Record<string, string>): string {
@@ -415,8 +380,6 @@ const themeCss = [
   '}',
   '',
   keyframesCss,
-  '',
-  scrollRowCss,
   '',
   textStyleCss,
   '',
