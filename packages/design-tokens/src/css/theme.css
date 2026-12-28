@@ -380,6 +380,39 @@
   }
 }
 
+/* ScrollRow (@vendure-io/ui): each edge fade grows and shrinks with the
+   viewport's own scroll. A custom property animates only when it is
+   registered. */
+@property --scroll-row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes scroll-row-fade-start {
+  from {
+    --scroll-row-fade-start: 0px;
+  }
+  to {
+    --scroll-row-fade-start: var(--scroll-row-fade-size);
+  }
+}
+
+@keyframes scroll-row-fade-end {
+  from {
+    --scroll-row-fade-end: var(--scroll-row-fade-size);
+  }
+  to {
+    --scroll-row-fade-end: 0px;
+  }
+}
+
 @utility text-style-page-title {
   font-family: "Inter Variable", "Inter", "Inter Fallback", system-ui, sans-serif;
   font-size: 1.375rem;

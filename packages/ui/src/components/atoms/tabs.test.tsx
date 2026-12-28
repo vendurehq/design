@@ -13,8 +13,7 @@ describe('TabsNav and TabsLink', () => {
         <TabsLink href="/invoices">Invoices</TabsLink>
       </TabsNav>,
     );
-    // The ScrollRow's shared <style> comes first; React hoists it into the head.
-    expect(html.replace(/^<style[^]*?<\/style>/, '')).toMatch(/^<nav[^>]*aria-label="Billing sections"/);
+    expect(html).toMatch(/^<nav[^>]*aria-label="Billing sections"/);
     expect(html).not.toContain('role="tab');
     expect(html).toContain('href="/overview"');
   });
