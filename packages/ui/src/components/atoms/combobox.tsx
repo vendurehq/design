@@ -440,7 +440,7 @@ function ComboboxList({ className, children, ref, ...props }: ComboboxPrimitive.
         data-slot="combobox-list"
         aria-busy={paging?.isLoading || undefined}
         className={cn(
-          "max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
+          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
           className
         )}
         {...props}

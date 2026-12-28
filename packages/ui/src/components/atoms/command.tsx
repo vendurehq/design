@@ -136,7 +136,7 @@ function CommandList({
       data-slot="command-list"
       data-highlight={slidingHighlight ? "slide" : undefined}
       className={cn(
-        "max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-command-palette:max-h-95 *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-command-palette:max-h-95 *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
         className
       )}
       {...props}
