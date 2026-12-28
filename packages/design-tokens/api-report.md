@@ -724,7 +724,6 @@ export declare const textStyles: {
 @custom-variant data-vertical
 @keyframes accordion-down
 @keyframes accordion-up
-@utility no-scrollbar
 ```
 
 ## `@vendure-io/design-tokens/css/theme`
