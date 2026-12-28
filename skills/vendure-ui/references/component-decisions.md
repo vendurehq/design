@@ -905,7 +905,7 @@ Components: `ScrollRow`, `ScrollRowViewport`.
 
 - **Built in where rows scroll:** TabsNav, TabsList, ScrollArea, CodeBlock and SecretValue scroll sideways with it already. Use ScrollRow with a ScrollRowViewport for any other row, such as chips or actions that can outgrow a narrow card.
 - **Hide a scrollbar only with the cues:** A scrolling box keeps its scrollbar. Only a ScrollRow hides it, because its fade shows that content is hidden and its buttons let a mouse reach it. A touch screen gets the fade and swipes.
-- **The keyboard moves through the items:** The scroll buttons are out of the tab order. Put focusable items in the row: a focused item scrolls into view and stops clear of the fade.
+- **The keyboard moves through the items:** The scroll buttons are out of the tab order. Put focusable items in the row: a focused item scrolls into view and stops clear of the fade. A row with nothing to focus, such as a row of status chips, gives its ScrollRowViewport tabIndex={0}, role="group" and an aria-label, so the keyboard can scroll it in every browser.
 
 **Instead of:**
 

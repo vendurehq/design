@@ -1962,7 +1962,7 @@ export const uiGuidance = [
       },
       {
         title: 'The keyboard moves through the items',
-        body: 'The scroll buttons are out of the tab order. Put focusable items in the row: a focused item scrolls into view and stops clear of the fade.',
+        body: 'The scroll buttons are out of the tab order. Put focusable items in the row: a focused item scrolls into view and stops clear of the fade. A row with nothing to focus, such as a row of status chips, gives its ScrollRowViewport tabIndex={0}, role="group" and an aria-label, so the keyboard can scroll it in every browser.',
       },
     ],
     replaces: [

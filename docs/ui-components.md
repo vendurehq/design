@@ -1351,7 +1351,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### ScrollArea
 
-- A horizontal ScrollArea has no scrollbar. Its content scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. Remove `<ScrollBar orientation="horizontal" />`; it renders nothing. ([design#OSS2117])
+- A horizontal ScrollArea has no scrollbar. Its content scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. Remove `<ScrollBar orientation="horizontal" />`; it is hidden. ([design#OSS2117])
 - The root and the viewport are ScrollRow parts. Their `data-slot` stays `scroll-area` and `scroll-area-viewport`. ([design#OSS2117])
 
 #### Sidebar and SheetContent
@@ -1382,7 +1382,7 @@ The old API no longer works, or it gives a different result. Change each call si
 #### Tabs, TabsList and TabsNav
 
 - A row of tabs wider than its room scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
-- `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. ([design#OSS2117])
+- `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. A class on `TabsList` that placed it in the `Tabs` column (`self-center`, `self-end`, `ms-auto`) now applies in the row's viewport, where `self-*` aligns it vertically; put it on a wrapper instead. ([design#OSS2117])
 - `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `items-*`) on `TabsNav` no longer reaches them. A height on `TabsNav` still sets the height of the row. The `<nav>` no longer scrolls; its viewport does. ([design#OSS2117])
 
 #### Tooltip
