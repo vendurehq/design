@@ -1070,7 +1070,7 @@ import {
 
 - Keys are column ids: the column's `id`, else its `accessorKey` with `.` replaced by `_` (`customer.name` becomes `customer_name`). Keys that match no column log a warning in development.
 - A missing or `undefined` entry renders the default line. `null` renders an empty cell.
-- The generated actions column (key `actions`) defaults to an icon-button-sized block and can be overridden. The generated select cell is always empty, because its checkbox is hidden until hover.
+- The generated actions column (key `actions`) defaults to an icon-button-sized block and can be overridden. The generated select cell is always empty.
 
 ### DataTable bulk actions
 

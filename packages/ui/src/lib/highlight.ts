@@ -1,12 +1,4 @@
-import {
-  transformerNotationDiff,
-  transformerNotationErrorLevel,
-  transformerNotationFocus,
-  transformerNotationHighlight,
-  transformerNotationWordHighlight,
-} from '@shikijs/transformers';
-import { createHighlighterCore, type ShikiTransformer } from 'shiki/core';
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import type { HighlighterCore, ShikiTransformer } from 'shiki/core';
 import type { ClipboardSource } from './clipboard.ts';
 import { githubLightReplacements } from './syntax-colors.ts';
 
@@ -16,7 +8,8 @@ import { githubLightReplacements } from './syntax-colors.ts';
  * notation transformers. Exported so consumers rendering highlighted HTML outside
  * of `CodeBlock` (e.g. custom docs pipelines) reuse the exact same setup instead
  * of duplicating it — and get the lazy per-language chunks instead of the full
- * Shiki bundle.
+ * Shiki bundle. Importing this module loads no part of Shiki: the first
+ * highlight loads the runtime, the themes and the grammar it needs.
  */
 
 const languageLoaders = {
@@ -47,21 +40,106 @@ const themeLoaders = [
   () => import('@shikijs/themes/github-dark-default').then((module) => module.default),
 ] as const;
 
-let highlighterPromise: ReturnType<typeof createHighlighterCore> | null = null;
+/**
+ * The bundled grammars that a grammar uses for fenced code and front matter but
+ * does not import itself (`embeddedLangsLazy` in `@shikijs/langs`). Without them
+ * that code renders in one color. Grammars such as `html` import the ones they
+ * embed, so they are not listed here.
+ */
+const lazyEmbeds: Partial<Record<SupportedLanguage, readonly SupportedLanguage[]>> = {
+  markdown: [
+    'css',
+    'html',
+    'ini',
+    'javascript',
+    'json',
+    'jsonc',
+    'python',
+    'shellscript',
+    'sql',
+    'tsx',
+    'typescript',
+    'yaml',
+  ],
+  mdx: [
+    'css',
+    'graphql',
+    'html',
+    'ini',
+    'javascript',
+    'json',
+    'markdown',
+    'python',
+    'shellscript',
+    'sql',
+    'tsx',
+    'typescript',
+    'yaml',
+  ],
+};
 
-function getHighlighter(): ReturnType<typeof createHighlighterCore> {
-  highlighterPromise ??= Promise.all([
+interface Shiki {
+  highlighter: HighlighterCore;
+  runtime: typeof import('./highlight-runtime.ts');
+}
+
+let shikiPromise: Promise<Shiki> | null = null;
+
+/** The runtime and the shared highlighter with both themes. A failed load is forgotten. */
+function loadShiki(): Promise<Shiki> {
+  shikiPromise ??= Promise.all([
+    import('./highlight-runtime.ts'),
     Promise.all(themeLoaders.map((loadTheme) => loadTheme())),
-    Promise.all(Object.values(languageLoaders).map((loadLanguage) => loadLanguage())),
-  ]).then(([themes, languages]) =>
-    createHighlighterCore({
-      themes,
-      langs: languages.flat(),
-      engine: createJavaScriptRegexEngine(),
-    }),
-  );
+  ])
+    .then(async ([runtime, themes]) => ({
+      runtime,
+      highlighter: await runtime.createHighlighterCore({
+        themes,
+        langs: [],
+        engine: runtime.createJavaScriptRegexEngine(),
+      }),
+    }))
+    .catch((error) => {
+      shikiPromise = null;
+      throw error;
+    });
 
-  return highlighterPromise;
+  return shikiPromise;
+}
+
+const languagePromises = new Map<SupportedLanguage, Promise<Shiki>>();
+
+/**
+ * Shiki with the grammar of `language` and the grammars it embeds. All parts
+ * load in parallel, and concurrent calls share one load. A failed load is
+ * forgotten, so the next call tries again.
+ */
+function loadLanguage(language: SupportedLanguage): Promise<Shiki> {
+  const loading = languagePromises.get(language);
+  if (loading) return loading;
+
+  const loaded = Promise.all([
+    loadShiki(),
+    languageLoaders[language](),
+    ...(lazyEmbeds[language] ?? []).map(loadLanguage),
+  ])
+    .then(async ([shiki, grammar]) => {
+      await shiki.highlighter.loadLanguage(grammar);
+      return shiki;
+    })
+    .catch((error) => {
+      languagePromises.delete(language);
+      throw error;
+    });
+  languagePromises.set(language, loaded);
+  return loaded;
+}
+
+/** The shared highlighter with every supported grammar. `highlightCode` loads only what it needs. */
+async function getHighlighter(): Promise<HighlighterCore> {
+  const languages = Object.keys(languageLoaders) as SupportedLanguage[];
+  await Promise.all(languages.map(loadLanguage));
+  return (await loadShiki()).highlighter;
 }
 
 /** Text that may hold a `[!code ...]` notation. Shiki matches its name in any case. */
@@ -92,8 +170,6 @@ function withoutNotations(source: string, shown: string): string {
   return (source.slice(0, end) + shown.slice(end)).trimEnd();
 }
 
-type Highlighter = Awaited<ReturnType<typeof getHighlighter>>;
-
 /**
  * Tells, for each source line, whether its last `[!code` is in a comment:
  * `true` when it is, `false` when it is code, `undefined` without one. Shiki
@@ -103,7 +179,7 @@ type Highlighter = Awaited<ReturnType<typeof getHighlighter>>;
  * the copy keeps it. `ini` also stands in for languages without a grammar, so
  * there only a string is known not to be a comment.
  */
-function notationFinder(highlighter: Highlighter, code: string, language: SupportedLanguage) {
+function notationFinder(highlighter: HighlighterCore, code: string, language: SupportedLanguage) {
   const grammar = highlighter.getLanguage(language);
   const lines = code.split(/\r?\n/);
   let last = lines.length - 1;
@@ -234,39 +310,44 @@ function highlight(code: string, language: SupportedLanguage): Promise<Highlight
   const cached = highlightedCodeCache.get(cacheKey);
   if (cached) return cached;
 
-  const highlighted = getHighlighter().then(async (highlighter) => {
-    let shownLines: HighlightedCode['shownLines'] = [];
-    // Code without a notation skips the scope pass and renders as before. If the
-    // pass fails, the block renders as before and Copy gives the code as written.
-    let endsInComment: EndsInComment | undefined;
-    try {
-      if (NOTATION.test(code)) endsInComment = notationFinder(highlighter, code, language);
-    } catch {}
-    const [pad, unpad] = endsInComment ? transformersKeepingLiterals(endsInComment) : [];
-    const html = await highlighter.codeToHtml(code, {
-      lang: language,
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark-default',
-      },
-      // github-light's orange is too faint on a card; see syntax-colors.ts.
-      colorReplacements: { 'github-light': githubLightReplacements },
-      transformers: [
-        ...(pad ? [pad] : []),
-        transformerNotationDiff({ matchAlgorithm: 'v3' }),
-        transformerNotationHighlight({ matchAlgorithm: 'v3' }),
-        transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
-        transformerNotationFocus({ matchAlgorithm: 'v3' }),
-        transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
-        ...(unpad ? [unpad] : []),
-        // Last: it reads what the others removed.
-        transformerShownLines((lines) => {
-          shownLines = lines;
-        }),
-      ],
+  const highlighted = loadLanguage(language)
+    .then(async ({ highlighter, runtime }) => {
+      let shownLines: HighlightedCode['shownLines'] = [];
+      // Code without a notation skips the scope pass and renders as before. If the
+      // pass fails, the block renders as before and Copy gives the code as written.
+      let endsInComment: EndsInComment | undefined;
+      try {
+        if (NOTATION.test(code)) endsInComment = notationFinder(highlighter, code, language);
+      } catch {}
+      const [pad, unpad] = endsInComment ? transformersKeepingLiterals(endsInComment) : [];
+      const html = await highlighter.codeToHtml(code, {
+        lang: language,
+        themes: {
+          light: 'github-light',
+          dark: 'github-dark-default',
+        },
+        // github-light's orange is too faint on a card; see syntax-colors.ts.
+        colorReplacements: { 'github-light': githubLightReplacements },
+        transformers: [
+          ...(pad ? [pad] : []),
+          runtime.transformerNotationDiff({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationHighlight({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationWordHighlight({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationFocus({ matchAlgorithm: 'v3' }),
+          runtime.transformerNotationErrorLevel({ matchAlgorithm: 'v3' }),
+          ...(unpad ? [unpad] : []),
+          // Last: it reads what the others removed.
+          transformerShownLines((lines) => {
+            shownLines = lines;
+          }),
+        ],
+      });
+      return { html, shownLines, endsInComment };
+    })
+    .catch((error) => {
+      highlightedCodeCache.delete(cacheKey);
+      throw error;
     });
-    return { html, shownLines, endsInComment };
-  });
   highlightedCodeCache.set(cacheKey, highlighted);
   return highlighted;
 }

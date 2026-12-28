@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import { getStoryContext } from '@storybook/test-runner';
-import { configureAxe, getViolations, injectAxe } from 'axe-playwright';
+import { configureAxe, type getAxeResults, injectAxe } from 'axe-playwright';
 
 // Violations at these impact levels fail the build. `minor`/`moderate` findings
 // are logged but non-blocking, matching axe-core's own severity scale. One of
@@ -422,6 +422,20 @@ async function settle(page: Page, quietMs: number) {
   }
 }
 
+declare global {
+  interface Window {
+    /** The axe instance that `preVisit` injected into this page. */
+    __a11yGateAxe?: {
+      run: (
+        context: Parameters<typeof getAxeResults>[1],
+        options: Parameters<typeof getAxeResults>[2],
+      ) => ReturnType<typeof getAxeResults>;
+      /** axe-core sets this while a run is in progress. */
+      _running?: boolean;
+    };
+  }
+}
+
 const config: TestRunnerConfig = {
   async preVisit(page) {
     // The runner renders every story of a file in one page, so the browser's
@@ -432,27 +446,40 @@ const config: TestRunnerConfig = {
     // order. A real key press puts the page back in keyboard modality, the
     // state a fresh page starts in. Shift alone types nothing.
     await page.keyboard.press('Shift');
-    await injectAxe(page);
-    // Placeholder text is a hint, not content: the v3 look sets it in
-    // `faint-foreground`, below 4.5:1. Fields mark it with `data-placeholder`
-    // (Select, Combobox and the date pickers; a native ::placeholder is never
-    // scanned), so the contrast rule skips it. All other text is still checked.
-    //
-    // Base UI renders focus guards (`[data-base-ui-focus-guard]`) around some
-    // popups, such as the open NavigationMenu. They are aria-hidden and
-    // tabbable on purpose: they catch Tab at the popup edge and move focus into
-    // it. Base UI says to exclude them from axe (mui/base-ui#5237); removing
-    // `aria-hidden` raises `aria-required-children` instead. Only this rule
-    // skips them.
-    await configureAxe(page, {
-      rules: [
-        { id: 'color-contrast', selector: '*:not([data-placeholder])' },
-        {
-          id: 'aria-hidden-focus',
-          selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])',
-        },
-      ],
-    });
+    // The test-runner renders all stories of a file in one page, so reuse the
+    // axe that this hook injected there earlier. A new page (the next file, or
+    // a retry after a navigation) has none yet. The scan never uses a global
+    // `axe` from another source. An instance that is still busy with a scan
+    // that timed out would refuse to run, so inject a new one in its place.
+    const injected = await page.evaluate(
+      () => typeof window.__a11yGateAxe?.run === 'function' && !window.__a11yGateAxe._running,
+    );
+    if (!injected) {
+      await injectAxe(page);
+      // Placeholder text is a hint, not content: the v3 look sets it in
+      // `faint-foreground`, below 4.5:1. Fields mark it with `data-placeholder`
+      // (Select, Combobox and the date pickers; a native ::placeholder is never
+      // scanned), so the contrast rule skips it. All other text is still checked.
+      //
+      // Base UI renders focus guards (`[data-base-ui-focus-guard]`) around some
+      // popups, such as the open NavigationMenu. They are aria-hidden and
+      // tabbable on purpose: they catch Tab at the popup edge and move focus into
+      // it. Base UI says to exclude them from axe (mui/base-ui#5237); removing
+      // `aria-hidden` raises `aria-required-children` instead. Only this rule
+      // skips them.
+      await configureAxe(page, {
+        rules: [
+          { id: 'color-contrast', selector: '*:not([data-placeholder])' },
+          {
+            id: 'aria-hidden-focus',
+            selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])',
+          },
+        ],
+      });
+      await page.evaluate(() => {
+        window.__a11yGateAxe = window.axe;
+      });
+    }
   },
   async postVisit(page, context) {
     const storyContext = await getStoryContext(page, context);
@@ -484,11 +511,19 @@ const config: TestRunnerConfig = {
       // The scan covers the whole body: popups render in portals, outside the
       // story root, and a popup the play function leaves open is part of the
       // story. Storybook's own docs container is hidden in story mode.
-      const violations = await getViolations(
-        page,
-        { include: [['body']], exclude: [['#storybook-docs']] },
-        storyContext.parameters?.a11y?.config,
-      );
+      const violations = await page.evaluate(async (options) => {
+        const axe = window.__a11yGateAxe;
+        if (!axe) {
+          throw new Error('The axe that preVisit injects is missing from the page.');
+        }
+        // Return only the violations. The full axe result also holds every
+        // pass, which is large and is not read here.
+        const results = await axe.run(
+          { include: [['body']], exclude: [['#storybook-docs']] },
+          { resultTypes: ['violations'], ...options },
+        );
+        return results.violations;
+      }, storyContext.parameters?.a11y?.config);
       const blocking = violations.filter((violation) =>
         BLOCKING_IMPACTS.has(violation.impact ?? ''),
       );

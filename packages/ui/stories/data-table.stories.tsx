@@ -57,6 +57,7 @@ import { StatusBadge } from '../src/components/molecules/status-badge.tsx';
 import { EmptyState } from '../src/components/molecules/state-views/empty-state.tsx';
 import { cn } from '../src/lib/utils.ts';
 import type { Tone } from '../src/lib/state-dictionary.ts';
+import { afterEffects } from './after-effects.ts';
 import { type OrderState, orderStates } from './order-states.tsx';
 import { expectPx, PIXEL_TOLERANCE } from './pixel.ts';
 
@@ -718,7 +719,9 @@ export const LoadingWithExpectedTotal: Story = {
       within(canvasElement).getAllByRole('button', { name: 'Create order' }),
     ).toHaveLength(1);
     // The hook stores the loaded total for the next visit.
-    await expect(localStorage.getItem(`${LIST_TOTAL_PREFIX}story:loaded`)).toBe('3');
+    await waitFor(() =>
+      expect(localStorage.getItem(`${LIST_TOTAL_PREFIX}story:loaded`)).toBe('3'),
+    );
   },
 };
 
@@ -1681,6 +1684,7 @@ export const Messages: Story = {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     const selectAll = canvas.getByRole('checkbox', { name: 'Alle Zeilen auswählen' });
+    await afterEffects();
     await userEvent.hover(selectAll);
     await expect(await body.findByText('Alle auf dieser Seite auswählen')).toBeInTheDocument();
     await userEvent.click(selectAll);
@@ -4382,6 +4386,7 @@ export const Deployments: Story = {
     await step('the tooltip opens beside the status: its label, its time and the rows next to it stay readable', async () => {
       const overlaps = (a: DOMRect, b: DOMRect) =>
         a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      await afterEffects();
       // The first, a middle and the last row.
       for (const index of [0, 3, badges.length - 1]) {
         const badge = badges[index] as HTMLElement;

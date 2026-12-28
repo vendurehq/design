@@ -1,0 +1,40 @@
+{
+  "name": "@vendure-io/ui",
+  "namedInputs": {
+    "srcProgram": ["default", "!{projectRoot}/stories/**/*", "!{projectRoot}/guidance/**/*"]
+  },
+  "targets": {
+    "check-types": {
+      "executor": "nx:noop",
+      "dependsOn": ["check-types:src", "check-types:consumer-lib", "check-types:stories"],
+      "inputs": ["srcProgram", "^default"]
+    },
+    "check-types:src": {
+      "command": "tsc --noEmit",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["^build"],
+      "inputs": ["srcProgram", "^default"],
+      "cache": true
+    },
+    "check-types:consumer-lib": {
+      "command": "tsc --noEmit -p tsconfig.consumer-lib.json",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["^build"],
+      "inputs": ["srcProgram", "^default"],
+      "cache": true
+    },
+    "check-types:stories": {
+      "command": "tsc --noEmit -p tsconfig.stories.json",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["^build"],
+      "inputs": ["default", "^default"],
+      "cache": true
+    }
+  }
+}

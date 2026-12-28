@@ -24,7 +24,11 @@ function overflowAtEdges(container: HTMLElement) {
 // `data-overflow-end` mark the edges that fade. A table that fits has no mask.
 // The focus ring is drawn inside the container, where the mask would fade it,
 // so while it shows, a 2px frame under it stays opaque.
+// The overflow lengths start at 0 here, in the class, so a Table inside a cell
+// does not inherit those of the outer table. They are inherited: a change
+// restyles every cell, so Table writes them only when they change.
 const scrollCue = [
+  "[--table-overflow-start:0px] [--table-overflow-end:0px]",
   "[--table-fade-start:min(var(--table-overflow-start,0px),calc(var(--spacing)*8))] [--table-fade-end:min(var(--table-overflow-end,0px),calc(var(--spacing)*8))]",
   "[--table-fade:linear-gradient(to_right,transparent,black_var(--table-fade-start),black_calc(100%_-_var(--table-fade-end)),transparent)]",
   "rtl:[--table-fade:linear-gradient(to_left,transparent,black_var(--table-fade-start),black_calc(100%_-_var(--table-fade-end)),transparent)]",
@@ -124,14 +128,21 @@ function Table({
     if (!container) {
       return
     }
+    const writeOverflow = (edge: "start" | "end", length: number) => {
+      const name = `--table-overflow-${edge}`
+      const value = `${length}px`
+      if ((container.style.getPropertyValue(name) || "0px") !== value) {
+        container.style.setProperty(name, value)
+      }
+    }
     const updateCue = () => {
       const { start, end } = overflowAtEdges(container)
       // `scrollWidth` and `clientWidth` are rounded, so at the end of the
       // scroll up to 1px can still seem hidden. That is not worth a cue.
       container.toggleAttribute("data-overflow-start", start > 1)
       container.toggleAttribute("data-overflow-end", end > 1)
-      container.style.setProperty("--table-overflow-start", `${start}px`)
-      container.style.setProperty("--table-overflow-end", `${end}px`)
+      writeOverflow("start", start)
+      writeOverflow("end", end)
     }
     const update = () => {
       setScrollable(container.scrollWidth > container.clientWidth)

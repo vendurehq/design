@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/dist",
       "!**/.turbo",
+      "!**/.nx",
       "!**/.changeset",
       "!**/bun.lock",
       "!**/storybook-static"

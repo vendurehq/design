@@ -254,8 +254,8 @@ const proseNames = new Set([
   'ValidatingCustomer',
 ]);
 
-function validateCoverage() {
-  const exported = publicComponents();
+async function validateCoverage() {
+  const exported = await publicComponents();
   const errors: string[] = [];
   const owner = new Map<string, string>();
   const named = (name: string, where: string) => {
@@ -335,7 +335,7 @@ function validateCoverage() {
   if (errors.length > 0) throw new Error(errors.join('\n'));
 }
 
-function validateCatalog() {
+async function validateCatalog() {
   const ids = uiGuidance.map((entry) => entry.id);
   const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
   if (duplicateIds.length > 0) {
@@ -368,7 +368,7 @@ function validateCatalog() {
     );
   }
 
-  validateCoverage();
+  await validateCoverage();
 
   for (const recipe of screenRecipes) {
     if (recipe.dashboardIntent.length === 0) {
@@ -382,7 +382,7 @@ function validateCatalog() {
   }
 }
 
-validateCatalog();
+await validateCatalog();
 
 const stale: string[] = [];
 for (const [path, content] of outputs) {

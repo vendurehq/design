@@ -70,6 +70,7 @@ import { fillMessage, useMessages } from '../../../lib/format-messages.ts';
 import { DataTableBulkActions, useSelectionCache } from './data-table-bulk-actions.tsx';
 // Relative: `data-table-helpers` is closed in the package exports.
 import {
+  applyColumnIndents,
   buildDisplayColumns,
   columnAlign,
   columnContentIndent,
@@ -80,7 +81,6 @@ import {
   PENDING_CLASS,
   resolveClearFilters,
   resolveSlot,
-  sameIndents,
   useControlledTableState,
   warnOnChange,
 } from './data-table-helpers.tsx';
@@ -329,6 +329,7 @@ function DataTableRowLink({
                   'in-data-click-selects:group-hover/row:opacity-45 in-data-click-selects:group-hover/row-link:opacity-100 in-data-click-selects:group-focus-visible/row-link:opacity-100',
                   'in-data-click-selects:group-hover/row-link:translate-x-0.5 in-data-click-selects:group-focus-visible/row-link:translate-x-0.5 rtl:in-data-click-selects:group-hover/row-link:-translate-x-0.5 rtl:in-data-click-selects:group-focus-visible/row-link:-translate-x-0.5',
                   'motion-reduce:translate-x-0!',
+                  'in-data-click-selects:[@media(hover:none)]:opacity-100',
                 )}
               />
             </span>
@@ -712,6 +713,29 @@ function ariaSort<TData>(
   return sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none';
 }
 
+/**
+ * Runs `measure` in a layout effect when the rows, the visible columns or the
+ * loading state change. A component, not a hook in DataTable: rendered after
+ * the body, its effect runs after the effects of the rows and before the effect
+ * in which Table measures its overflow. The measure then shares one layout with
+ * the reads of the rows, and Table measures the indented columns.
+ */
+function ColumnIndentMeasure({
+  measure,
+  rows,
+  visibleColumnKey,
+  isLoading,
+}: {
+  measure: () => void;
+  rows: unknown;
+  visibleColumnKey: string;
+  isLoading: boolean | undefined;
+}) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows and visible columns are what change the cell content
+  React.useLayoutEffect(measure, [rows, visibleColumnKey, isLoading]);
+  return null;
+}
+
 function DataTable<TData>({
   rows,
   columns,
@@ -875,9 +899,10 @@ function DataTable<TData>({
           // The checkboxes stay hidden until they're relevant: a header/row
           // checkbox reveals on hover of its row (the enclosing `group/*`), on
           // keyboard focus, or once it carries a checked/indeterminate state —
-          // so an idle table reads as content, not a selection grid. They're
-          // floated absolutely over the (zero-width) select cell so an empty
-          // selection reserves no gutter — no left gap to read as a bug.
+          // so an idle table reads as content, not a selection grid. A device
+          // without hover shows them always. They're floated absolutely over
+          // the (zero-width) select cell so an empty selection reserves no
+          // gutter — no left gap to read as a bug.
           header: ({ table }) => (
             <>
               <span
@@ -909,7 +934,7 @@ function DataTable<TData>({
                       }
                       aria-label={displayProps.current.l.selectAllRows}
                       className={cn(
-                        'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/header-row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100',
+                        'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/header-row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100 [@media(hover:none)]:opacity-100',
                         SELECT_CHECKBOX_HIT_CLASS,
                       )}
                     />
@@ -955,7 +980,7 @@ function DataTable<TData>({
                 }}
                 aria-label={displayProps.current.l.selectRow(row.index)}
                 className={cn(
-                  'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100',
+                  'absolute top-1/2 start-2 z-10 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 not-data-disabled:[@media(hover:none)]:opacity-100',
                   SELECT_CHECKBOX_HIT_CLASS,
                   SELECT_RIPPLE_CHECKBOX_CLASS,
                 )}
@@ -1121,29 +1146,45 @@ function DataTable<TData>({
 
   // A pull-back that reaches past the cell's start padding indents the whole
   // column instead (see measureColumnIndents), so no content leaves its cell.
-  // Measured before paint, whenever the rows or the visible columns change.
-  const [columnIndents, setColumnIndents] = React.useState<Record<string, number>>({});
+  // Measured before paint, whenever the rows or the visible columns change (see
+  // ColumnIndentMeasure). The measure writes the indent to the cells, not to
+  // state: a state change would render every cell again. A ref keeps it for the
+  // cells of later renders.
+  const tableBodyRef = React.useRef<HTMLTableSectionElement>(null);
+  const columnIndents = React.useRef<Record<string, number>>({});
   const visibleColumnKey = table
     .getVisibleLeafColumns()
     .map((column) => column.id)
     .join(' ');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows and visible columns are what change the cell content
-  React.useLayoutEffect(() => {
-    if (!tableRef.current) return;
-    const next = measureColumnIndents(tableRef.current);
-    setColumnIndents((current) => (sameIndents(current, next) ? current : next));
-  }, [bodyRows, visibleColumnKey, isLoading]);
-  const columnIndentStyle = (columnId: string): React.CSSProperties | undefined => {
+  const columnIndent = (columnId: string): { declared?: string; measured?: string } => {
     // The select cell's click area ends where the leading cell's content
     // starts, so it takes the leading column's indent.
     const id =
       generatedColumn(columnId) === 'select' && leadingColumnId != null
         ? leadingColumnId
         : columnId;
+    const measured = columnIndents.current[id];
+    return {
+      declared: columnContentIndent(table.getColumn(id)?.columnDef.meta),
+      measured: measured ? `${measured}px` : undefined,
+    };
+  };
+  const measureIndents = () => {
+    // The body, not `tableRef`: on mount React sets the table's ref after the
+    // effects of its children.
+    const element = tableBodyRef.current?.closest('table');
+    if (!element) return;
+    columnIndents.current = measureColumnIndents(element);
+    applyColumnIndents(element, (columnId) => {
+      const { declared, measured } = columnIndent(columnId);
+      return declared == null ? measured : null;
+    });
+  };
+  const columnIndentStyle = (columnId: string): React.CSSProperties | undefined => {
     // A declared inset (`meta.contentInset`) indents the column the same in
     // every state; the measured indent is the fallback.
-    const declared = columnContentIndent(table.getColumn(id)?.columnDef.meta);
-    const indent = declared ?? (columnIndents[id] ? `${columnIndents[id]}px` : undefined);
+    const { declared, measured } = columnIndent(columnId);
+    const indent = declared ?? measured;
     return indent ? ({ '--column-indent': indent } as React.CSSProperties) : undefined;
   };
 
@@ -1525,6 +1566,7 @@ function DataTable<TData>({
             ))}
           </TableHeader>
           <TableBody
+            ref={tableBodyRef}
             aria-busy={isLoading || firstLoad ? true : undefined}
             data-pending={pending ? '' : undefined}
             className={PENDING_CLASS}
@@ -1627,6 +1669,12 @@ function DataTable<TData>({
               </>
             )}
           </TableBody>
+          <ColumnIndentMeasure
+            measure={measureIndents}
+            rows={bodyRows}
+            visibleColumnKey={visibleColumnKey}
+            isLoading={isLoading}
+          />
         </Table>
       </CardTable>
 

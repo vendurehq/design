@@ -42,6 +42,7 @@ const internal = [
   'lib/format-elapsed',
   'lib/format-messages',
   'lib/highlight',
+  'lib/highlight-runtime',
   'lib/menu-item',
   'lib/popup-align',
   'lib/popup-direction',

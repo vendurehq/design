@@ -82,6 +82,7 @@ function isNonStyleJsxAttribute(node) {
   return name.type !== 'JSXIdentifier' || !styleJsxAttributes.has(name.name);
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noRawColors = {
   meta: {
     type: 'problem',
@@ -122,6 +123,7 @@ const noRawColors = {
 
 const fontSizePattern = new RegExp(`${classStart}(?:${arbitraryFontSize}|${oversizedFontSize})`);
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noRawFontSizes = {
   meta: {
     type: 'problem',
@@ -517,6 +519,10 @@ const noNativeTitle = elementRule({
   },
 });
 
+// The recommended config refers to the plugin. Fill it after the plugin exists.
+/** @type {import('eslint').Linter.Config[]} */
+const recommended = [];
+
 const plugin = {
   meta: {
     name: '@vendure-io/design-lint',
@@ -536,33 +542,32 @@ const plugin = {
     'no-native-title': noNativeTitle,
     'no-dialog-width-class': noDialogWidthClass,
   },
-  configs: {},
+  // TypeScript 7 cannot name the inferred type of `recommended` in declarations.
+  configs: /** @type {{ recommended: import('eslint').Linter.Config[] }} */ ({ recommended }),
 };
 
-plugin.configs.recommended = [
-  {
-    name: '@vendure-io/design-lint/recommended',
-    plugins: {
-      '@vendure-io/design': plugin,
-    },
-    rules: {
-      '@vendure-io/design/no-raw-colors': 'error',
-      '@vendure-io/design/no-raw-font-sizes': 'error',
-      '@vendure-io/design/no-raw-radius': 'error',
-      '@vendure-io/design/no-raw-shadow': 'error',
-      '@vendure-io/design/no-raw-spacing': 'error',
-      '@vendure-io/design/no-raw-font': 'error',
-      '@vendure-io/design/no-hand-built-description-list': 'error',
-      // A heuristic with the odd false positive, so it warns.
-      '@vendure-io/design/no-hand-drawn-timeline-marker': 'warn',
-      '@vendure-io/design/no-hand-drawn-spinner-or-kbd': 'error',
-      '@vendure-io/design/no-hand-rounded-avatar': 'error',
-      '@vendure-io/design/no-command-in-popover': 'error',
-      '@vendure-io/design/no-native-title': 'error',
-      '@vendure-io/design/no-dialog-width-class': 'error',
-    },
+recommended.push({
+  name: '@vendure-io/design-lint/recommended',
+  plugins: {
+    '@vendure-io/design': plugin,
   },
-];
+  rules: {
+    '@vendure-io/design/no-raw-colors': 'error',
+    '@vendure-io/design/no-raw-font-sizes': 'error',
+    '@vendure-io/design/no-raw-radius': 'error',
+    '@vendure-io/design/no-raw-shadow': 'error',
+    '@vendure-io/design/no-raw-spacing': 'error',
+    '@vendure-io/design/no-raw-font': 'error',
+    '@vendure-io/design/no-hand-built-description-list': 'error',
+    // A heuristic with the odd false positive, so it warns.
+    '@vendure-io/design/no-hand-drawn-timeline-marker': 'warn',
+    '@vendure-io/design/no-hand-drawn-spinner-or-kbd': 'error',
+    '@vendure-io/design/no-hand-rounded-avatar': 'error',
+    '@vendure-io/design/no-command-in-popover': 'error',
+    '@vendure-io/design/no-native-title': 'error',
+    '@vendure-io/design/no-dialog-width-class': 'error',
+  },
+});
 
 export default plugin;
 export {

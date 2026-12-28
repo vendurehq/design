@@ -520,7 +520,11 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
   }, [code, language]);
 
   const html = highlight?.code === code && highlight.language === language ? highlight.html : null;
-  if (!html) {
+  // React sets `innerHTML` again when this object changes. A new `<pre>` loses
+  // the focus, the text selection and the scroll position, so keep the object
+  // until the HTML changes.
+  const markup = useMemo(() => (html ? { __html: html } : null), [html]);
+  if (!markup) {
     // Show fallback while loading
     return (
       <pre className="shiki py-4">
@@ -535,7 +539,7 @@ function SyntaxHighlightedContent({ code, language }: SyntaxHighlightedContentPr
     );
   }
 
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div dangerouslySetInnerHTML={markup} />;
 }
 
 /**

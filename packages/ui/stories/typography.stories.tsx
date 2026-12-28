@@ -226,14 +226,33 @@ export const FontLoading: Story = {
     const hasFallback = faces.some((face) => face.status === 'loaded');
     const inInter = rows.filter((row) => !row.dataset.notInInter);
     await expect(inInter).toHaveLength(labels.length - 1);
+    // Chrome on Linux draws the fallback at a whole pixel size and rounds each advance. At 14 to
+    // 22px that can hide a wrong `size-adjust`: 106.5% on the semibold face stays within 4%. At
+    // 8 times the size the rounding is below 0.5%, so each label is compared there too.
+    const widthAt8x = (span: HTMLElement) => {
+      const copy = span.cloneNode(true) as HTMLElement;
+      copy.style.fontSize = `${Number.parseFloat(getComputedStyle(span).fontSize) * 8}px`;
+      span.after(copy);
+      const { width } = copy.getBoundingClientRect();
+      copy.remove();
+      return width;
+    };
     for (const row of hasFallback ? inInter : []) {
-      const before = row.querySelector('[data-stage=before]')!.getBoundingClientRect();
-      const after = row.querySelector('[data-stage=after]')!.getBoundingClientRect();
+      const beforeSpan = row.querySelector<HTMLElement>('[data-stage=before]')!;
+      const afterSpan = row.querySelector<HTMLElement>('[data-stage=after]')!;
+      const before = beforeSpan.getBoundingClientRect();
+      const after = afterSpan.getBoundingClientRect();
       await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(after.width * 0.04);
       await expect(before.height).toBe(after.height);
+      const after8x = widthAt8x(afterSpan);
+      await expect(Math.abs(after8x - widthAt8x(beforeSpan))).toBeLessThanOrEqual(after8x * 0.04);
     }
 
-    // The switch changes the font of the sample, and the arrows stay in place.
+    // The switch changes the font of the sample, and the arrows stay in place. An arrow may move
+    // as much as a label may change: 4% of its distance from the start of the line, plus 1px
+    // for rounding. Because of the whole pixel sizes, no `size-adjust` fits every size: at 22px
+    // semibold the fallback is 3.5% narrower or 3% wider than Inter, and the arrow after
+    // "Global settings" moves 5px.
     const demo = canvas.getByTestId('demo');
     const arrows = [
       ...canvas.getAllByRole('button', { name: /Section/ }).map((menu) => menu.lastElementChild!),
@@ -243,8 +262,9 @@ export const FontLoading: Story = {
     await userEvent.click(canvas.getByRole('radio', { name: 'Inter loaded' }));
     await waitFor(() => expect(getComputedStyle(demo).fontFamily).toContain('Inter Variable'));
     for (const [index, arrow] of hasFallback ? arrows.entries() : []) {
-      const move = Math.abs(arrow.getBoundingClientRect().x - before[index]!);
-      await expect(move).toBeLessThanOrEqual(3);
+      const { x } = arrow.getBoundingClientRect();
+      const distance = x - arrow.closest('ol, p')!.getBoundingClientRect().x;
+      await expect(Math.abs(x - before[index]!)).toBeLessThanOrEqual(distance * 0.04 + 1);
     }
     await userEvent.click(canvas.getByRole('radio', { name: 'Before Inter loads' }));
     await waitFor(() => expect(getComputedStyle(demo).fontFamily).not.toContain('Inter Variable'));

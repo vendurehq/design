@@ -24,7 +24,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import ts from 'typescript';
+// The sync API reads a Node-internal pipe handle that Bun does not have.
+import { API, type CompilerOptions, formatDiagnostics } from 'typescript/async';
 
 const root = resolve(import.meta.dir, '..');
 const packages = ['ui', 'design-tokens', 'design-lint'];
@@ -131,23 +132,19 @@ function sourceFor(packageDir: string, file: string): string {
   return file;
 }
 
-function compilerOptions(packageDir: string): ts.CompilerOptions {
+async function compilerOptions(api: API, packageDir: string): Promise<CompilerOptions> {
   const configPath = join(packageDir, 'tsconfig.json');
-  const base = existsSync(configPath)
-    ? (ts.getParsedCommandLineOfConfigFile(
-        configPath,
-        {},
+  const parsed = existsSync(configPath)
+    ? await api.parseConfigFile(configPath)
+    : await api.parseJsonConfigFileContent(
         {
-          ...ts.sys,
-          onUnRecoverableConfigFileDiagnostic: (d) => {
-            throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
-          },
+          compilerOptions: JSON.parse(readFileSync(join(root, 'tsconfig.base.json'), 'utf8'))
+            .compilerOptions,
         },
-      )?.options ?? {})
-    : ts.convertCompilerOptionsFromJson(
-        JSON.parse(readFileSync(join(root, 'tsconfig.base.json'), 'utf8')).compilerOptions,
-        root,
-      ).options;
+        { configDirectory: root },
+      );
+  if (parsed.errors.length > 0) throw new Error(formatDiagnostics(parsed.errors, api));
+  const base = parsed.options;
   return {
     ...base,
     allowJs: true,
@@ -175,7 +172,7 @@ function cssSurface(text: string): string {
 }
 
 /** Builds the report of one package. Throws when the declarations do not emit. */
-export function buildReport(name: string): string {
+export async function buildReport(name: string): Promise<string> {
   const packageDir = join(root, 'packages', name);
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
   const entries = expandExports(manifest.exports, (dir) => listFiles(packageDir, dir));
@@ -193,61 +190,52 @@ export function buildReport(name: string): string {
   const codeEntries = entries
     .map((e) => ({ ...e, source: sourceFor(packageDir, e.file) }))
     .filter((e) => /\.[cm]?[jt]sx?$/.test(e.source) && !e.source.endsWith('.d.ts'));
-  const options = compilerOptions(packageDir);
-  const program = ts.createProgram(
-    codeEntries.map((e) => join(packageDir, e.source)),
-    options,
-  );
-
   const declarations = new Map<string, string>();
-  const emit = (fileName: string): string => {
-    const cached = declarations.get(fileName);
-    if (cached !== undefined) return cached;
-    const sourceFile = program.getSourceFile(fileName);
-    if (!sourceFile) throw new Error(`${name}: cannot read ${fileName}`);
-    const diagnostics = program.getDeclarationDiagnostics(sourceFile);
-    if (diagnostics.length > 0) {
-      throw new Error(
-        ts.formatDiagnostics(diagnostics, {
-          getCanonicalFileName: (f) => f,
-          getCurrentDirectory: () => root,
-          getNewLine: () => '\n',
-        }),
-      );
-    }
-    let text = '';
-    program.emit(
-      sourceFile,
-      (_file, data) => {
-        text = data;
-      },
-      undefined,
-      true,
-    );
-    declarations.set(fileName, text);
-    return text;
-  };
-
-  // The declarations of each entry, then every package module they import
-  // types from, so a change behind a re-export or a shared type shows too.
   const internal = new Set<string>();
-  const entryFiles = new Set(codeEntries.map((e) => join(packageDir, e.source)));
-  const queue = [...entryFiles];
-  while (queue.length > 0) {
-    const fileName = queue.shift() as string;
-    const text = emit(fileName);
-    for (const m of text.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)) {
-      const resolved = ts.resolveModuleName(m[1] as string, fileName, options, ts.sys)
-        .resolvedModule?.resolvedFileName;
-      if (!resolved) continue;
-      const rel = relative(packageDir, resolved);
-      if (rel.startsWith('..') || rel.includes('node_modules') || resolved.endsWith('.d.ts')) {
-        continue;
+  const api = new API({ cwd: root });
+  try {
+    const options = await compilerOptions(api, packageDir);
+    const program = await api.createProgram(
+      codeEntries.map((e) => join(packageDir, e.source)),
+      options,
+    );
+    const resolver = await api.createModuleResolver(options);
+
+    const emit = async (fileName: string): Promise<string> => {
+      const cached = declarations.get(fileName);
+      if (cached !== undefined) return cached;
+      const sourceFile = await program.getSourceFile(fileName);
+      if (!sourceFile) throw new Error(`${name}: cannot read ${fileName}`);
+      const diagnostics = await program.getDeclarationDiagnostics(fileName);
+      if (diagnostics.length > 0) throw new Error(formatDiagnostics(diagnostics, program));
+      const output = await program.getDeclarationEmit([fileName]);
+      const text = [...output.outputFiles.values()][0]?.text ?? '';
+      declarations.set(fileName, text);
+      return text;
+    };
+
+    // The declarations of each entry, then every package module they import
+    // types from, so a change behind a re-export or a shared type shows too.
+    const entryFiles = new Set(codeEntries.map((e) => join(packageDir, e.source)));
+    const queue = [...entryFiles];
+    while (queue.length > 0) {
+      const fileName = queue.shift() as string;
+      const text = await emit(fileName);
+      for (const m of text.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)) {
+        const resolved = (await resolver.resolveModuleName(m[1] as string, dirname(fileName)))
+          .resolvedModule?.resolvedFileName;
+        if (!resolved) continue;
+        const rel = relative(packageDir, resolved);
+        if (rel.startsWith('..') || rel.includes('node_modules') || resolved.endsWith('.d.ts')) {
+          continue;
+        }
+        if (entryFiles.has(resolved) || internal.has(resolved)) continue;
+        internal.add(resolved);
+        queue.push(resolved);
       }
-      if (entryFiles.has(resolved) || internal.has(resolved)) continue;
-      internal.add(resolved);
-      queue.push(resolved);
     }
+  } finally {
+    await api.close();
   }
 
   for (const entry of codeEntries) {
@@ -255,7 +243,7 @@ export function buildReport(name: string): string {
       '',
       `## \`${manifest.name}${entry.subpath.slice(1)}\``,
       '',
-      fence('ts', emit(join(packageDir, entry.source)) || '// no declarations'),
+      fence('ts', declarations.get(join(packageDir, entry.source)) || '// no declarations'),
     );
   }
   for (const fileName of [...internal].sort()) {
@@ -263,7 +251,7 @@ export function buildReport(name: string): string {
       '',
       `## Internal: \`${relative(packageDir, fileName)}\``,
       '',
-      fence('ts', emit(fileName) || '// no declarations'),
+      fence('ts', declarations.get(fileName) || '// no declarations'),
     );
   }
   for (const entry of entries.filter((e) => e.file.endsWith('.css'))) {
@@ -277,7 +265,7 @@ export function buildReport(name: string): string {
   return `${out.join('\n')}\n`;
 }
 
-function main() {
+async function main() {
   const check = process.argv.includes('--check');
   // `ui` reads the token types from the built package; without them its types
   // turn into `any` and the report is wrong.
@@ -288,7 +276,7 @@ function main() {
   let stale = 0;
   for (const name of packages) {
     const path = join(root, 'packages', name, reportName);
-    const report = buildReport(name);
+    const report = await buildReport(name);
     const current = existsSync(path) ? readFileSync(path, 'utf8') : '';
     if (report === current) continue;
     if (!check) {
@@ -310,4 +298,4 @@ function main() {
   if (check) console.log('API reports are up to date.');
 }
 
-if (import.meta.main) main();
+if (import.meta.main) await main();
