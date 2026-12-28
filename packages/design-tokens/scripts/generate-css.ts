@@ -147,6 +147,19 @@ function matchEmptyDataSelected(css: string): string {
   return css.replace(branch, '  &:where([data-selected]:not([data-selected="false"])) {\n');
 }
 
+// shadcn ships a no-scrollbar utility. The design system leaves it out: a
+// scrolling area keeps its scrollbar, and only a row that says there is more
+// (the ScrollRow in @vendure-io/ui: an edge fade, and scroll buttons for a
+// mouse) hides it.
+function dropNoScrollbar(css: string): string {
+  const utility =
+    '\n@utility no-scrollbar {\n  -ms-overflow-style: none;\n  scrollbar-width: none;\n\n  &::-webkit-scrollbar {\n    display: none;\n  }\n}\n';
+  if (css.split(utility).length !== 2) {
+    throw new Error('shadcn tailwind.css: expected one no-scrollbar utility; the vendored file changed');
+  }
+  return css.replace(utility, '');
+}
+
 // The theme-independent variables: the colour ramps, the radius scale and
 // --radius. @vendure-io/ui reads them in arbitrary values (the destructive
 // Button hover mixes toward --destructive-900). A consumer that builds its own
@@ -183,9 +196,10 @@ const shadcnCss = [
   ` * Vendored from shadcn@${shadcnPkg.version}'s tailwind.css, without the Radix`,
   ' * data-state branch of the data-open, data-closed, data-checked,',
   ' * data-unchecked and data-active variants, and with a data-selected variant',
-  ' * that matches an empty data-selected as Base UI writes it. It defines',
-  ' * the @custom-variant data-* selectors (data-open, data-horizontal, ...), the',
-  ' * no-scrollbar utility, and Base UI-aware accordion keyframes that the',
+  ' * that matches an empty data-selected as Base UI writes it, and without the',
+  ' * no-scrollbar utility (a scrolling area keeps its scrollbar). It defines',
+  ' * the @custom-variant data-* selectors (data-open, data-horizontal, ...) and',
+  ' * Base UI-aware accordion keyframes that the',
   ' * base-vega components in @vendure-io/ui rely on. Without it, e.g.',
   ' * data-horizontal: compiles to [data-horizontal] instead of',
   ' * [data-orientation="horizontal"] and never matches. theme.css imports this',
@@ -196,7 +210,7 @@ const shadcnCss = [
   ' * only this file. The base rule before it sets the default icon stroke.',
   ' */',
   '',
-  matchEmptyDataSelected(dropRadixStateBranches(await Bun.file(shadcnCssPath).text())),
+  dropNoScrollbar(matchEmptyDataSelected(dropRadixStateBranches(await Bun.file(shadcnCssPath).text()))),
   iconStrokeRule,
   '',
   staticVarsBlock,
