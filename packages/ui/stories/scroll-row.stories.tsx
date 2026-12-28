@@ -190,7 +190,7 @@ export const RightToLeft: Story = {
     const { viewport, end } = rowParts(canvasElement);
     await expect(viewport).toHaveAttribute('data-rtl');
     await expect(viewport).toHaveAttribute('data-overflow-end');
-    await expect(end.closest('[data-edge]')?.className).toContain('left-1');
+    await expect(end.closest('[data-edge]')?.className).toContain('left-0');
     await user.click(end);
     await waitFor(() => expect(viewport.scrollLeft).toBeLessThan(0));
   },

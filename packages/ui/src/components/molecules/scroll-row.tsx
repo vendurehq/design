@@ -45,17 +45,6 @@ type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
   render?: useRender.ComponentProps<'div'>['render'];
 };
 
-// The fade lengths animate, and a custom property animates only when it is
-// registered. The keyframes run on the viewport's own scroll timeline. The
-// package ships no stylesheet, so the row renders this once; React hoists it
-// into the head and keeps one copy for all rows.
-const SCROLL_ROW_CSS = `
-@property --scroll-row-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --scroll-row-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes scroll-row-fade-start { from { --scroll-row-fade-start: 0px; } to { --scroll-row-fade-start: var(--scroll-row-fade-size); } }
-@keyframes scroll-row-fade-end { from { --scroll-row-fade-end: var(--scroll-row-fade-size); } to { --scroll-row-fade-end: 0px; } }
-`;
-
 // The viewport scrolls sideways with no scrollbar: the fade and the buttons
 // say that there is more. Each edge with content past it fades out over 32px,
 // the length of the Table's scroll cue; the fade is a mask, so it needs no
@@ -63,8 +52,8 @@ const SCROLL_ROW_CSS = `
 // Where the browser has scroll-driven animations, the fade grows over the
 // first 32px of the scroll and shrinks over the last 32px, so it follows the
 // scroll and is gone at each end. Elsewhere it switches with the
-// `data-overflow-*` marks and eases in `moderate` (no transition under reduced
-// motion). `scroll-padding-inline` is the fade plus 4px, so a focused item
+// `data-overflow-*` marks. The viewport sets no transition, so the part it
+// renders keeps its own. `scroll-padding-inline` is the fade plus 4px, so a focused item
 // stops clear of the fade and of the button inside it.
 // The focus ring of a focusable viewport is drawn inside it, where the mask
 // would fade it, so while it shows, a 2px frame under it stays opaque.
@@ -74,7 +63,6 @@ const viewportClass = [
   'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-9',
   '[--scroll-row-fade-size:calc(var(--spacing)*8)] [--scroll-row-to:right] data-rtl:[--scroll-row-to:left]',
   'data-overflow-start:[--scroll-row-fade-start:var(--scroll-row-fade-size)] data-overflow-end:[--scroll-row-fade-end:var(--scroll-row-fade-size)]',
-  'motion-safe:[transition:--scroll-row-fade-start_var(--transition-duration-moderate)_var(--ease-soft),--scroll-row-fade-end_var(--transition-duration-moderate)_var(--ease-soft)]',
   'supports-[animation-timeline:scroll()]:[animation-name:scroll-row-fade-start,scroll-row-fade-end] supports-[animation-timeline:scroll()]:[animation-duration:auto] supports-[animation-timeline:scroll()]:[animation-timing-function:linear] supports-[animation-timeline:scroll()]:[animation-fill-mode:both]',
   'supports-[animation-timeline:scroll()]:[animation-timeline:scroll(self_inline),scroll(self_inline)] supports-[animation-timeline:scroll()]:[animation-range:0px_var(--scroll-row-fade-size),calc(100%_-_var(--scroll-row-fade-size))_100%]',
   '[--scroll-row-fade:linear-gradient(to_var(--scroll-row-to),transparent,black_var(--scroll-row-fade-start),black_calc(100%_-_var(--scroll-row-fade-end)),transparent)]',
@@ -173,12 +161,9 @@ function ScrollRow({ className, render, ref, children, ...props }: ScrollRowPart
     ref,
     props: mergeProps<'div'>(
       {
-        className: cn('group/scroll-row relative min-w-0', className),
+        className: cn('group/scroll-row relative min-w-0 overflow-clip', className),
         children: (
           <>
-            <style href="vendure-ui-scroll-row" precedence="default">
-              {SCROLL_ROW_CSS}
-            </style>
             {children}
             {(['start', 'end'] as const).map((edge) => (
               <ScrollRowButton
@@ -243,8 +228,11 @@ interface ScrollRowButtonProps {
 // A button shows with a fine pointer only (`pointer-fine:flex`): a touch
 // screen swipes, and the fade is its cue. It fades in while the pointer is
 // over the row, in `quick` on the soft curve, and switches at once under
-// reduced motion. Disabled, it keeps the Button's disabled look (50%). The edge strip lets the pointer through; only a shown
-// button takes it. A press keeps the focus where it was. The chevron points
+// reduced motion. Disabled, it keeps the Button's disabled look (50%). The
+// edge strip lets the pointer through; only a shown button takes it. The strip
+// clips the Button's wider click area to the row, so a row shorter than that
+// area never makes a scrolling parent scroll. A press keeps the focus where it
+// was. The chevron points
 // at its edge in either direction. The direction is read from the viewport,
 // so a left-to-right code area in a right-to-left page keeps its buttons on
 // the sides its text starts and ends.
@@ -270,10 +258,10 @@ function ScrollRowButton({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       className={cn(
-        'pointer-events-none absolute inset-y-0 z-10 hidden items-center pointer-fine:flex',
+        'pointer-events-none absolute inset-y-0 z-10 hidden items-center overflow-clip px-1 pointer-fine:flex',
         'opacity-0 transition-opacity duration-quick ease-soft motion-reduce:transition-none group-hover/scroll-row:data-shown:opacity-100',
         // Placed by the viewport's direction, which can differ from the row's.
-        pointsLeft ? 'left-1' : 'right-1',
+        pointsLeft ? 'left-0' : 'right-0',
       )}
     >
       <Button
