@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { type Column, flexRender } from '@tanstack/react-table';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { defaultMessages, type FormatMessages } from '../../../lib/format-messages.ts';
+import { slotTokens } from '../../../test/slot-tokens.ts';
 import { TableCell, TableRow } from '../../atoms/table.tsx';
 import { ListRowChevron } from '../list-row.tsx';
 import { SkeletonLine } from '../state-views/skeleton-parts.tsx';
@@ -291,6 +292,17 @@ describe('DataTableRowLink', () => {
     expect(markup).toContain('after:absolute after:inset-0');
     expect(table).toContain('[&amp;_tr:has([data-slot=data-table-row-link])]:relative');
     expect(table).toContain('[&amp;_tr:has([data-slot=data-table-row-link])_:is(a,button');
+  });
+
+  // A universal cell after `:has()` makes Chromium restyle whole subtrees on DOM
+  // changes, also on pages without a DataTable.
+  test('the chevron slot rule that reads the row link names its cells', () => {
+    const markup = html(<DataTable rows={rows} columns={linkedColumns} />);
+    const slot = slotTokens(markup, 'table');
+    expect(slot).toContain(
+      '[&:has([data-slot=data-table-row-link])_tr>:where(td,th):last-child]:pe-[calc(var(--card-px)+--spacing(7))]!',
+    );
+    expect(slot.filter((token) => /:has\(.*tr>\*/.test(token))).toEqual([]);
   });
 
   // The rules sit on the table, so a row the consumer renders itself (a
