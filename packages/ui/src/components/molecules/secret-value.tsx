@@ -261,8 +261,9 @@ const CROSSFADE = cn(
  * A shown value is always one line and moves nothing around it. If it fits in
  * its place, the chip is as long as the value. If not, the chip lies over the
  * next cells of its table row and its end fades out. A value that is still too
- * long scrolls sideways in the chip: swipe, or focus it and use the arrow keys,
- * Home and End. Copy gives the full value.
+ * long scrolls sideways in the chip: swipe, use the scroll buttons that show
+ * at its edges with a mouse, or focus it and use the arrow keys, Home and End.
+ * Copy gives the full value.
  *
  * Use `AnonymizedToken` instead when the full value is already on the client.
  */

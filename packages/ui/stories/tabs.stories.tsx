@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, within } from 'storybook/test';
 import { useState } from 'react';
+import { DirectionProvider } from '../src/components/atoms/direction.tsx';
 import {
   Tabs,
   TabsContent,
@@ -162,4 +163,76 @@ export const InAScrollingParent: Story = {
       await expect(parent.scrollWidth).toBe(parent.clientWidth);
     }
   },
+};
+
+const sections = [
+  'Overview',
+  'Orders',
+  'Customers',
+  'Products',
+  'Collections',
+  'Promotions',
+  'Shipping',
+  'Payments',
+  'Taxes',
+  'Settings',
+];
+
+function OverflowingTabs() {
+  return (
+    <div className="flex flex-col gap-6">
+      <TabsNav aria-label="Store sections">
+        {sections.map((section, index) => (
+          <TabsLink key={section} href={`#${section.toLowerCase()}`} active={index === 0}>
+            {section}
+          </TabsLink>
+        ))}
+      </TabsNav>
+      {(['default', 'line'] as const).map((variant) => (
+        <Tabs key={variant} defaultValue="Overview">
+          <TabsList variant={variant} aria-label={`${variant} tabs`}>
+            {sections.map((section) => (
+              <TabsTrigger key={section} value={section}>
+                {section}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Tabs wider than their room scroll sideways. The edge that hides tabs fades;
+ * with a mouse, hover the row for a scroll button. The row has no scrollbar.
+ * Arrow keys move through the tabs, and the focused tab stops clear of the
+ * fade.
+ */
+export const Overflowing: Story = {
+  render: () => (
+    <div className="w-80 max-w-full">
+      <OverflowingTabs />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const viewports = canvasElement.querySelectorAll('[data-slot="scroll-row-viewport"]');
+    await expect(viewports).toHaveLength(3);
+    for (const viewport of viewports) {
+      await expect(viewport).toHaveAttribute('data-overflow-end');
+      // No vertical scroll: nothing sticks out below the row.
+      await expect(viewport.scrollHeight).toBe(viewport.clientHeight);
+    }
+  },
+};
+
+/** The same tabs right to left: the row starts at the right and fades on the left. */
+export const OverflowingRightToLeft: Story = {
+  render: () => (
+    <DirectionProvider direction="rtl">
+      <div dir="rtl" className="w-80 max-w-full">
+        <OverflowingTabs />
+      </div>
+    </DirectionProvider>
+  ),
 };
