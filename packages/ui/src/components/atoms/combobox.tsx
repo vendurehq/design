@@ -4,6 +4,7 @@ import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 
 import { cn } from "@vendure-io/ui/lib/utils"
+import { hideScrollbar } from "../../lib/hide-scrollbar.ts"
 import { MenuCheck, menuCheckItem, menuItemDisabled } from "../../lib/menu-item.tsx"
 import { chipCountBox, chipShape } from "../../lib/chip-fit.ts"
 import { fieldSurface, fieldSurfaceWithin } from "../../lib/field-surface.ts"
@@ -440,7 +441,8 @@ function ComboboxList({ className, children, ref, ...props }: ComboboxPrimitive.
         data-slot="combobox-list"
         aria-busy={paging?.isLoading || undefined}
         className={cn(
-          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
+          hideScrollbar,
+          "max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
           className
         )}
         {...props}

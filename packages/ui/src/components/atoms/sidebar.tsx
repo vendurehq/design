@@ -7,6 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { useIsMobile } from "@vendure-io/ui/hooks/use-mobile"
 import { cn } from "@vendure-io/ui/lib/utils"
+import { hideScrollbar } from "../../lib/hide-scrollbar.ts"
 import { useMessages } from "../../lib/format-messages.ts"
 import { menuItem } from "../../lib/menu-item.tsx"
 import { logicalSide, type PhysicalSide, warnDeprecated } from "../../lib/deprecated.ts"
@@ -441,7 +442,8 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
-        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-h-0 flex-1 flex-col gap-1 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        hideScrollbar,
+          "flex min-h-0 flex-1 flex-col gap-1 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
         className
       )}
       {...props}
@@ -1236,7 +1238,8 @@ function SidebarLevel({
       data-ready={ready ? "" : undefined}
       inert={state !== "active"}
       className={cn(
-        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden absolute inset-0 flex min-h-0 flex-col gap-1 overflow-y-auto group-data-[collapsible=icon]:overflow-hidden",
+        hideScrollbar,
+          "absolute inset-0 flex min-h-0 flex-col gap-1 overflow-y-auto group-data-[collapsible=icon]:overflow-hidden",
         "data-[state=before]:-translate-x-10 rtl:data-[state=before]:translate-x-10 data-[state=after]:translate-x-10 rtl:data-[state=after]:-translate-x-10",
         "data-[state=before]:invisible data-[state=after]:invisible data-[state=before]:opacity-0 data-[state=after]:opacity-0 data-[state=before]:blur-[2px] data-[state=after]:blur-[2px] data-[state=before]:pointer-events-none data-[state=after]:pointer-events-none",
         "data-ready:[transition:translate_var(--transition-duration-slow)_var(--ease-drawer),opacity_var(--transition-duration-normal)_var(--ease-soft),filter_var(--transition-duration-normal)_var(--ease-soft),visibility_0s]",
