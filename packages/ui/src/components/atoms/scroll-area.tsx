@@ -15,26 +15,28 @@ function ScrollArea({
   // ScrollBar). Up and down it keeps its overlay scrollbar. Base UI also
   // tracks the sideways overflow (`--scroll-area-overflow-x-*`); the row keeps
   // its own, so it works the same with or without a Base UI viewport.
-  // The focus ring is drawn inside the viewport, where the row's fade would
-  // fade it, so while it shows, a 2px frame under it stays opaque.
+  // A focus ring is drawn inside the viewport, where the row's fade would
+  // fade it: the viewport's own, or that of a focused part inside it (the
+  // code of a CodeBlock). While one shows, a 2px frame under it stays opaque.
   return (
     <ScrollRow
-      render={
-        <ScrollAreaPrimitive.Root
-          // The viewport can shrink when max-height caps an otherwise auto-height root.
-          className={cn("relative flex flex-col", className)}
-          {...props}
-        />
-      }
+      render={<ScrollAreaPrimitive.Root {...props} />}
       data-slot="scroll-area"
+      // The viewport can shrink when max-height caps an otherwise auto-height
+      // root. On the row, not the root, so a consumer class merges with the
+      // row's own classes.
+      className={cn("relative flex flex-col", className)}
     >
       <ScrollRowViewport
         render={<ScrollAreaPrimitive.Viewport />}
         data-slot="scroll-area-viewport"
         className={cn(
           "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring size-full rounded-[inherit] outline-none",
-          "[--scroll-area-ring-strip:linear-gradient(black,black)] focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)] focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)]",
-          "focus-visible:[mask-position:0_0,left,right,top,bottom] focus-visible:[mask-size:100%_100%,2px_100%,2px_100%,100%_2px,100%_2px] focus-visible:[mask-repeat:no-repeat]"
+          "[--scroll-area-ring-strip:linear-gradient(black,black)]",
+          "focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)] focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)]",
+          "focus-visible:[mask-position:0_0,left,right,top,bottom] focus-visible:[mask-size:100%_100%,2px_100%,2px_100%,100%_2px,100%_2px] focus-visible:[mask-repeat:no-repeat]",
+          "has-focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)] has-focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)]",
+          "has-focus-visible:[mask-position:0_0,left,right,top,bottom] has-focus-visible:[mask-size:100%_100%,2px_100%,2px_100%,100%_2px,100%_2px] has-focus-visible:[mask-repeat:no-repeat]"
         )}
       >
         {children}
@@ -61,7 +63,7 @@ function ScrollBar({
         // Base UI omits data-scrolling on programmatic scrolls, so route changes don't flash.
         // A horizontal bar never shows: the ScrollArea scrolls sideways as a
         // ScrollRow, whose fade and buttons replace it.
-        "data-horizontal:hidden flex touch-none p-px select-none opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100 data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-s data-vertical:border-s-transparent",
+        "data-horizontal:hidden flex touch-none p-px select-none opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100 data-vertical:h-full data-vertical:w-2.5 data-vertical:border-s data-vertical:border-s-transparent",
         className
       )}
       {...props}
