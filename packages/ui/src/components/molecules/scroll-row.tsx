@@ -242,8 +242,8 @@ interface ScrollRowButtonProps {
 
 // A button shows with a fine pointer only (`pointer-fine:flex`): a touch
 // screen swipes, and the fade is its cue. It fades in while the pointer is
-// over the row, on the Button's own `quick` opacity transition, and switches
-// at once under reduced motion. Disabled, it keeps 40%. The edge strip lets the pointer through; only a shown
+// over the row, in `quick` on the soft curve, and switches at once under
+// reduced motion. Disabled, it keeps the Button's disabled look (50%). The edge strip lets the pointer through; only a shown
 // button takes it. A press keeps the focus where it was. The chevron points
 // at its edge in either direction. The direction is read from the viewport,
 // so a left-to-right code area in a right-to-left page keeps its buttons on
@@ -263,8 +263,15 @@ function ScrollRowButton({
       aria-hidden="true"
       data-slot="scroll-row-edge"
       data-edge={edge}
+      data-shown={shown ? '' : undefined}
+      // On the strip, not the Button: a disabled Button drops its handlers,
+      // and the pointer leaving it is what lets it go. The strip lets the
+      // pointer through, so it sees the events of the Button only.
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       className={cn(
         'pointer-events-none absolute inset-y-0 z-10 hidden items-center pointer-fine:flex',
+        'opacity-0 transition-opacity duration-quick ease-soft motion-reduce:transition-none group-hover/scroll-row:data-shown:opacity-100',
         // Placed by the viewport's direction, which can differ from the row's.
         pointsLeft ? 'left-1' : 'right-1',
       )}
@@ -278,12 +285,7 @@ function ScrollRowButton({
         focusableWhenDisabled
         data-slot="scroll-row-button"
         data-shown={shown ? '' : undefined}
-        className={cn(
-          'opacity-0 motion-reduce:transition-none',
-          'group-hover/scroll-row:data-shown:pointer-events-auto group-hover/scroll-row:data-shown:opacity-100 group-hover/scroll-row:data-shown:aria-disabled:opacity-40',
-        )}
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
+        className="group-hover/scroll-row:data-shown:pointer-events-auto"
         onMouseDown={(event) => event.preventDefault()}
         onClick={onClick}
       >
