@@ -346,11 +346,13 @@ function SecretValue({
   const openAttr = open ? '' : undefined;
 
   // A text that is too long scrolls sideways in a ScrollRow: the edge that
-  // hides text fades, and a mouse gets scroll buttons. Scrolled to the end,
-  // the last character stops 8px before the soft end of the chip.
+  // hides text fades, and a mouse gets scroll buttons. The row ends where the
+  // soft end of the chip starts, so its end button is not faded with the
+  // chip. Scrolled to the end, the last character stops 8px before the row's
+  // end. A <span>, so the chip stays valid inside a paragraph.
   const valueText =
     value === null ? null : (
-      <ScrollRow>
+      <ScrollRow render={<span />} style={scrolls ? { marginInlineEnd: 'var(--fade)' } : undefined}>
         <ScrollRowViewport
           ref={text}
           render={<code />}
@@ -367,8 +369,7 @@ function SecretValue({
             failed && 'text-destructive-text font-sans',
             // Only a text that is too long scrolls, and then it takes focus.
             !scrolls && 'overflow-x-clip',
-            scrolls &&
-              "after:inline-block after:w-[calc(var(--fade)+var(--spacing)*2)] after:content-['']",
+            scrolls && "after:inline-block after:w-2 after:content-['']",
           )}
           onKeyDown={(event) => {
             // The browser scrolls with the arrow keys. Home and End would move the page.
