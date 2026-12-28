@@ -3,6 +3,7 @@ import * as React from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../src/components/atoms/button.tsx';
 import { DirectionProvider } from '../src/components/atoms/direction.tsx';
+import { ScrollArea } from '../src/components/atoms/scroll-area.tsx';
 import { ScrollRow, ScrollRowViewport } from '../src/components/molecules/scroll-row.tsx';
 
 const meta = {
@@ -222,6 +223,73 @@ export const Keyboard: Story = {
       const row = viewport.getBoundingClientRect();
       expect(row.right - box.right).toBeGreaterThanOrEqual(fade - 1);
     });
+    // Scrolled to the end, an item hidden at the start stops clear of the
+    // start fade too.
+    last.focus();
+    await waitFor(() => expect(viewport).not.toHaveAttribute('data-overflow-end'));
+    const early = items[2];
+    if (!early) throw new Error('No early item');
+    early.focus();
+    await waitFor(() => {
+      const box = early.getBoundingClientRect();
+      const row = viewport.getBoundingClientRect();
+      expect(box.left - row.left).toBeGreaterThanOrEqual(fade - 1);
+    });
+  },
+};
+
+/**
+ * On a narrow row a click steps less than 80% of the width, so the item
+ * that was under the end fade lands clear of the start fade.
+ */
+export const NarrowRow: Story = {
+  render: () => (
+    <div className="w-52">
+      <Categories />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { viewport, end } = rowParts(canvasElement);
+    const ended = new Promise((resolve) => {
+      viewport.addEventListener('scrollend', resolve, { once: true });
+      setTimeout(resolve, 2000);
+    });
+    await user.click(end);
+    await ended;
+    const width = viewport.clientWidth;
+    const padding = Number.parseFloat(getComputedStyle(viewport).scrollPaddingInlineStart);
+    await expect(viewport.scrollLeft).toBeLessThanOrEqual(width - 2 * padding + 1);
+    await expect(viewport.scrollLeft).toBeGreaterThanOrEqual(width / 2 - 1);
+  },
+};
+
+/**
+ * A row inside a scrolling area shows its buttons only while the pointer is
+ * over the row itself, not anywhere in the area around it.
+ */
+export const NestedInScrollArea: Story = {
+  render: () => (
+    <ScrollArea className="h-48 w-80 rounded-lg border">
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-muted-foreground text-sm">
+          Hover this text: the row below shows no buttons. Hover the row: it does.
+        </p>
+        <Categories />
+        <p className="text-muted-foreground text-sm">More content below the row.</p>
+        <p className="text-muted-foreground text-sm">And more, so the area scrolls up and down.</p>
+        <p className="text-muted-foreground text-sm">The last line.</p>
+      </div>
+    </ScrollArea>
+  ),
+  play: async ({ canvasElement }) => {
+    // The outer area is a row too. Its button rule names the row it sits in,
+    // so a hover on the area does not reach the buttons of the inner row.
+    const rows = canvasElement.querySelectorAll('[data-scroll-row]');
+    await expect(rows.length).toBe(2);
+    const inner = rows[1];
+    const edge = inner?.querySelector(':scope > [data-slot=scroll-row-edge]');
+    await expect(edge).not.toBeNull();
+    await expect(edge?.className).toContain('[[data-scroll-row]:hover>&]');
   },
 };
 
