@@ -12,7 +12,11 @@ function ScrollArea({
 }: ScrollAreaPrimitive.Root.Props) {
   // Sideways, the area is a ScrollRow: the edge that hides content fades and
   // a mouse gets scroll buttons, so it has no horizontal scrollbar (see
-  // ScrollBar). Up and down it keeps its overlay scrollbar.
+  // ScrollBar). Up and down it keeps its overlay scrollbar. Base UI also
+  // tracks the sideways overflow (`--scroll-area-overflow-x-*`); the row keeps
+  // its own, so it works the same with or without a Base UI viewport.
+  // The focus ring is drawn inside the viewport, where the row's fade would
+  // fade it, so while it shows, a 2px frame under it stays opaque.
   return (
     <ScrollRow
       render={
@@ -27,7 +31,11 @@ function ScrollArea({
       <ScrollRowViewport
         render={<ScrollAreaPrimitive.Viewport />}
         data-slot="scroll-area-viewport"
-        className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring size-full rounded-[inherit] outline-none"
+        className={cn(
+          "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring size-full rounded-[inherit] outline-none",
+          "[--scroll-area-ring-strip:linear-gradient(black,black)] focus-visible:data-overflow-start:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)] focus-visible:data-overflow-end:[mask-image:var(--scroll-row-fade),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip),var(--scroll-area-ring-strip)]",
+          "focus-visible:[mask-position:0_0,left,right,top,bottom] focus-visible:[mask-size:100%_100%,2px_100%,2px_100%,100%_2px,100%_2px] focus-visible:[mask-repeat:no-repeat]"
+        )}
       >
         {children}
       </ScrollRowViewport>

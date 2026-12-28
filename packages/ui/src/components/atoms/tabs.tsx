@@ -55,7 +55,7 @@ function TabsList({
   return (
     <ScrollRow
       data-slot="tabs-list-row"
-      className="max-w-full group-data-vertical/tabs:contents group-data-vertical/tabs:[&>[data-slot=scroll-row-edge]]:hidden!"
+      className="max-w-full group-data-vertical/tabs:contents"
     >
       <ScrollRowViewport className="flex group-data-vertical/tabs:contents">
         <TabsPrimitive.List
