@@ -288,9 +288,11 @@ behavior you need instead of rebuilding it from atoms.
 > ```
 
 #### Data display
-`code-block`, `data-table/data-table`, `data-table/data-table-types`, `data-table/list-header`, `data-table/table-pagination`, `data-table/data-table-filters`, `data-table/data-table-column-header`, `list-row`, `timeline`, `checklist/checklist`, `step-indicator`, `collapsible-section`, `description-list`, `stat-card`, `illustrations/*`
+`code-block`, `scroll-row`, `data-table/data-table`, `data-table/data-table-types`, `data-table/list-header`, `data-table/table-pagination`, `data-table/data-table-filters`, `data-table/data-table-column-header`, `list-row`, `timeline`, `checklist/checklist`, `step-indicator`, `collapsible-section`, `description-list`, `stat-card`, `illustrations/*`
 
 > **CodeBlock texts.** `labels` translates the texts of one block: `copyCode`, `copied`, `terminal`, `code`, `showLess`, `showMore`, `copyFor`, `copiedFor` and `copyOptions`. `copyFor` and `copiedFor` hold `{option}`, the label of a copy option. `showMore` holds `{count}`, the number of hidden lines, formatted with `FormatProvider`'s `locale`: `labels={{ showMore: 'Afficher {count} lignes de plus' }}`. Each text also reads `messages.codeBlock`, and `labels` wins.
+
+> **ScrollRow.** A row that scrolls sideways and shows it: each edge with content past it fades, and with a mouse or trackpad a chevron button sits at each edge while the pointer is over the row. Touch gets the fade only, and a row that fits shows nothing. The row has no scrollbar. `<ScrollRow><ScrollRowViewport className="flex gap-1">{items}</ScrollRowViewport></ScrollRow>`. Both parts take `render` (`<ScrollRow render={<nav />}>`). TabsNav, TabsList, a horizontal ScrollArea, CodeBlock and SecretValue use it. The fade needs `@vendure-io/design-tokens/css/theme` from the same release.
 
 > **Timeline.** A feed of events about one thing, newest first, on one rail: `<Timeline><TimelineItem><TimelineMarker tone="warning" /><TimelineContent><TimelineTitle>The server restarted.</TimelineTitle><TimelineMeta><RelativeTime value={at} /></TimelineMeta></TimelineContent></TimelineItem></Timeline>`. A TimelineMarker with children (an icon) replaces the 8px dot. TimelineDetail holds a note or an amount under the meta line. TimelineLink makes the whole entry open a page. For days, put a TimelineGroupHeading before each day's Timeline. An entry added while the page is ope
 > **Checklist.** A short list of steps a person completes, with its progress: setting up a project or a store. Import from `@vendure-io/ui/components/molecules/checklist/checklist`.
@@ -1260,8 +1262,11 @@ The old API no longer works, or it gives a different result. Change each call si
 - A block with `packageManagerSwitcher` shows "Terminal" in its header, or its filename. With a filename it now offers the versions too. ([design#491])
 - The header is always 44px high plus its border. Before, the tabs and a filename on two lines made it higher. A long filename is cut with an ellipsis. ([design#491])
 
+- A long line no longer shows a horizontal scrollbar. The block scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
+
 #### Command
 
+- The list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
 - In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. _next only_ ([design#138])
 - `CommandList` no longer renders the `command-results-ghost` layer or sets `data-results-ready` and `data-result-seen`. `CommandItemDetail` shows on every row, with no motion. _next only_ ([design#397])
 
@@ -1310,6 +1315,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### HoverCard, Popover, DropdownMenu, Menubar, Combobox and Select
 
+- The Combobox list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
 - Without `align`, the popup opens toward the centre of the screen. In 2.x, the default was `center` for HoverCard, Popover and Select, and `start` for the others. Pass `align` for the old behaviour. ([design#228], [design#261], [design#271], [design#323])
 
 #### IdChip
@@ -1343,8 +1349,14 @@ The old API no longer works, or it gives a different result. Change each call si
 
 - The back row's `data-slot` is `page-header-back-row`. Before, it was `page-header-back-link`. Change a selector that uses it. ([design#201])
 
+#### ScrollArea
+
+- A horizontal ScrollArea has no scrollbar. Its content scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. Remove `<ScrollBar orientation="horizontal" />`; it renders nothing. ([design#OSS2117])
+- The root and the viewport are ScrollRow parts. Their `data-slot` stays `scroll-area` and `scroll-area-viewport`. ([design#OSS2117])
+
 #### Sidebar and SheetContent
 
+- `SidebarContent` and each `SidebarLevel` show their scrollbar. Before, the `no-scrollbar` class hid it. ([design#OSS2117])
 - `data-side` is `start` or `end`. Before, it was `left` or `right`. Change a selector such as `data-[side=right]:` to `data-[side=end]:`. ([design#441])
 
 #### SidebarMenu and SidebarMenuSubButton
@@ -1367,6 +1379,12 @@ The old API no longer works, or it gives a different result. Change each call si
 - A chip shows the tone icon by default. An `<svg>` in `children` shows next to it. Pass your icon as `icon`, or remove it and use the tone icon. ([design#101], [design#376], [design#450])
 - `icon={null}` and `icon={false}` show no icon, also for `tone="progress"`. Use `<StatusBadge tone="progress">` for a spinner. _next only_ ([design#102], [design#421])
 
+#### Tabs, TabsList and TabsNav
+
+- A row of tabs wider than its room scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#OSS2117])
+- `TabsList` sits in `div[data-slot=tabs-list-row]` and a viewport, so it is no longer a direct child of `Tabs`. Change a selector such as `[data-slot=tabs]>[data-slot=tabs-list]`. ([design#OSS2117])
+- `TabsNav` renders a `<nav>` with a viewport inside. `className` and props stay on the `<nav>`; the links sit in the viewport, so a layout class for the links (`gap-*`, `flex`) on `TabsNav` no longer reaches them. The `<nav>` no longer scrolls; its viewport does. ([design#OSS2117])
+
 #### Tooltip
 
 - A tooltip opens after the tooltip delay (350ms), with or without a `TooltipProvider`. In 2.x, the `TooltipProvider` delay was `0`, so a tooltip opened at once. Pass `delay={0}` to the `TooltipProvider` or the `TooltipTrigger` for the old behaviour. ([design#226], [design#240], [design#387])
@@ -1385,6 +1403,9 @@ The old API no longer works, or it gives a different result. Change each call si
 - The theme CSS does not compile `shadow-2xs` to `shadow-2xl`, `rounded-xs` or `rounded-4xl`. Use `shadow-overlay` or `shadow-control`, and `rounded-sm` or `rounded-2xl`. ([design#454])
 - `data-open:`, `data-closed:`, `data-checked:`, `data-unchecked:` and `data-active:` match only the Base UI attribute (`[data-open]`). They no longer match `[data-state="open"]`. A Radix element must set the attribute or use `data-[state=open]:`. ([design#318])
 - The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
+
+- The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways; a list that scrolls keeps its scrollbar. ([design#OSS2117])
+- The theme CSS registers `--scroll-row-fade-start` and `--scroll-row-fade-end` and the `scroll-row-fade-start` and `scroll-row-fade-end` keyframes for ScrollRow. Without them a ScrollRow fades at a fixed length. ([design#OSS2117])
 
 ### Breaks in the next `@vendure-io/design-lint` minor
 
