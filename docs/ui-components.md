@@ -1261,7 +1261,6 @@ The old API no longer works, or it gives a different result. Change each call si
 - `packageManagerSwitcher` no longer puts npm, pnpm, yarn and bun tabs in the header. The versions slide out of the copy button. Choosing one copies it, switches the shown code and stays the default, under the same localStorage key. No prop changes. A test that clicks a tab clicks `[data-slot="code-block-copy-option"]`. ([design#491])
 - A block with `packageManagerSwitcher` shows "Terminal" in its header, or its filename. With a filename it now offers the versions too. ([design#491])
 - The header is always 44px high plus its border. Before, the tabs and a filename on two lines made it higher. A long filename is cut with an ellipsis. ([design#491])
-
 - A long line no longer shows a horizontal scrollbar. The block scrolls in a ScrollRow: the hidden edge fades and a mouse gets scroll buttons. ([design#564])
 
 #### Command
@@ -1400,7 +1399,6 @@ The old API no longer works, or it gives a different result. Change each call si
 - The theme CSS does not compile `shadow-2xs` to `shadow-2xl`, `rounded-xs` or `rounded-4xl`. Use `shadow-overlay` or `shadow-control`, and `rounded-sm` or `rounded-2xl`. ([design#454])
 - `data-open:`, `data-closed:`, `data-checked:`, `data-unchecked:` and `data-active:` match only the Base UI attribute (`[data-open]`). They no longer match `[data-state="open"]`. A Radix element must set the attribute or use `data-[state=open]:`. ([design#318])
 - The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
-
 - The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways. ([design#564])
 
 ### Breaks in the next `@vendure-io/design-lint` minor

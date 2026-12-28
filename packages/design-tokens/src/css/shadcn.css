@@ -4,7 +4,7 @@
  * data-state branch of the data-open, data-closed, data-checked,
  * data-unchecked and data-active variants, and with a data-selected variant
  * that matches an empty data-selected as Base UI writes it, and without the
- * no-scrollbar utility (a scrolling area keeps its scrollbar). It defines
+ * no-scrollbar utility (a sideways row hides its scrollbar as a ScrollRow). It defines
  * the @custom-variant data-* selectors (data-open, data-horizontal, ...) and
  * Base UI-aware accordion keyframes that the
  * base-vega components in @vendure-io/ui rely on. Without it, e.g.

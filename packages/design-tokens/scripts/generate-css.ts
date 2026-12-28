@@ -148,9 +148,9 @@ function matchEmptyDataSelected(css: string): string {
 }
 
 // shadcn ships a no-scrollbar utility. The design system leaves it out: a
-// scrolling area keeps its scrollbar, and only a row that says there is more
-// (the ScrollRow in @vendure-io/ui: an edge fade, and scroll buttons for a
-// mouse) hides it.
+// row that scrolls sideways hides its scrollbar only as a ScrollRow in
+// @vendure-io/ui (an edge fade, and scroll buttons for a mouse). The
+// components that hide a scrollbar do it with their own classes.
 function dropNoScrollbar(css: string): string {
   const utility =
     '\n@utility no-scrollbar {\n  -ms-overflow-style: none;\n  scrollbar-width: none;\n\n  &::-webkit-scrollbar {\n    display: none;\n  }\n}\n';
@@ -197,7 +197,7 @@ const shadcnCss = [
   ' * data-state branch of the data-open, data-closed, data-checked,',
   ' * data-unchecked and data-active variants, and with a data-selected variant',
   ' * that matches an empty data-selected as Base UI writes it, and without the',
-  ' * no-scrollbar utility (a scrolling area keeps its scrollbar). It defines',
+  ' * no-scrollbar utility (a sideways row hides its scrollbar as a ScrollRow). It defines',
   ' * the @custom-variant data-* selectors (data-open, data-horizontal, ...) and',
   ' * Base UI-aware accordion keyframes that the',
   ' * base-vega components in @vendure-io/ui rely on. Without it, e.g.',
