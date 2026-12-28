@@ -1958,7 +1958,7 @@ export const uiGuidance = [
       },
       {
         title: 'Hide a scrollbar only with the cues',
-        body: 'A scrolling box keeps its scrollbar. Only a ScrollRow hides it, because its fade shows that content is hidden and its buttons let a mouse reach it. A touch screen gets the fade and swipes.',
+        body: 'A box that scrolls sideways keeps its scrollbar unless it is a ScrollRow. A ScrollRow hides it because its fade shows that content is hidden and its buttons let a mouse reach it. A touch screen gets the fade and swipes.',
       },
       {
         title: 'The keyboard moves through the items',

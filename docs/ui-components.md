@@ -1266,7 +1266,6 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### Command
 
-- The list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - In a `CommandDialog`, `CommandItem` no longer sets medium weight on the whole row. Wrap the title in `CommandItemLabel`. _next only_ ([design#138])
 - `CommandList` no longer renders the `command-results-ghost` layer or sets `data-results-ready` and `data-result-seen`. `CommandItemDetail` shows on every row, with no motion. _next only_ ([design#397])
 
@@ -1315,7 +1314,6 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### HoverCard, Popover, DropdownMenu, Menubar, Combobox and Select
 
-- The Combobox list shows its scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - Without `align`, the popup opens toward the centre of the screen. In 2.x, the default was `center` for HoverCard, Popover and Select, and `start` for the others. Pass `align` for the old behaviour. ([design#228], [design#261], [design#271], [design#323])
 
 #### IdChip
@@ -1356,7 +1354,6 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### Sidebar and SheetContent
 
-- `SidebarContent` and each `SidebarLevel` show their scrollbar. Before, the `no-scrollbar` class hid it. ([design#564])
 - `data-side` is `start` or `end`. Before, it was `left` or `right`. Change a selector such as `data-[side=right]:` to `data-[side=end]:`. ([design#441])
 
 #### SidebarMenu and SidebarMenuSubButton
@@ -1404,7 +1401,7 @@ The old API no longer works, or it gives a different result. Change each call si
 - `data-open:`, `data-closed:`, `data-checked:`, `data-unchecked:` and `data-active:` match only the Base UI attribute (`[data-open]`). They no longer match `[data-state="open"]`. A Radix element must set the attribute or use `data-[state=open]:`. ([design#318])
 - The `palette-tint`, `palette-result-*` and `palette-detail-*` motion durations are removed. `palette-enter`, `palette-move` and `palette-exit` stay. _next only_ ([design#397])
 
-- The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways; a list that scrolls keeps its scrollbar. ([design#564])
+- The `no-scrollbar` utility is removed. Use ScrollRow for a row that scrolls sideways. ([design#564])
 
 ### Breaks in the next `@vendure-io/design-lint` minor
 

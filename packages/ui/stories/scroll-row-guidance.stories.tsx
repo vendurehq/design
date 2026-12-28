@@ -47,7 +47,7 @@ export const OneRow: Story = {
             a region that scrolls both ways. Reach for ScrollRow for any other one-line row.
           </p>
           <p className="rounded-lg border p-4 text-sm">
-            <strong>Don&apos;t:</strong> hide a scrollbar on a box of your own. Without the fade and the
+            <strong>Don&apos;t:</strong> hide the scrollbar of a row of your own that scrolls sideways. Without the fade and the
             buttons, a mouse user cannot tell that the row scrolls, or reach what is past the edge.
           </p>
         </div>
