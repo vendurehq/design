@@ -1,4 +1,14 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { LoaderCircleIcon } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '../src/components/atoms/alert.tsx';
 import { Button } from '../src/components/atoms/button.tsx';
 import {
@@ -34,6 +44,10 @@ import { SkeletonListRow } from '../src/components/molecules/state-views/skeleto
 // The examples of the "Patterns/Loading, Save and Recovery" stories. The
 // interaction tests render the same components with a server that holds each
 // request, so they do not depend on timing.
+//
+// `defect` breaks one rule on purpose. Only the stories in
+// `interaction-regressions.stories.tsx` pass it, to prove that each check fails
+// when its rule is broken. Leave these branches out when you copy an example.
 
 // ── simulated server ─────────────────────────────────────────────────────────
 
@@ -151,7 +165,14 @@ const ORDERS = [
   { code: 'V-1040', customer: 'Sasha Lindqvist', total: 23800 },
 ];
 
-export function OrdersExample(props: ServerProps) {
+type OrdersDefect =
+  | 'refresh-clears-rows'
+  | 'failed-refresh-is-silent'
+  | 'result-steals-focus'
+  | 'retry-loses-focus'
+  | 'failure-looks-empty';
+
+export function OrdersExample({ defect, ...props }: ServerProps & { defect?: OrdersDefect }) {
   const server = useSimulatedServer(props);
   const [orders, setOrders] = useState<typeof ORDERS>();
   const [confirmedAt, setConfirmedAt] = useState<Date>();
@@ -165,15 +186,20 @@ export function OrdersExample(props: ServerProps) {
     if (inFlight.current) return;
     inFlight.current = true;
     setLoading(true);
+    if (defect === 'refresh-clears-rows') setOrders(undefined);
     try {
       const result = await server.request();
       // The alert goes away. Move focus only if it is inside the alert.
-      if (alertRef.current?.contains(document.activeElement)) titleRef.current?.focus();
+      const focusIsLost = alertRef.current?.contains(document.activeElement);
+      if ((focusIsLost && defect !== 'retry-loses-focus') || defect === 'result-steals-focus') {
+        titleRef.current?.focus();
+      }
       setOrders(result === 'empty' ? [] : ORDERS);
       setConfirmedAt(new Date());
       setFailed(false);
     } catch {
-      setFailed(true);
+      if (defect === 'failure-looks-empty') setOrders([]);
+      else if (defect !== 'failed-refresh-is-silent') setFailed(true);
     } finally {
       inFlight.current = false;
       setLoading(false);
@@ -290,11 +316,15 @@ const PAYMENTS = [
 ];
 
 /** The order is already there. Only its payments come from the simulated server. */
-export function OrderPaymentsExample(props: ServerProps) {
+export function OrderPaymentsExample({
+  defect,
+  ...props
+}: ServerProps & { defect?: 'retry-reloads-page' }) {
   const server = useSimulatedServer(props);
   const noteId = useId();
   const [payments, setPayments] = useState<typeof PAYMENTS>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const titleRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
@@ -320,6 +350,8 @@ export function OrderPaymentsExample(props: ServerProps) {
         description="The rest of the order is up to date."
         onRetry={() => {
           titleRef.current?.focus();
+          // A new key mounts the order again, which drops the note.
+          if (defect === 'retry-reloads-page') setAttempt((current) => current + 1);
           load();
         }}
       />
@@ -353,7 +385,7 @@ export function OrderPaymentsExample(props: ServerProps) {
     <div className="max-w-2xl">
       <ServerControls server={server} canBeEmpty />
       <div className="flex flex-col gap-4">
-        <Card>
+        <Card key={attempt}>
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>
               Order V-1042
@@ -388,7 +420,10 @@ export function OrderPaymentsExample(props: ServerProps) {
 
 const visibilityText = (visible: boolean) => (visible ? 'visible' : 'hidden');
 
-export function ReversibleEditExample(props: ServerProps) {
+export function ReversibleEditExample({
+  defect,
+  ...props
+}: ServerProps & { defect?: 'keeps-rejected-value' }) {
   const server = useSimulatedServer(props);
   const titleId = useId();
   const [confirmed, setConfirmed] = useState(true);
@@ -409,6 +444,7 @@ export function ReversibleEditExample(props: ServerProps) {
       setConfirmed(next);
       setResult('saved');
     } catch {
+      if (defect === 'keeps-rejected-value') setConfirmed(next);
       setResult('failed');
     } finally {
       // Without a requested value, the switch shows the confirmed one again.
@@ -469,7 +505,17 @@ export function ReversibleEditExample(props: ServerProps) {
 
 // ── server-confirmed action ──────────────────────────────────────────────────
 
-export function ConfirmedActionExample(props: ServerProps) {
+type ActionDefect =
+  | 'invalid-field-not-focused'
+  | 'submits-twice'
+  | 'early-success'
+  | 'failure-drops-draft'
+  | 'spinner-ignores-reduced-motion';
+
+export function ConfirmedActionExample({
+  defect,
+  ...props
+}: ServerProps & { defect?: ActionDefect }) {
   const server = useSimulatedServer(props);
   const noteId = useId();
   const [note, setNote] = useState('');
@@ -484,10 +530,10 @@ export function ConfirmedActionExample(props: ServerProps) {
 
   const deploy = async (event: FormEvent) => {
     event.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current && defect !== 'submits-twice') return;
     if (note.trim() === '') {
       setState('invalid');
-      noteRef.current?.focus();
+      if (defect !== 'invalid-field-not-focused') noteRef.current?.focus();
       return;
     }
     inFlight.current = true;
@@ -497,6 +543,7 @@ export function ConfirmedActionExample(props: ServerProps) {
       setNote('');
       setState('confirmed');
     } catch {
+      if (defect === 'failure-drops-draft') setNote('');
       setState('failed');
     } finally {
       inFlight.current = false;
@@ -537,7 +584,7 @@ export function ConfirmedActionExample(props: ServerProps) {
                 </AlertDescription>
               </Alert>
             ) : null}
-            {state === 'confirmed' ? (
+            {state === 'confirmed' || (pending && defect === 'early-success') ? (
               <Alert tone="success">
                 <AlertTitle>Deployment started</AlertTitle>
                 <AlertDescription>The server confirmed the request.</AlertDescription>
@@ -546,7 +593,12 @@ export function ConfirmedActionExample(props: ServerProps) {
             <div className="flex items-center gap-3">
               <Button type="submit" disabled={pending} focusableWhenDisabled aria-busy={pending}>
                 {/* Decorative: the status announces the wait. */}
-                {pending ? <Spinner aria-hidden="true" /> : null}
+                {pending && defect !== 'spinner-ignores-reduced-motion' ? (
+                  <Spinner aria-hidden="true" />
+                ) : null}
+                {pending && defect === 'spinner-ignores-reduced-motion' ? (
+                  <LoaderCircleIcon aria-hidden="true" className="animate-spin" />
+                ) : null}
                 {pending ? 'Requesting…' : 'Deploy'}
               </Button>
               {/* Stays mounted, so a screen reader announces each change. */}
@@ -556,6 +608,162 @@ export function ConfirmedActionExample(props: ServerProps) {
             </div>
           </form>
         </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ── list, detail and Back ────────────────────────────────────────────────────
+
+const ORDER_LIST = Array.from({ length: 8 }, (_, group) =>
+  ORDERS.map((order, index) => ({ ...order, code: `V-${1042 - group * 3 - index}` })),
+).flat();
+
+const onHashChange = (listener: () => void) => {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
+};
+
+/**
+ * The URL hash stands in for the router of an app. The orders stay in memory
+ * while the detail is open, so Back shows them at once and then refreshes them.
+ */
+export function OrderNavigationExample({
+  defect,
+  ...props
+}: ServerProps & { defect?: 'return-reloads-list' | 'return-loses-place' }) {
+  const server = useSimulatedServer(props);
+  const code = useSyncExternalStore(onHashChange, () => location.hash.slice(1));
+  const [orders, setOrders] = useState<typeof ORDER_LIST>();
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const inFlight = useRef(false);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Where the user left the list.
+  const left = useRef<{ code: string; scrollTop: number }>(null);
+  const open = code !== '';
+  const order = orders?.find((candidate) => candidate.code === code);
+
+  const load = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setLoading(true);
+    try {
+      const result = await server.request();
+      setOrders(result === 'empty' ? [] : ORDER_LIST);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  };
+
+  // The first load, and a refresh each time that the user returns to the list.
+  useEffect(() => {
+    if (open && orders) return;
+    if (defect === 'return-reloads-list') setOrders(undefined);
+    load();
+  }, [open]);
+
+  // Before the browser paints, so the list never shows at the wrong place.
+  useLayoutEffect(() => {
+    if (open) {
+      titleRef.current?.focus();
+      return;
+    }
+    const list = listRef.current;
+    if (!left.current || !list || defect === 'return-loses-place') return;
+    list.scrollTop = left.current.scrollTop;
+    const row = list.querySelector<HTMLElement>(`a[href="#${left.current.code}"]`);
+    (row ?? titleRef.current)?.focus({ preventScroll: true });
+  }, [open]);
+
+  let content: ReactNode;
+  if (orders === undefined) {
+    content = loading ? (
+      <LoadingState loadingLabel="Loading orders…" className="-mb-(--card-gap) gap-0">
+        {ORDERS.map((placeholder) => (
+          <SkeletonListRow key={placeholder.code} leading="none" meta={false} />
+        ))}
+      </LoadingState>
+    ) : (
+      <ErrorState
+        size="sm"
+        title="Orders could not load"
+        description="This is a problem on our side. Try again."
+        onRetry={() => {
+          titleRef.current?.focus();
+          load();
+        }}
+      />
+    );
+  } else if (open) {
+    content = (
+      <CardContent>
+        {order ? (
+          <p>
+            {order.customer}, <Money value={order.total} currency="EUR" />
+          </p>
+        ) : (
+          <p>This order does not exist.</p>
+        )}
+      </CardContent>
+    );
+  } else if (orders.length === 0) {
+    content = (
+      <EmptyState
+        size="sm"
+        title="No orders yet"
+        description="When customers place orders, they appear here."
+      />
+    );
+  } else {
+    content = (
+      <div ref={listRef} className="max-h-64 overflow-y-auto">
+        <CardRows role="list" aria-label="Orders">
+          {orders.map((row) => (
+            <CardRow key={row.code} role="listitem">
+              <a
+                href={`#${row.code}`}
+                className="font-medium underline"
+                onClick={() => {
+                  left.current = { code: row.code, scrollTop: listRef.current?.scrollTop ?? 0 };
+                }}
+              >
+                {row.code}
+              </a>
+              <span className="text-muted-foreground flex-1">{row.customer}</span>
+              <Money value={row.total} currency="EUR" />
+            </CardRow>
+          ))}
+        </CardRows>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl">
+      <ServerControls server={server} canBeEmpty />
+      <Card aria-busy={loading}>
+        <CardHeader>
+          <RegionTitle ref={titleRef}>{open ? `Order ${code}` : 'All orders'}</RegionTitle>
+          {/* Stays mounted, so a screen reader announces each change. */}
+          <CardDescription role="status" className="min-h-lh">
+            {orders && loading ? 'Refreshing orders…' : null}
+            {orders && failed && !loading ? 'The refresh failed. These orders can be out of date.' : null}
+          </CardDescription>
+          {open ? (
+            <CardAction>
+              <Button variant="outline" size="sm" onClick={() => history.back()}>
+                Back
+              </Button>
+            </CardAction>
+          ) : null}
+        </CardHeader>
+        {content}
       </Card>
     </div>
   );

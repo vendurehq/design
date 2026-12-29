@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import {
   ConfirmedActionExample,
+  OrderNavigationExample,
   OrderPaymentsExample,
   OrdersExample,
   ReversibleEditExample,
@@ -10,6 +11,10 @@ import {
 
 // Interaction tests for the loading, save and recovery examples. The simulated
 // server holds each request until `respond`, so no assertion races a timer.
+//
+// Each `step` that is named after a rule checks that rule. The rules are in
+// `skills/vendure-ui/references/interaction-review.md`. The stories in
+// `interaction-regressions.stories.tsx` run the same checks on broken examples.
 
 const meta = {
   title: 'Patterns/Loading, Save and Recovery/Interactions',
@@ -71,7 +76,7 @@ function setReducedMotion(reduced: boolean) {
 /** First load, refresh, failed refresh and retry. The rows never go away. */
 export const RefreshKeepsRows: Story = {
   render: () => <OrdersExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     await expectStatus(canvas, 'Loading orders…');
     await expect(canvas.queryByRole('list', { name: 'Orders' })).toBeNull();
@@ -82,21 +87,26 @@ export const RefreshKeepsRows: Story = {
 
     const refresh = canvas.getByRole('button', { name: 'Refresh' });
     await userEvent.click(refresh);
-    await expectStatus(canvas, 'Refreshing orders…');
-    await expect(list).toBeVisible();
+    await step('refresh-keeps-content', async () => {
+      await expect(list).toBeVisible();
+      await expectStatus(canvas, 'Refreshing orders…');
+    });
     await expect(refresh).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(refresh);
     await expectRequests(canvas, 2);
 
     await respond(canvas, 'failure');
-    const alert = await canvas.findByRole('alert');
-    await expect(alert).toHaveTextContent('These orders can be out of date');
-    await expectStatus(canvas, /^Last updated at /);
-    await expect(list).toBeVisible();
+    await step('failed-refresh-is-stale', async () => {
+      await expect(await canvas.findByRole('alert')).toHaveTextContent(
+        'These orders can be out of date',
+      );
+      await expectStatus(canvas, /^Last updated at /);
+      await expect(list).toBeVisible();
+    });
     await expect(refresh).toHaveFocus();
 
     // The alert keeps the focus during the retry, then gives it to the title.
-    const retry = within(alert).getByRole('button', { name: 'Try again' });
+    const retry = within(canvas.getByRole('alert')).getByRole('button', { name: 'Try again' });
     await userEvent.click(retry);
     await expectStatus(canvas, 'Refreshing orders…');
     await expect(retry).toHaveFocus();
@@ -104,14 +114,16 @@ export const RefreshKeepsRows: Story = {
     await respond(canvas, 'success');
     await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull());
     await expect(list).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: 'Recent orders' })).toHaveFocus();
+    await step('focus-has-a-place', async () => {
+      await expect(canvas.getByRole('heading', { name: 'Recent orders' })).toHaveFocus();
+    });
   },
 };
 
 /** A result that arrives while the user is elsewhere does not move the focus. */
 export const RetryDoesNotStealFocus: Story = {
   render: () => <OrdersExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     await respond(canvas, 'success');
     await userEvent.click(await canvas.findByRole('button', { name: 'Refresh' }));
@@ -121,21 +133,24 @@ export const RetryDoesNotStealFocus: Story = {
     elsewhere.focus();
     await respond(canvas, 'success');
     await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull());
-    await expect(elsewhere).toHaveFocus();
+    await step('focus-is-not-stolen', async () => {
+      await expect(elsewhere).toHaveFocus();
+    });
   },
 };
 
 /** A failed first load recovers to a confirmed empty list. The two states differ. */
 export const FirstLoadFailsThenEmpty: Story = {
   render: () => <OrdersExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     await respond(canvas, 'failure');
-    const alert = await canvas.findByRole('alert');
-    await expect(alert).toHaveTextContent('Orders could not load');
-    await expect(canvas.queryByText('No orders yet')).toBeNull();
+    await step('failure-is-not-empty', async () => {
+      await expect(await canvas.findByRole('alert')).toHaveTextContent('Orders could not load');
+      await expect(canvas.queryByText('No orders yet')).toBeNull();
+    });
 
-    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await userEvent.click(within(canvas.getByRole('alert')).getByRole('button', { name: 'Try again' }));
     await expect(canvas.getByRole('heading', { name: 'Recent orders' })).toHaveFocus();
     await expectStatus(canvas, 'Loading orders…');
     await respond(canvas, 'empty');
@@ -148,7 +163,7 @@ export const FirstLoadFailsThenEmpty: Story = {
 /** The retry of one section leaves the order and the unsaved note alone. */
 export const PartialRetryKeepsDraft: Story = {
   render: () => <OrderPaymentsExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     const order = canvas.getByRole('heading', { name: 'Order V-1042' });
     const note = canvas.getByRole('textbox', { name: 'Internal note' });
@@ -163,8 +178,11 @@ export const PartialRetryKeepsDraft: Story = {
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await expect(canvas.getByRole('heading', { name: 'Payments' })).toHaveFocus();
     await expectStatus(canvas, 'Loading payments…');
-    await expect(order).toBeVisible();
-    await expect(note).toHaveValue('Call before delivery');
+    await step('partial-retry-keeps-page', async () => {
+      await expect(order).toBeVisible();
+      await expect(note).toBeVisible();
+      await expect(note).toHaveValue('Call before delivery');
+    });
     await respond(canvas, 'success');
     await expect(await canvas.findByRole('list', { name: 'Payments' })).toBeVisible();
     await expectStatus(canvas, 'Payments loaded');
@@ -176,7 +194,7 @@ export const PartialRetryKeepsDraft: Story = {
 /** The switch changes at once, goes back on a failure, and the retry saves it. */
 export const EditRollsBack: Story = {
   render: () => <ReversibleEditExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     const visible = canvas.getByRole('switch', { name: 'Show in the shop' });
     visible.focus();
@@ -190,8 +208,10 @@ export const EditRollsBack: Story = {
 
     await respond(canvas, 'failure');
     const alert = await canvas.findByRole('alert');
-    await expect(alert).toHaveTextContent('The product is still visible in the shop.');
-    await expect(visible).toBeChecked();
+    await step('rollback-to-confirmed', async () => {
+      await expect(visible).toBeChecked();
+      await expect(alert).toHaveTextContent('The product is still visible in the shop.');
+    });
     await expect(visible).toHaveFocus();
 
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
@@ -208,15 +228,17 @@ export const EditRollsBack: Story = {
 /** One request per submit, no early success, and a failure keeps the draft. */
 export const ActionSubmitsOnce: Story = {
   render: () => <ConfirmedActionExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     const note = canvas.getByRole('textbox', { name: 'Release note' });
     const deploy = canvas.getByRole('button', { name: 'Deploy' });
 
     await userEvent.click(deploy);
-    await expect(note).toHaveFocus();
-    await expect(note).toBeInvalid();
-    await waitFor(() => expect(note).toHaveAccessibleDescription('Enter a release note.'));
+    await step('invalid-field-has-focus', async () => {
+      await expect(note).toHaveFocus();
+      await expect(note).toBeInvalid();
+      await waitFor(() => expect(note).toHaveAccessibleDescription('Enter a release note.'));
+    });
     await expectRequests(canvas, 0);
 
     await userEvent.type(note, 'Fix checkout');
@@ -228,12 +250,16 @@ export const ActionSubmitsOnce: Story = {
     await expect(deploy).toHaveAttribute('aria-disabled', 'true');
     await expect(deploy).toHaveFocus();
     await userEvent.type(note, '{Enter}');
-    await expectRequests(canvas, 1);
-    await expect(canvas.queryByText('Deployment started')).toBeNull();
+    await step('write-is-sent-once', () => expectRequests(canvas, 1));
+    await step('success-is-confirmed', async () => {
+      await expect(canvas.queryByText('Deployment started')).toBeNull();
+    });
 
     await respond(canvas, 'failure');
     await expect(await canvas.findByRole('alert')).toHaveTextContent('The deployment did not start');
-    await expect(note).toHaveValue('Fix checkout');
+    await step('failure-keeps-draft', async () => {
+      await expect(note).toHaveValue('Fix checkout');
+    });
 
     await userEvent.click(deploy);
     await expect(canvas.queryByRole('alert')).toBeNull();
@@ -248,7 +274,7 @@ export const ActionSubmitsOnce: Story = {
 /** With reduced motion nothing turns or fades, and the text still says what happens. */
 export const ReducedMotionRefresh: Story = {
   render: () => <OrdersExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     let restore = setReducedMotion(false);
     try {
@@ -263,7 +289,9 @@ export const ReducedMotionRefresh: Story = {
       await userEvent.click(await canvas.findByRole('button', { name: 'Refresh' }));
       await expectStatus(canvas, 'Refreshing orders…');
       const icon = canvasElement.querySelector('[data-slot=refresh-icon]') as SVGElement;
-      await expect(getComputedStyle(icon).animationName).toBe('none');
+      await step('reduced-motion', async () => {
+        await expect(getComputedStyle(icon).animationName).toBe('none');
+      });
       restore();
       restore = setReducedMotion(false);
       await expect(getComputedStyle(icon).animationName).toBe('spin');
@@ -278,7 +306,7 @@ export const ReducedMotionRefresh: Story = {
 /** The spinner of the pending action stands still, and its label and status stay. */
 export const ReducedMotionAction: Story = {
   render: () => <ConfirmedActionExample latency="hold" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByRole('textbox', { name: 'Release note' }), 'Fix checkout{Enter}');
     const deploy = await canvas.findByRole('button', { name: 'Requesting…' });
@@ -288,10 +316,62 @@ export const ReducedMotionAction: Story = {
       await expect(getComputedStyle(spinner).animationName).toBe('spin');
       restore();
       restore = setReducedMotion(true);
-      await expect(getComputedStyle(spinner).animationName).toBe('none');
-      await expectStatus(canvas, 'Request sent. Waiting for the server to confirm.');
+      await step('reduced-motion', async () => {
+        await expect(getComputedStyle(spinner).animationName).toBe('none');
+        await expectStatus(canvas, 'Request sent. Waiting for the server to confirm.');
+      });
     } finally {
       restore();
     }
+  },
+};
+
+/**
+ * Back shows the known rows while the refresh is still held, so the check needs
+ * no time limit. A placeholder that shows for one frame also fails it.
+ */
+export const BackReturnsToRow: Story = {
+  render: () => <OrderNavigationExample latency="hold" />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await respond(canvas, 'success');
+    const row = await canvas.findByRole('link', { name: 'V-1025' });
+    row.scrollIntoView({ block: 'center' });
+    const scrollTop = () =>
+      canvas.getByRole('list', { name: 'Orders' }).parentElement?.scrollTop ?? 0;
+    const before = scrollTop();
+    await expect(before).toBeGreaterThan(0);
+    await userEvent.click(row);
+    await waitFor(() =>
+      expect(canvas.getByRole('heading', { name: 'Order V-1025' })).toHaveFocus(),
+    );
+
+    let placeholders = 0;
+    const observer = new MutationObserver((records) => {
+      for (const node of records.flatMap((record) => [...record.addedNodes])) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches('[data-slot=loading-state]')) placeholders += 1;
+        placeholders += node.querySelectorAll('[data-slot=loading-state]').length;
+      }
+    });
+    observer.observe(canvasElement, { childList: true, subtree: true });
+    try {
+      await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
+      await step('return-shows-known-rows', async () => {
+        await expect(await canvas.findByRole('list', { name: 'Orders' })).toBeVisible();
+        await expectStatus(canvas, 'Refreshing orders…');
+        await expect(placeholders).toBe(0);
+      });
+    } finally {
+      observer.disconnect();
+    }
+    await step('return-restores-place', async () => {
+      await expect(canvas.getByRole('link', { name: 'V-1025' })).toHaveFocus();
+      await expect(scrollTop()).toBe(before);
+    });
+    await respond(canvas, 'success');
+    await waitFor(() => expect(canvas.queryByText('Refreshing orders…')).toBeNull());
+    await expect(canvas.getByRole('link', { name: 'V-1025' })).toHaveFocus();
+    await expect(scrollTop()).toBe(before);
   },
 };
