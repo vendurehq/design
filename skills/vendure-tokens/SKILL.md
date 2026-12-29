@@ -21,6 +21,41 @@ Inspect git remotes and the task-local code.
 
 Complete classification when one mode is selected from evidence.
 
+## Use the installed guidance
+
+`@vendure-io/ui` bundles this skill for its own version. Prefer the bundled copy, because components, props and tokens differ between versions.
+
+Skip this section if you already read the bundled copy: its path ends in `@vendure-io/ui/skills/vendure-tokens/SKILL.md`, or this lookup sent you to it. Do the lookup once for each host in the task.
+
+1. Run this command. Replace `<directory>` with the directory of the code that you change, not the root of a monorepo. Replace `<packages>` with `@vendure/dashboard @vendure-io/ui` for a Dashboard extension, or with `@vendure-io/ui` for a standalone consumer.
+
+```sh
+node -e '
+const { existsSync, readFileSync, realpathSync } = require("node:fs");
+const { dirname, join, resolve } = require("node:path");
+const [skill, start, ...packages] = process.argv.slice(1);
+let directory = resolve(start);
+for (const name of packages) {
+  let from = directory;
+  while (!existsSync(join(from, "node_modules", name, "package.json"))) {
+    if (from === dirname(from)) {
+      console.log(`fallback: ${name} is not installed`);
+      process.exit();
+    }
+    from = dirname(from);
+  }
+  directory = realpathSync(join(from, "node_modules", name));
+}
+const { name, version } = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
+const file = join(directory, "skills", skill, "SKILL.md");
+console.log(existsSync(file) ? `bundled ${version} ${file}` : `fallback: ${name} ${version} does not bundle ${skill}`);
+' vendure-tokens <directory> <packages>
+```
+
+2. If it prints `bundled`, read that file and follow it instead of the sections below. Open its `references/` from the same folder. The ownership mode above still applies. In a Dashboard extension, the path does not permit direct `@vendure-io/ui` imports.
+3. If it prints `fallback`, continue with this file and its references. An older package has no bundle. Check each export and prop in the installed source, because this copy can describe a newer version.
+4. If the command cannot run, find the same file by hand: start at the directory, and for an extension go through the installed `@vendure/dashboard`. If you do not find it, continue with this file.
+
 ## Apply the semantic color invariant
 
 All component and page code uses semantic color slots.

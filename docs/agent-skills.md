@@ -18,7 +18,7 @@ node_modules/@vendure-io/ui/skills/vendure-ui/SKILL.md
 node_modules/@vendure-io/ui/skills/vendure-tokens/SKILL.md
 ```
 
-That copy matches the installed version, so its component guidance and the components the agent inspects agree. Point the agent at it, or copy the two folders into the project's agent skills directory (`.agents/skills` for Codex, `.claude/skills` for Claude Code). The global install below follows `main` instead.
+That copy matches the installed version, so its component guidance and the components the agent inspects agree. A globally installed skill finds this copy and follows it (see [Installed version first](#installed-version-first)). Without a global install, point the agent at the copy, or copy the two folders into the project's agent skills directory (`.agents/skills` for Codex, `.claude/skills` for Claude Code).
 
 The repository keeps one source, `skills/`. `bun pm pack` copies it into `packages/ui/skills` through the `prepack` script (the copy is git-ignored), and `bun run pack:check` fails when a skill file is missing from the tarball.
 
@@ -48,9 +48,35 @@ npx skills add vendurehq/design \
 
 Install a single skill by removing the other `--skill` option.
 
+## Installed version first
+
+Each skill first classifies the host. Then it looks for the bundled copy that matches the code in the task:
+
+| Host | Lookup |
+|---|---|
+| Dashboard extension | The directory of the code, then the installed `@vendure/dashboard`, then the `@vendure-io/ui` that this Dashboard uses |
+| Standalone consumer | The directory of the code, then the `@vendure-io/ui` that the app uses |
+
+- When a workspace has more than one version, each host gets its own. An extension does not use the app's `@vendure-io/ui`.
+- The host import rules do not change. A Dashboard extension reads the bundled guidance, but it imports UI from `@vendure/dashboard`.
+- The agent continues with its current copy when a package is not installed, when the package has no `skills/` directory (for example 2.2.2), or when there is no `node_modules` directory (Yarn Plug'n'Play).
+- The bundled copy contains the same section. It tells the agent to skip the lookup there, so the agent changes files only once.
+
+The lookup is a read-only `node` command in each `SKILL.md`. `scripts/installed-skills.test.ts` runs the command from both files in fixture workspaces.
+
+### Existing global installations
+
+An existing global installation does not have the lookup until you update it. The global skills follow `main`, so the update has an effect only after this change is on `main`:
+
+```sh
+npx skills update --global vendure-ui vendure-tokens
+```
+
+Then start a new agent session. After this update, a package upgrade also brings its guidance. Update the global skills again only for a change to the lookup or to the fallback guidance. Replace a copy in a project's skills directory by hand.
+
 ## Update
 
-The globally installed skills track the guidance on this repository's `main` branch. The copy in `node_modules/@vendure-io/ui/skills` changes only with the package version. Refresh them after design-system releases or material guidance changes:
+The globally installed skills track the guidance on this repository's `main` branch. The copy in `node_modules/@vendure-io/ui/skills` changes only with the package version. Refresh the global skills after a change to the lookup or to the fallback guidance:
 
 ```sh
 npx skills update --global vendure-ui vendure-tokens
