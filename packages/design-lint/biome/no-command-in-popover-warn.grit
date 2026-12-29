@@ -10,7 +10,9 @@ language js(typescript, jsx)
 `<PopoverContent $props>$body</PopoverContent>` where {
   $body <: contains or {
     `<Command $_>$_</Command>`,
-    `<CommandList $_>$_</CommandList>`
+    `<CommandList $_>$_</CommandList>`,
+    `<Command $_ />`,
+    `<CommandList $_ />`
   } as $command,
   register_diagnostic(span=$command, message="Use Combobox from @vendure-io/ui/components/atoms/combobox for a search picker. Do not put a Command list in a PopoverContent.", severity="warn")
 }

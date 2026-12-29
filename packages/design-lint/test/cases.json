@@ -31,7 +31,18 @@
       "const ref = 'Invoice #12345678';",
       "const view = <path fill='currentColor' stroke='var(--color-border)' />;",
       "const view = <stop stopColor='var(--color-chart-1)' />;",
-      "const view = <div className='shadow-[0_1px_var(--shadow-color)]' />;"
+      "const view = <div className='shadow-[0_1px_var(--shadow-color)]' />;",
+      "const href = '/docs/#feed';",
+      "const href = 'https://example.com/#cafe';",
+      "const href = '#feedback';",
+      "const href = '#face-id';",
+      "const slug = '/to-white-label';",
+      "const icon = 'icons/bg-white.svg';",
+      "const view = <div className='bg-white-label' />;",
+      "const view = <div className='bg-blue-5000' />;",
+      "import tokens from '#cafe';",
+      "export * from '#cafe';",
+      "const preset = 'myvar(--blue-500)';"
     ],
     "invalid": [
       "const view = <div className='bg-blue-500 text-white' />;",
@@ -72,7 +83,17 @@
       "const view = <div className='shadow-[0_0_0_1px_#fafafa]' />;",
       "const view = <div className='shadow-[0_0_0_1px_var(--blue-500)]' />;",
       "const color = '#100234';",
-      "const shadow = '0 1px 2px #1a1a1a';"
+      "const shadow = '0 1px 2px #1a1a1a';",
+      "const view = <div className='flex\n  bg-blue-500' />;",
+      "const view = <div className={`flex\n  bg-blue-500\n`} />;",
+      "const classes = cn({ 'bg-blue-500': active });",
+      "const view = <div className = 'bg-blue-500' />;",
+      "const view = <div className='bg-blue-500/(--alpha)' />;",
+      "const view = <div className='bg-blue-500/[var(--alpha)]' />;",
+      "const view = <div className='bg-blue-500/[50%]' />;",
+      "const view = <div className='bg-blue-500!' />;",
+      "const color = 'var(--blue-500, #00f)';",
+      "const rule = \"color: '#fff'\";"
     ]
   },
   "no-raw-font-sizes": {
@@ -107,7 +128,10 @@
       "const view = <p className='lg:text-9xl font-semibold' />;",
       "const classes = cn('font-mono', 'text-[20px]');",
       "const classes = `text-[12px] ${tone}`;",
-      "const view = <p className={`text-7xl`} />;"
+      "const view = <p className={`text-7xl`} />;",
+      "const view = <div className='flex\n  text-[13px]' />;",
+      "const view = <div className={`flex\n  text-[13px]\n`} />;",
+      "const classes = cn({ 'text-[13px]': active });"
     ]
   },
   "no-raw-radius": {
@@ -158,7 +182,10 @@
       "const styles = { borderRadius: 'var(--radius-lg)' };",
       "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};",
       "const styles = { card: { borderRadius: 4 } };",
-      "const a = { play: () => { const o = { borderRadius: 1, }; } };"
+      "const a = { play: () => { const o = { borderRadius: 1, }; } };",
+      "const view = <div className='flex\n  rounded-[3px]' />;",
+      "const view = <div className={`flex\n  rounded-[3px]\n`} />;",
+      "const classes = cn({ 'rounded-[3px]': active });"
     ]
   },
   "no-raw-shadow": {
@@ -205,7 +232,10 @@
       "const view = <div className='shadow-[0_1px_rgba(0,0,0,0.1)]' />;",
       "const view = <div className='shadow-[0_0_0_1px_hsl(var(--sidebar-border))]' />;",
       "const view = <div className='shadow-[0_0_0_1px_#fafafa]' />;",
-      "const view = <div className='shadow-[0_0_0_1px_var(--blue-500)]' />;"
+      "const view = <div className='shadow-[0_0_0_1px_var(--blue-500)]' />;",
+      "const view = <div className='flex\n  shadow-md' />;",
+      "const view = <div className={`flex\n  shadow-md\n`} />;",
+      "const classes = cn({ 'shadow-md': active });"
     ]
   },
   "no-raw-spacing": {
@@ -235,7 +265,19 @@
       "const view = <div style={{ padding: '0', margin: '0px', gap: '0rem', rowGap: '0em', columnGap: '0%' }} />;",
       "const view = <div style={{ margin: 'auto', padding: 'inherit', gap: 'normal' }} />;",
       "const view = <div style={{ marginInline: 'initial', paddingBlock: 'unset', rowGap: 'revert', columnGap: 'revert-layer' }} />;",
-      "const view = <div className='m-[auto] mx-[auto] gap-[normal] p-[inherit]' />;"
+      "const view = <div className='m-[auto] mx-[auto] gap-[normal] p-[inherit]' />;",
+      "const row = { projects: 15, margin: 'floor' };",
+      "const row = { projects: 30, margin: \"target\" };",
+      "const labels = { margin: 'Lowest projected margin' };",
+      "const labels = { margin: `Margin` };",
+      "const labels = { gap: 'Gap to plan, 2026' };",
+      "const row = { margin: '20 USD' };",
+      "const row = { padding: '' };",
+      "const labels = { margin: 'Q4 margin' };",
+      "const view = <motion.div viewport={{ once: true, margin: '-10% 0px' }} />;",
+      "const inView = useInView(ref, { once: true, margin: '-15% 0px' });",
+      "const styles = { padding: .0 };",
+      "import page from './p-[13px]';"
     ],
     "invalid": [
       "const view = <div className='p-[13px]' />;",
@@ -260,7 +302,21 @@
       "const styles = {\n  padding: 4,\n  borderRadius: 4,\n};",
       "const view = <div style={{ padding: '0.5px' }} />;",
       "const view = <div style={{ margin: '0 auto' }} />;",
-      "const view = <div className='p-[0px]' />;"
+      "const view = <div className='p-[0px]' />;",
+      "const view = <div className='flex\n  p-[13px]' />;",
+      "const view = <div className={`flex\n  p-[13px]\n`} />;",
+      "const classes = cn({ 'p-[13px]': active });",
+      "const styles = { padding: '12px 20px' };",
+      "const styles = { margin: '-4px auto 0' };",
+      "const styles = { padding: 'calc(4px + 1px) 8px' };",
+      "const styles = { margin: '4px !important' };",
+      "const styles = { padding: '1.5rem' };",
+      "const styles = { padding: '.5em' };",
+      "const styles = { margin: '10%' };",
+      "const styles = { gap: '1e1px' };",
+      "const styles = { padding: 1e-3 };",
+      "const row = { margin: 12 };",
+      "const view = <motion.div animate={{ paddingTop: 4 }} />;"
     ]
   },
   "no-raw-font": {
@@ -280,7 +336,8 @@
       "const view = <div style={{ lineHeight: 'normal', letterSpacing: 'normal', fontWeight: 'normal' }} />;",
       "const view = <div style={{ fontFamily: 'inherit', letterSpacing: 0, lineHeight: 'initial' }} />;",
       "const view = <div style={{ fontWeight: 'unset', fontFamily: 'revert', lineHeight: 'revert-layer', letterSpacing: '0em' }} />;",
-      "const view = <div className='font-[inherit] leading-[normal] tracking-[normal] font-[initial]' />;"
+      "const view = <div className='font-[inherit] leading-[normal] tracking-[normal] font-[initial]' />;",
+      "const view = <div style={{ letterSpacing: .0 }} />;"
     ],
     "invalid": [
       "const view = <div className='font-[450]' />;",
@@ -299,7 +356,11 @@
       "const view = <div style={{ 'letterSpacing': '0.01em' }} />;",
       "const view = <div style={{ fontWeight: 'bold' }} />;",
       "const view = <div style={{ fontWeight: 'bolder' }} />;",
-      "const view = <div style={{ lineHeight: 0.5 }} />;"
+      "const view = <div style={{ lineHeight: 0.5 }} />;",
+      "const view = <div className='flex\n  leading-[1.1]' />;",
+      "const view = <div className={`flex\n  leading-[1.1]\n`} />;",
+      "const classes = cn({ 'leading-[1.1]': active });",
+      "const styles = { fontFamily: '\\'Inter\\', sans-serif' };"
     ]
   },
   "no-hand-built-description-list": {
@@ -330,7 +391,9 @@
       "const view = <span className='h-3 w-3 rounded-full border-2 border-warning' />;",
       "const view = <span className={cn('size-2 rounded-full', done ? 'bg-success' : 'bg-muted')} />;",
       "const view = <span className={`size-1.5 h-2 rounded-full bg-destructive-subtle ${extra}`} />;",
-      "const view = <span className='sm:size-2 rounded-full bg-info/40' />;"
+      "const view = <span className='sm:size-2 rounded-full bg-info/40' />;",
+      "const view = <span className={cn('size-2 rounded-full', { 'bg-success': done })} />;",
+      "const view = <status-dot className='size-2 rounded-full bg-success' />;"
     ]
   },
   "no-hand-drawn-spinner-or-kbd": {
@@ -348,7 +411,8 @@
       "const view = <Loader2 className='motion-safe:animate-spin' />;",
       "const view = <div className={cn('animate-spin rounded-full', loading && 'animate-spin')} />;",
       "const view = <kbd>K</kbd>;",
-      "const view = <kbd />;"
+      "const view = <kbd />;",
+      "const view = <Loader2 className={cn({ 'animate-spin': busy })} />;"
     ]
   },
   "no-hand-rounded-avatar": {
@@ -359,7 +423,12 @@
       "const view = <div className='rounded-lg' />;",
       "const view = <Avatar title='rounded-lg' />;",
       "const view = <Avatar><AvatarImage src='x' /><div className='rounded-lg' /></Avatar>;",
-      "const view = <Avatar className={rounded} />;"
+      "const view = <Avatar className={rounded} />;",
+      "const view = <ShellAvatar shape='square' initials='VC' />;",
+      "const view = <AccountAvatar className='size-8' fallbackClassName='bg-muted' />;",
+      "const view = <ShellAvatar title='rounded-lg' />;",
+      "const view = <AvatarGroup className='rounded-lg' />;",
+      "const view = <AvatarUpload className='rounded-lg' />;"
     ],
     "invalid": [
       "const view = <Avatar className='rounded-lg' />;",
@@ -369,7 +438,12 @@
       "const view = <Avatar className='after:rounded-lg' />;",
       "const view = <Avatar className='rounded-t-lg' />;",
       "const view = <Avatar className='rounded' />;",
-      "const view = <Avatar className={cn('rounded-md', 'rounded-full')}>A</Avatar>;"
+      "const view = <Avatar className={cn('rounded-md', 'rounded-full')}>A</Avatar>;",
+      "const view = <Avatar className={cn({ 'rounded-lg': square })} />;",
+      "const view = <ShellAvatar initials='VC' fallbackClassName='rounded-lg' />;",
+      "const view = <ShellAvatar initials='VC' className='rounded-lg' />;",
+      "const view = <UserAvatar fallbackClassName={cn('text-xs', 'rounded-md')} />;",
+      "const view = <UserAvatarImage className='rounded-md' />;"
     ]
   },
   "no-command-in-popover": {
@@ -378,12 +452,20 @@
       "const view = <Dialog><Command><CommandList /></Command></Dialog>;",
       "const view = <Command><CommandList /></Command>;",
       "const view = <Combobox><ComboboxContent><ComboboxList /></ComboboxContent></Combobox>;",
-      "const view = <PopoverContent><CommandDialog /></PopoverContent>;"
+      "const view = <PopoverContent><CommandDialog /></PopoverContent>;",
+      "const view = <PopoverContent>{open && <p>Command</p>}</PopoverContent>;",
+      "const view = <PopoverContent />;"
     ],
     "invalid": [
       "const view = <PopoverContent><Command><CommandInput /></Command></PopoverContent>;",
       "const view = <PopoverContent className='p-0'><CommandList>x</CommandList></PopoverContent>;",
-      "const view = <PopoverContent><div><Command><CommandList><CommandItem>a</CommandItem></CommandList></Command></div></PopoverContent>;"
+      "const view = <PopoverContent><div><Command><CommandList><CommandItem>a</CommandItem></CommandList></Command></div></PopoverContent>;",
+      "const view = <PopoverContent><Command /></PopoverContent>;",
+      "const view = <PopoverContent>{open && <Command>a</Command>}</PopoverContent>;",
+      "const view = <PopoverContent>{open ? <Command>a</Command> : <CommandList>b</CommandList>}</PopoverContent>;",
+      "const view = <PopoverContent><><Command>a</Command></></PopoverContent>;",
+      "const view = <PopoverContent>{groups.map((group) => <CommandList key={group}>a</CommandList>)}</PopoverContent>;",
+      "const view = <PopoverContent><Command>a</Command><Command>b</Command></PopoverContent>;"
     ]
   },
   "no-native-title": {
@@ -393,14 +475,19 @@
       "const view = <abbr title='Stock keeping unit'>SKU</abbr>;",
       "const view = <Tooltip><TooltipTrigger render={<span />} /></Tooltip>;",
       "const view = <span aria-label='Copy'>x</span>;",
-      "const view = <motion.div title='x' />;"
+      "const view = <motion.div title='x' />;",
+      "const view = <Link to='/orders'>Orders</Link>;",
+      "const view = <CardLink title='Orders' />;",
+      "const view = <LinkCard title='Orders' />;"
     ],
     "invalid": [
       "const view = <span title='Copied'>x</span>;",
       "const view = <div title={label} />;",
       "const view = <a href='/x' title='Open'>Open</a>;",
       "const view = <Button title='Delete'>x</Button>;",
-      "const view = <Button title={label} />;"
+      "const view = <Button title={label} />;",
+      "const view = <Link to='/orders' title='Open orders'>Orders</Link>;",
+      "const view = <Link href='/orders' title={label} />;"
     ]
   },
   "no-dialog-width-class": {
@@ -420,7 +507,8 @@
       "const view = <DialogContent className='min-[900px]:max-w-3xl'>A</DialogContent>;",
       "const view = <SheetContent className='w-[800px]'>A</SheetContent>;",
       "const view = <SheetContent className='data-[side=right]:max-w-lg' />;",
-      "const view = <DialogContent className={cn('w-full max-w-lg', x)}>A</DialogContent>;"
+      "const view = <DialogContent className={cn('w-full max-w-lg', x)}>A</DialogContent>;",
+      "const view = <DialogContent className={cn({ 'w-full': wide })}>A</DialogContent>;"
     ]
   }
 }

@@ -19,9 +19,11 @@ It also ships rules that reject a design-system part built by hand:
 - `no-native-title`: `Tooltip`, not a native `title`.
 - `no-dialog-width-class`: the `size` prop of a dialog or sheet, not a width class.
 
-The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, which it turns on as a warning. The rules take no options: keep file ignore lists in your own configuration.
+The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, which it turns on as a warning. The rules take no options: keep file ignore lists in your own configuration. See [Exceptions](#exceptions) for the files that need one.
 
 ## ESLint
+
+The rules read JSX, so they need a parser with JSX enabled, and a TypeScript parser for `.ts` and `.tsx` files.
 
 ```js
 import vendureDesign from '@vendure-io/design-lint/eslint';
@@ -90,11 +92,74 @@ Declare the plugin in the root `biome.json`. A nested Biome configuration must e
 
 Do not use a relative path such as `"../../biome.json"`: inherited plugin paths are re-resolved from the nested configuration's directory and Biome will fail with `Cannot read file`. Inherited exclusion globs also match relative to the nested workspace, not the repository root, so verify exclusions from each workspace that owns a nested configuration.
 
+## Exceptions
+
+Some files cannot use the design-system scales. Exclude them by path in your lint configuration, and only for the rules that they cannot meet:
+
+| File | Why it needs literal values | Rules to turn off |
+| --- | --- | --- |
+| Theme definition | It defines the raw values. | `no-raw-colors` |
+| Email template | Mail clients do not support CSS variables reliably, and the theme stylesheet is not loaded. Styles are literal and inline. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font`. Add `no-native-title` or `no-hand-built-description-list` only when a template needs the raw element. |
+| Generated image, such as an Open Graph image or a badge | The renderer draws outside the page, without the theme stylesheet. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font` |
+| Artwork, such as a brand logo or an illustration with fixed colors | The colors are part of the picture and do not follow the theme. | `no-raw-colors` |
+
+The preview of an email in an application screen is component code. The rules apply to it, except in the part that draws the message.
+
+With ESLint, add an entry after the recommended config:
+
+```js
+export default [
+  ...vendureDesign.configs.recommended,
+  {
+    files: ['src/emails/**', 'src/**/opengraph-image.tsx'],
+    rules: {
+      '@vendure-io/design/no-raw-colors': 'off',
+      '@vendure-io/design/no-raw-font-sizes': 'off',
+      '@vendure-io/design/no-raw-radius': 'off',
+      '@vendure-io/design/no-raw-shadow': 'off',
+      '@vendure-io/design/no-raw-spacing': 'off',
+      '@vendure-io/design/no-raw-font': 'off',
+    },
+  },
+];
+```
+
+With Biome 2.5 or later, exclude the files in the `includes` of each plugin:
+
+```json
+{
+  "plugins": [
+    {
+      "path": "./node_modules/@vendure-io/design-lint/biome/no-raw-colors.grit",
+      "includes": ["**", "!src/emails/**", "!src/**/opengraph-image.tsx"]
+    }
+  ]
+}
+```
+
+With an earlier Biome 2 version, load the plugins from `overrides` with the same `includes`.
+
+For one value in a component file, suppress the line and give the reason. Do not exclude the file:
+
+```tsx
+// eslint-disable-next-line @vendure-io/design/no-raw-colors -- gift card artwork, fixed colors
+const ribbon = '#c81e4a';
+```
+
+```tsx
+// biome-ignore lint/plugin/no-raw-colors: gift card artwork, fixed colors
+const ribbon = '#c81e4a';
+```
+
+Biome takes the rule name from the plugin file, so the suppression of a warning variant is `lint/plugin/no-raw-colors-warn`.
+
+## Rules
+
 ### no-raw-colors
 
 The rule rejects generic Tailwind palette utilities, literal colors, and direct generic ramp CSS variables in JavaScript and TypeScript component code. In JSX it checks the `className`, `style`, `fill`, `stroke` and `stopColor` attributes; other attributes such as `title` or `href` hold prose and are exempt. Inside Tailwind arbitrary values, `_` counts as a separator, so `shadow-[0_1px_rgba(0,0,0,0.1)]` is rejected. Vendure's published `brand`, `success`, `warning`, `destructive`, and `info` ramps are allowed because they carry semantic meaning. The rule does not suggest a replacement because choosing the correct semantic slot requires domain context.
 
-A `#` followed by a purely decimal 3- or 4-digit run (for example a GitHub issue reference like `(#2608)` in a test title) is not treated as a `#RGB`/`#RGBA` color, so such references are not flagged. This is a deliberate tradeoff: numeric shorthand colors such as `#000` or `#333` are also not flagged, because a decimal 3/4-digit run is far more likely to be an issue reference than a color. Short hex colors that contain at least one `a`-`f` digit (`#abc`, `#f00`) are still rejected, as are 6- and 8-digit hex colors even when fully decimal (`#112233`). The one exception is a fully decimal 6- or 8-digit run after a letter and a space, such as `Order #100234`: the rule reads it as a reference. The cost is that a CSS shorthand such as `2px #000000` is not flagged.
+A `#` followed by a purely decimal 3- or 4-digit run (for example a GitHub issue reference like `(#2608)` in a test title) is not treated as a `#RGB`/`#RGBA` color, so such references are not flagged. This is a deliberate tradeoff: numeric shorthand colors such as `#000` or `#333` are also not flagged, because a decimal 3/4-digit run is far more likely to be an issue reference than a color. Short hex colors that contain at least one `a`-`f` digit (`#abc`, `#f00`) are still rejected, as are 6- and 8-digit hex colors even when fully decimal (`#112233`). The one exception is a fully decimal 6- or 8-digit run after a letter and a space, such as `Order #100234`: the rule reads it as a reference. The cost is that a CSS shorthand such as `2px #000000` is not flagged. The hash of a URL (`/docs/#feed`), a longer word after a `#` (`#feedback`, `#face-id`), a utility name inside a path or slug (`/to-white-label`) and the path of a static import are not colors.
 
 ### no-raw-font-sizes
 
@@ -110,7 +175,7 @@ The rule enforces the shadow tokens in `@vendure-io/design-tokens`: `shadow-over
 
 ### no-raw-spacing
 
-The rule rejects a padding, margin, gap or space utility with a raw arbitrary value, on any side (the logical `ps-`, `me-`, `pbs-` and `mbe-` included), negative or not, with any variant: `p-[13px]`, `-mx-[7px]`, `gap-[0.3rem]`, `space-y-[5px]`, `ms-[-0.275rem]`, `p-[length:13px]`, and a size function with no variable in it, `pe-[calc(4px+1px)]`. A value built from a variable or a token is allowed: `p-(--card-px)`, `gap-[var(--x)]`, `ps-[calc(var(--spacing)*2)]`, `gap-[--spacing(2)]`, and so is a keyword such as `gap-[inherit]`. In an object literal it rejects a literal `padding*`, `margin*`, `gap`, `rowGap` or `columnGap` value: a number, a string or a template without an expression. A zero (`0`, `-0`, `'0px'`, `'0rem'`, `'0em'`, `'0%'`), a keyword (`auto`, `inherit`, `initial`, `unset`, `revert`, `revert-layer`, `normal`), a computed value (an identifier, a call, a template with an expression) and a string that holds a variable (`'var(--card-gap)'`) are allowed. An arbitrary zero class such as `p-[0px]` is still rejected, as `no-raw-radius` rejects `rounded-[0px]`: use `p-0`. Sizes (`w-[…]`, `h-[…]`, `size-[…]`, `min-*`, `max-*`), insets, translations and grid templates are not checked. It checks the same strings and JSX attributes as `no-raw-colors`.
+The rule rejects a padding, margin, gap or space utility with a raw arbitrary value, on any side (the logical `ps-`, `me-`, `pbs-` and `mbe-` included), negative or not, with any variant: `p-[13px]`, `-mx-[7px]`, `gap-[0.3rem]`, `space-y-[5px]`, `ms-[-0.275rem]`, `p-[length:13px]`, and a size function with no variable in it, `pe-[calc(4px+1px)]`. A value built from a variable or a token is allowed: `p-(--card-px)`, `gap-[var(--x)]`, `ps-[calc(var(--spacing)*2)]`, `gap-[--spacing(2)]`, and so is a keyword such as `gap-[inherit]`. In an object literal it rejects a literal `padding*`, `margin*`, `gap`, `rowGap` or `columnGap` value: a number, a string or a template without an expression. A zero (`0`, `-0`, `'0px'`, `'0rem'`, `'0em'`, `'0%'`), a keyword (`auto`, `inherit`, `initial`, `unset`, `revert`, `revert-layer`, `normal`), a computed value (an identifier, a call, a template with an expression) and a string that holds a variable (`'var(--card-gap)'`) are allowed. A string that does not read as a CSS value is data and is allowed: `{ margin: 'floor' }`, `{ margin: '20 USD' }`. So are the options of an `IntersectionObserver`: a `viewport` prop or a `useInView()` call, whose `margin` cannot take a variable. A number or a percentage under a spacing key (`{ margin: 12 }`, `{ margin: '10%' }`) looks the same as a style and is rejected: rename the key (`marginPercent`) or suppress the line. An arbitrary zero class such as `p-[0px]` is still rejected, as `no-raw-radius` rejects `rounded-[0px]`: use `p-0`. Sizes (`w-[…]`, `h-[…]`, `size-[…]`, `min-*`, `max-*`), insets, translations and grid templates are not checked. It checks the same strings and JSX attributes as `no-raw-colors`.
 
 ### no-raw-font
 
@@ -130,15 +195,15 @@ The rule rejects `animate-spin` in a `className`, with or without a variant (`mo
 
 ### no-hand-rounded-avatar
 
-The rule rejects any `rounded` class (`rounded`, `rounded-lg`, `rounded-t-lg`, `after:rounded-lg`, `rounded-[3px]`) in the `className` of `Avatar`, `AvatarImage` or `AvatarFallback`. `Avatar` from `@vendure-io/ui/components/atoms/avatar` is round for a person; use `shape="square"` for an account or a channel.
+The rule rejects any `rounded` class (`rounded`, `rounded-lg`, `rounded-t-lg`, `after:rounded-lg`, `rounded-[3px]`) on `Avatar`, `AvatarImage` or `AvatarFallback`, and on a wrapper with a name that ends in one of them, such as `UserAvatar`. It checks `className` and the class props that a wrapper passes on, such as `fallbackClassName`. `Avatar` from `@vendure-io/ui/components/atoms/avatar` is round for a person; use `shape="square"` for an account or a channel.
 
 ### no-command-in-popover
 
-The rule rejects a `Command` or `CommandList` inside a `PopoverContent`, at any depth, once per popover. A search picker is `Combobox` from `@vendure-io/ui/components/atoms/combobox`. A `Command` palette in a dialog and a `Command` list outside a popover are allowed.
+The rule rejects a `Command` or `CommandList` inside a `PopoverContent`, once per popover, at any depth: in a condition, a `map()` callback or a fragment too. A search picker is `Combobox` from `@vendure-io/ui/components/atoms/combobox`. A `Command` palette in a dialog and a `Command` list outside a popover are allowed.
 
 ### no-native-title
 
-The rule rejects a `title` attribute on a lower-case element, which passes it to the DOM, and on `Button`, which passes it to the native button. Other components take `title` as a prop. `iframe` and `abbr` keep `title`, where it names the frame or expands the abbreviation. Use `Tooltip` from `@vendure-io/ui/components/atoms/tooltip`, `RelativeTime` from `@vendure-io/ui/components/molecules/relative-time` for a time, and `aria-label` plus `Tooltip` on an icon-only control.
+The rule rejects a `title` attribute on a lower-case element, which passes it to the DOM, on `Button`, which passes it to the native button, and on `Link`, which a router passes to its anchor. Other components take `title` as a prop. `iframe` and `abbr` keep `title`, where it names the frame or expands the abbreviation. Use `Tooltip` from `@vendure-io/ui/components/atoms/tooltip`, `RelativeTime` from `@vendure-io/ui/components/molecules/relative-time` for a time, and `aria-label` plus `Tooltip` on an icon-only control.
 
 ### no-dialog-width-class
 
