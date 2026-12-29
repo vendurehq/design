@@ -655,6 +655,10 @@ export const uiGuidance = [
         body: 'CommandInput filters the items, and the arrow keys move between them. Do not write your own filter or key handling.',
       },
       {
+        title: 'The dialog returns the focus',
+        body: 'Keep CommandDialog mounted and control it with `open`. On close, the focus goes back to the element that had it. Do not save and restore the focus yourself. In the shortcut that opens the palette, check `isPaletteBlocked()` from `lib/shortcut-layers`, and in a page shortcut check `hasPageKeyboard()`.',
+      },
+      {
         title: 'Show a shortcut with Kbd',
         body: 'Use CommandShortcut for the shortcut of an item, and Kbd for a key anywhere else, such as in a hint or a tooltip. Do not style a `<span>` as a key.',
       },

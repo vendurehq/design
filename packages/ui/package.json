@@ -27,6 +27,7 @@
     "./lib/base-ui": "./src/lib/base-ui.ts",
     "./lib/date-value": "./src/lib/date-value.ts",
     "./lib/format-relative": "./src/lib/format-relative.ts",
+    "./lib/shortcut-layers": "./src/lib/shortcut-layers.ts",
     "./lib/state-dictionary": "./src/lib/state-dictionary.ts",
     "./lib/tone-icons": "./src/lib/tone-icons.ts",
     "./lib/utils": "./src/lib/utils.ts",
