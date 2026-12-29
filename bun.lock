@@ -67,7 +67,7 @@
     },
     "packages/ui": {
       "name": "@vendure-io/ui",
-      "version": "3.0.0-next.11",
+      "version": "3.0.0-next.13",
       "dependencies": {
         "@base-ui/react": "^1.8.0",
         "@shikijs/langs": "^3.23.0",
@@ -90,6 +90,7 @@
         "tailwind-merge": "^3.5.0",
       },
       "devDependencies": {
+        "@tanstack/react-hotkeys": "1.1.0",
         "@types/react": "^19.1.2",
         "@types/react-dom": "^19.1.2",
         "next-themes": "^0.4.6",
@@ -743,6 +744,10 @@
     "@tailwindcss/oxide-win32-x64-msvc": ["@tailwindcss/oxide-win32-x64-msvc@4.2.1", "", { "os": "win32", "cpu": "x64" }, "sha512-rbO34G5sMWWyrN/idLeVxAZgAKWrn5LiR3/I90Q9MkA67s6T1oB0xtTe+0heoBvHSpbU9Mk7i6uwJnpo4u21XQ=="],
 
     "@tailwindcss/vite": ["@tailwindcss/vite@4.2.1", "", { "dependencies": { "@tailwindcss/node": "4.2.1", "@tailwindcss/oxide": "4.2.1", "tailwindcss": "4.2.1" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7" } }, "sha512-TBf2sJjYeb28jD2U/OhwdW0bbOsxkWPwQ7SrqGf9sVcoYwZj7rkXljroBO9wKBut9XnmQLXanuDUeqQK0lGg/w=="],
+
+    "@tanstack/hotkeys": ["@tanstack/hotkeys@1.1.0", "", {}, "sha512-p3/D+XIgHS3x3JVD6zD14z13INQsBoPAzIMkB8byrp1uLKxg5PIy2dLthC2foq6ZXTWHv3gRI6TTfVewJQA9Gw=="],
+
+    "@tanstack/react-hotkeys": ["@tanstack/react-hotkeys@1.1.0", "", { "dependencies": { "@tanstack/hotkeys": "1.1.0" }, "peerDependencies": { "react": ">=18.0.0", "react-dom": ">=18.0.0" } }, "sha512-jG1hB+4OCkh/um9PKasiJH2YxCX/nSSKeN7LXISSNzcLQ/D2dFzcDsKaUGhZdSBRAxOUrAbTKiMXRlN4lcBUvQ=="],
 
     "@tanstack/react-table": ["@tanstack/react-table@8.21.3", "", { "dependencies": { "@tanstack/table-core": "8.21.3" }, "peerDependencies": { "react": ">=16.8", "react-dom": ">=16.8" } }, "sha512-5nNMTSETP4ykGegmVkhjcS8tTLW6Vl4axfEGQN3v0zdHYbK4UfoqfPChclTrJ4EoK9QynqAu9oUf8VEmrpZ5Ww=="],
 

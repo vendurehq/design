@@ -55,15 +55,16 @@ Only do this for a documented, unfixable false positive (e.g. a third-party icon
 
 ## Interaction checks
 
-The stories under "Patterns/Loading, Save and Recovery" show how a screen waits, saves, fails and returns. The [interaction review](../skills/vendure-ui/references/interaction-review.md) maps each rule to its check. There are two groups of tests:
+The stories under "Patterns/Loading, Save and Recovery" show how a screen waits, saves, fails and returns. The [interaction review](../skills/vendure-ui/references/interaction-review.md) maps each rule to its check. "Patterns/Commands and Shortcuts" has the checks for the [command and shortcut rules](./commands.md#shared-behavior). There are three groups of tests:
 
 - `loading-save-recovery-interactions.stories.tsx` runs the checks on the correct examples. A `step` with the name of the rule contains the assertions of that rule.
 - `interaction-regressions.stories.tsx` runs the same checks on examples with one `defect` each. A story passes only if the check fails at the step of the broken rule. It has the tag `!dev`, so the sidebar does not show it.
+- `command-shortcuts-interactions.stories.tsx` checks a collision, an owner that unmounts, open layers and the focus of the palette.
 
-The Storybook suite runs both groups. A pull request into `v3` runs only these two files, see [Pull requests into v3](#pull-requests-into-v3). To run them locally, build and serve Storybook as in [Run locally](#run-locally), then:
+The Storybook suite runs all groups. A pull request into `v3` runs only these three files, see [Pull requests into v3](#pull-requests-into-v3). To run them locally, build and serve Storybook as in [Run locally](#run-locally), then:
 
 ```bash
-bun run test-storybook -- --url http://127.0.0.1:6006 --ci loading-save-recovery interaction-regressions
+bun run test-storybook -- --url http://127.0.0.1:6006 --ci loading-save-recovery interaction-regressions command-shortcuts
 ```
 
 ### Reproduce a failure
@@ -122,7 +123,7 @@ All stories run for design tokens, the Storybook setup, the test runner and its 
 
 #### Pull requests into v3
 
-A pull request into `v3` does not run the full suite. It scans the two files in `INTERACTION_STORIES` in `scripts/select-a11y-stories.ts`, and no other story:
+A pull request into `v3` does not run the full suite. It scans the three files in `INTERACTION_STORIES` in `scripts/select-a11y-stories.ts`, and no other story:
 
 - It scans them when the selection above contains one of them, also when it is a deferred story, or when the selection is all stories.
 - In all other cases it scans none, and the job does not install a browser.
