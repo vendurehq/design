@@ -608,6 +608,10 @@ type ChecklistStepProps = Omit<React.ComponentProps<'li'>, 'id' | 'children'> & 
   children?: React.ReactNode;
 };
 
+// The DOM handlers that Motion types with its own arguments. A step's props do
+// not match them, so they stay out of the type that `motion.li` checks.
+type MotionHandler = 'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart';
+
 // The row grid. The label and the detail share the first line; the
 // description and the guide stack under the label. The detail ends at the
 // row's end edge, so it lines up on every row. From a 448px row (`@md`) the
@@ -708,7 +712,8 @@ function ChecklistStep({
           }
           onBlur?.(event);
         }}
-        {...(props as React.ComponentProps<typeof motion.li>)}
+        // The spread still passes these handlers at runtime.
+        {...(props as Omit<typeof props, MotionHandler>)}
       >
         <span className="flex h-5 shrink-0 items-center">
           {checklist.mode === 'manual' ? (

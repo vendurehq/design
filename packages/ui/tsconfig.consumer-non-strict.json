@@ -1,12 +1,10 @@
 {
   // Consumers compile the source with their own settings, and some turn
-  // `strict` off. Without `strictNullChecks`, TypeScript rejects assertions
-  // that the strict checks let pass. `files` lists the components that must
-  // compile this way; their imports are checked with them.
+  // `strict` off. Without `strictNullChecks`, TypeScript rejects code that the
+  // strict checks let pass. This checks the same program as
+  // `tsconfig.consumer-lib.json`.
   "extends": "./tsconfig.consumer-lib.json",
   "compilerOptions": {
     "strict": false
-  },
-  "files": ["src/components/atoms/button.tsx"],
-  "include": []
+  }
 }
