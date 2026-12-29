@@ -43,6 +43,7 @@ For component decisions, search [component-decisions.md](references/component-de
 - Compose forms with visible labels, stable descriptions, actionable errors, matching accessible invalid state, and one clear submit hierarchy.
 - In Dashboard extensions, use the form APIs exported by `@vendure/dashboard`. In standalone consumers, preserve the app's existing form-state library.
 - Keep destructive actions outside the routine save path and confirm only irreversible, bulk, or outward-facing consequences.
+- When a screen loads, refreshes, saves or navigates, read [interaction-review.md](references/interaction-review.md). Keep content during a refresh, restore the confirmed value after a rejected change, and return the user to the row that they left.
 - Use the `vendure-tokens` skill for custom styling, theme setup, color, typography, surfaces, or motion. Do not duplicate token decisions here.
 
 ## Handle conflicting local code
@@ -59,12 +60,13 @@ When the user asks for a review, remain read-only unless they also request chang
 - action emphasis and placement;
 - form anatomy and validation;
 - loading, empty, error, not-found, and permission states;
+- refresh, rollback, focus, reduced motion, and return navigation, with the checklist in [interaction-review.md](references/interaction-review.md);
 - illustration selection and repetition;
 - state-dictionary use;
 - accessibility semantics;
 - local compositions that should graduate.
 
-Report concrete findings with file and line evidence, impact, and the applicable rule. Do not report stylistic preference as a violation.
+Report concrete findings with file and line evidence, impact, and the applicable rule. An interaction finding also needs the browser evidence that the checklist lists. If you cannot run the app, report the rule as not checked. Do not report stylistic preference as a violation.
 
 ## Completion criteria
 
@@ -74,5 +76,6 @@ Before finishing an implementation:
 2. Confirm an existing molecule was not reimplemented.
 3. Confirm the closest screen recipe was applied or the deviation was explained.
 4. Confirm action, form, state, and illustration decisions follow the referenced rules.
-5. Run the consumer's relevant type, lint, and test commands.
-6. Report intentional deviations, migration debt encountered, and graduation candidates.
+5. Check the applicable rules of [interaction-review.md](references/interaction-review.md) in a browser, or report which ones you did not check.
+6. Run the consumer's relevant type, lint, and test commands.
+7. Report intentional deviations, migration debt encountered, and graduation candidates.

@@ -53,6 +53,50 @@ export const Default: Story = {
 
 Only do this for a documented, unfixable false positive (e.g. a third-party icon library markup quirk). Skipping a story hides real regressions from CI, so leave a comment explaining why next to the parameter, and prefer fixing the underlying markup over skipping.
 
+## Interaction checks
+
+The stories under "Patterns/Loading, Save and Recovery" show how a screen waits, saves, fails and returns. The [interaction review](../skills/vendure-ui/references/interaction-review.md) maps each rule to its check. There are two groups of tests:
+
+- `loading-save-recovery-interactions.stories.tsx` runs the checks on the correct examples. A `step` with the name of the rule contains the assertions of that rule.
+- `interaction-regressions.stories.tsx` runs the same checks on examples with one `defect` each. A story passes only if the check fails at the step of the broken rule. It has the tag `!dev`, so the sidebar does not show it.
+
+The Storybook suite runs both groups. Thus they run in CI where the accessibility gate runs, not on a pull request into `v3`. Run them locally for a change to these files or to a component that they use. Build and serve Storybook as in [Run locally](#run-locally), then:
+
+```bash
+bun run test-storybook -- --url http://127.0.0.1:6006 --ci loading-save-recovery interaction-regressions
+```
+
+### Reproduce a failure
+
+1. Read the story name and the failed assertion in the output.
+2. Run `bun run storybook` and open the story. The Interactions panel shows the step of the rule. Use the panel to go back one interaction at a time.
+3. To use the example by hand, set "Server latency" to "Hold the response". Choose the response, do the action, then click "Send response".
+
+To see a check fail, open a regression story by its URL, for example `http://localhost:6006/?path=/story/patterns-loading-save-and-recovery-regressions--refresh-clears-rows`. The browser console shows the failed assertion.
+
+To add a rule, add a `step` to a check, a `defect` to its example, a regression story and a row in the interaction review.
+
+### Navigation timing
+
+`measure-return.ts` measures the time from a click on Back to the first drawn frame with the list. It measures the `ReturnToList` example and a regression that loads the list again. It has no limit and is not part of CI.
+
+```bash
+cd apps/storybook
+bun scripts/measure-return.ts --url http://127.0.0.1:6006 --samples 20
+bunx playwright show-trace test-results/measure-return/regression.zip
+```
+
+The samples and traces go to `apps/storybook/test-results/`, which Git ignores. Do not commit or upload them.
+
+Baseline of 2026-12-29. Static Storybook build, Chrome Headless Shell 149, AMD Ryzen 7 7700, 400 ms server latency, warm list of 24 orders, 20 samples each, no sample removed:
+
+| Story | Median | p95 | Maximum |
+| --- | --- | --- | --- |
+| `ReturnToList` | 31 ms | 32 ms | 32 ms |
+| `SlowReturn` (regression) | 431 ms | 432 ms | 432 ms |
+
+This is one machine and a small fixture, so it is not a limit for an app.
+
 ## CI
 
 The accessibility gate runs in the `CI` job in `.github/workflows/ci.yml`. It serves the Storybook build that the `Build` step produces. It does not require secrets.
