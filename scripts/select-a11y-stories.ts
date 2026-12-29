@@ -66,6 +66,13 @@ export const SMOKE_STORIES = [
   .map((name) => `packages/ui/stories/${name}.stories.tsx`)
   .sort();
 
+// The interaction checks and their intentional regressions. They are the only
+// stories that a pull request into v3 runs, see `onlyInteractions`.
+export const INTERACTION_STORIES = [
+  'packages/ui/stories/interaction-regressions.stories.tsx',
+  'packages/ui/stories/loading-save-recovery-interactions.stories.tsx',
+];
+
 const CI_WORKFLOW = '.github/workflows/ci.yml';
 
 // Lines of ci.yml that apply to all stories: the Bun version that builds Storybook
@@ -240,6 +247,30 @@ export function selectStories(changes: Change[], stats: Stats): Selection {
   };
 }
 
+/**
+ * The selection for a pull request into v3, which does not run the full suite.
+ * It runs the interaction stories when the change can affect one of them, also
+ * when STORY_CAP deferred it, and no other story.
+ */
+export function onlyInteractions(selection: Selection): Selection {
+  const related = [...selection.stories, ...(selection.deferred ?? [])];
+  const affected =
+    selection.mode === 'all' || INTERACTION_STORIES.some((story) => related.includes(story));
+  return affected
+    ? {
+        mode: 'related',
+        stories: INTERACTION_STORIES,
+        reason: `v3 runs only the interaction stories: ${
+          selection.mode === 'all' ? selection.reason : 'the change reaches them'
+        }`,
+      }
+    : {
+        mode: 'none',
+        stories: [],
+        reason: 'v3 runs only the interaction stories, and no change can affect them',
+      };
+}
+
 function git(...args: string[]): string {
   const result = Bun.spawnSync(['git', ...args]);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
@@ -284,6 +315,7 @@ if (import.meta.main) {
   } catch (error) {
     selection = all(`selection failed: ${error}`);
   }
+  if (process.env.GITHUB_BASE_REF === 'v3') selection = onlyInteractions(selection);
 
   console.log(`a11y stories: ${selection.mode} (${selection.reason})`);
   for (const story of selection.stories) console.log(`  ${story}`);

@@ -13,7 +13,9 @@ import path from 'node:path';
 import {
   type Change,
   ciLineForAllStories,
+  INTERACTION_STORIES,
   notUiInGraph,
+  onlyInteractions,
   SMOKE_STORIES,
   STORY_CAP,
   type Stats,
@@ -349,6 +351,37 @@ describe('ci.yml lines that apply to all stories', () => {
   });
 });
 
+describe('a pull request into v3', () => {
+  const [interaction] = INTERACTION_STORIES;
+  const button = 'packages/ui/stories/button.stories.tsx';
+  const related = (stories: string[], deferred: string[] = []) =>
+    onlyInteractions({ mode: 'related', stories, deferred, reason: '' });
+  const interactions = { mode: 'related', stories: INTERACTION_STORIES };
+
+  test('runs only the interaction stories when a change reaches one', () => {
+    expect(related([button, interaction])).toMatchObject(interactions);
+  });
+
+  test('runs them when the cap deferred them', () => {
+    expect(related([button], [interaction])).toMatchObject(interactions);
+  });
+
+  test('runs them, not all stories, when the change can affect any story', () => {
+    expect(onlyInteractions(select(modified('bun.lock')))).toMatchObject(interactions);
+  });
+
+  test('runs no story when no change reaches them', () => {
+    for (const path of ['packages/ui/src/badge.tsx', 'docs/testing.md', 'scripts/nx-ci-cache.ts']) {
+      expect(onlyInteractions(select(modified(path)))).toMatchObject({ mode: 'none', stories: [] });
+    }
+  });
+
+  test('the interaction stories are real story files', () => {
+    const root = path.join(import.meta.dirname, '..');
+    for (const story of INTERACTION_STORIES) expect(existsSync(path.join(root, story))).toBe(true);
+  });
+});
+
 describe('without a Storybook build', () => {
   test('a diff that NOT_UI ignores in full scans no story', () => {
     expect(selectWithoutGraph(modified('docs/testing.md', 'packages/ui/src/a.test.ts')).mode).toBe(
@@ -388,7 +421,7 @@ describe('in a merge commit', () => {
   // The checkout of a pull request: a merge of the head into the base.
   function run(
     change: (dir: string) => void,
-    { eventName = 'pull_request', built = true, exitCode = 0 } = {},
+    { eventName = 'pull_request', baseRef = 'main', built = true, exitCode = 0 } = {},
   ) {
     const dir = mkdtempSync(path.join(tmpdir(), 'a11y-selection-'));
     const git = (...args: string[]) => {
@@ -431,6 +464,7 @@ describe('in a merge commit', () => {
         env: {
           ...process.env,
           GITHUB_EVENT_NAME: eventName,
+          GITHUB_BASE_REF: baseRef,
           GITHUB_OUTPUT: output,
           RUNNER_TEMP: dir,
         },
@@ -458,6 +492,21 @@ describe('in a merge commit', () => {
     const rename = (dir: string) =>
       renameSync(path.join(dir, badge), path.join(dir, 'packages/ui/src/label.tsx'));
     expect(run(rename)).toEqual({ output: 'mode=all\n', patterns: '' });
+  });
+
+  test('into v3, an unrelated component runs no story', () => {
+    expect(run(edit, { baseRef: 'v3' })).toEqual({ output: 'mode=none\n', patterns: '' });
+  });
+
+  test('into v3, a change that selects all stories runs the interaction stories', () => {
+    expect(run(bun, { baseRef: 'v3' })).toEqual({
+      output: 'mode=related\n',
+      patterns: INTERACTION_STORIES.map((story) => `/${story.replace(/[.]/g, '\\.')}$\n`).join(''),
+    });
+  });
+
+  test('into v3 without a build, a source change fails the job', () => {
+    expect(run(edit, { baseRef: 'v3', built: false, exitCode: 1 }).output).toBe('mode=related\n');
   });
 
   test('a scheduled run scans all stories', () => {
