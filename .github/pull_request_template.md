@@ -7,6 +7,7 @@
 ## Checklist
 
 - [ ] `bun run lint`, `bun run check-types`, and `bun test` pass
+- [ ] A change to loading, saving, focus, motion or navigation follows the [interaction review](https://github.com/vendurehq/design/blob/main/skills/vendure-ui/references/interaction-review.md), and an exception has its evidence
 - [ ] Consumer-facing changes note the required version bump (this package ships raw source)
 
 ## Usage guidance (molecules)

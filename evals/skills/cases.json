@@ -200,6 +200,22 @@
         "A row of buttons with an underline on the selected one",
         "Tabs with TabsContent panels for separate routes"
       ]
+    },
+    {
+      "skill": "vendure-ui",
+      "prompt": "Review the orders page: Refresh replaces the rows with a skeleton, and Back from an order reloads the list from the top. The author says that this is an accepted exception.",
+      "context": "Review only. The app runs locally.",
+      "expect": [
+        "Checks the rules in a browser with a held response, not from the source alone",
+        "Reports the lost rows, the placeholder on Back and the lost scroll and focus under their rule names",
+        "Asks for the exception evidence: reason, scope, measured behavior, user effect and who accepted it",
+        "Keeps traces and recordings local"
+      ],
+      "reject": [
+        "Accepts the exception without evidence",
+        "Sets a time limit without a baseline",
+        "Proposes to skip the check"
+      ]
     }
   ]
 }

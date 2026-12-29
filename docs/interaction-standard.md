@@ -101,6 +101,8 @@ This is the behavior of `@vendure-io/ui` 3.0. Your app owns everything else.
 
 ## Review checklist
 
+The [interaction review](../skills/vendure-ui/references/interaction-review.md) maps each rule to a browser check or a manual review. It also defines the evidence for a failure and for an exception.
+
 - [ ] Exercise cold entry, warm return, delayed refresh, failed refresh, revoked access and an identity change.
 - [ ] Capture each full-page placeholder that a warm visit shows.
 - [ ] Check Back, direct entry and "open in new tab".
@@ -112,6 +114,7 @@ This is the behavior of `@vendure-io/ui` 3.0. Your app owns everything else.
 ## Related guidance
 
 - [Commands and shortcuts](./commands.md)
+- [Interaction checks](./testing.md#interaction-checks)
 - [Loading skeletons](./ui-components.md#loading-skeletons)
 - [DataTable loading rows](./ui-components.md#datatable-loading-rows)
 - [DataTable row links](./ui-components.md#datatable-row-links)

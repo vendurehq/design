@@ -1,6 +1,6 @@
 # Testing
 
-PRs targeting `main` or `v3` run the workspace build, unit tests, lint, type checks, and package checks. Only PRs targeting the stable branch (`main`) and the nightly run on `main` run the Storybook interaction and accessibility suite in CI. For visual review, open the Storybook preview linked on the pull request. The suite lives in `apps/storybook`.
+PRs targeting `main` or `v3` run the workspace build, unit tests, lint, type checks, and package checks. Only PRs targeting the stable branch (`main`) and the nightly run on `main` run the Storybook interaction and accessibility suite in CI. PRs targeting `v3` run only the [interaction checks](#interaction-checks), when the diff can affect them. For visual review, open the Storybook preview linked on the pull request. The suite lives in `apps/storybook`.
 
 ## Accessibility gate
 
@@ -53,6 +53,50 @@ export const Default: Story = {
 
 Only do this for a documented, unfixable false positive (e.g. a third-party icon library markup quirk). Skipping a story hides real regressions from CI, so leave a comment explaining why next to the parameter, and prefer fixing the underlying markup over skipping.
 
+## Interaction checks
+
+The stories under "Patterns/Loading, Save and Recovery" show how a screen waits, saves, fails and returns. The [interaction review](../skills/vendure-ui/references/interaction-review.md) maps each rule to its check. There are two groups of tests:
+
+- `loading-save-recovery-interactions.stories.tsx` runs the checks on the correct examples. A `step` with the name of the rule contains the assertions of that rule.
+- `interaction-regressions.stories.tsx` runs the same checks on examples with one `defect` each. A story passes only if the check fails at the step of the broken rule. It has the tag `!dev`, so the sidebar does not show it.
+
+The Storybook suite runs both groups. A pull request into `v3` runs only these two files, see [Pull requests into v3](#pull-requests-into-v3). To run them locally, build and serve Storybook as in [Run locally](#run-locally), then:
+
+```bash
+bun run test-storybook -- --url http://127.0.0.1:6006 --ci loading-save-recovery interaction-regressions
+```
+
+### Reproduce a failure
+
+1. Read the story name and the failed assertion in the output.
+2. Run `bun run storybook` and open the story. The Interactions panel shows the step of the rule. Use the panel to go back one interaction at a time.
+3. To use the example by hand, set "Server latency" to "Hold the response". Choose the response, do the action, then click "Send response".
+
+To see a check fail, open a regression story by its URL, for example `http://localhost:6006/?path=/story/patterns-loading-save-and-recovery-regressions--refresh-clears-rows`. The browser console shows the failed assertion.
+
+To add a rule, add a `step` to a check, a `defect` to its example, a regression story and a row in the interaction review.
+
+### Navigation timing
+
+`measure-return.ts` measures the time from a click on Back to the first drawn frame with the list. It measures the `ReturnToList` example and a regression that loads the list again. It has no limit and is not part of CI.
+
+```bash
+cd apps/storybook
+bun scripts/measure-return.ts --url http://127.0.0.1:6006 --samples 20
+bunx playwright show-trace test-results/measure-return/regression.zip
+```
+
+The samples and traces go to `apps/storybook/test-results/`, which Git ignores. Do not commit or upload them.
+
+Baseline of 2026-12-29. Static Storybook build, Chrome Headless Shell 149, AMD Ryzen 7 7700, 400 ms server latency, warm list of 24 orders, 20 samples each, no sample removed:
+
+| Story | Median | p95 | Maximum |
+| --- | --- | --- | --- |
+| `ReturnToList` | 31 ms | 32 ms | 32 ms |
+| `SlowReturn` (regression) | 431 ms | 432 ms | 432 ms |
+
+This is one machine and a small fixture, so it is not a limit for an app.
+
 ## CI
 
 The accessibility gate runs in the `CI` job in `.github/workflows/ci.yml`. It serves the Storybook build that the `Build` step produces. It does not require secrets.
@@ -61,7 +105,7 @@ The test runner starts Chromium headless, so Playwright uses the Chrome Headless
 
 The hosted runner image has the system libraries that the headless shell needs, and Latin fonts. Thus the job does not run apt. `apps/storybook/scripts/check-browser.ts` looks for a Latin system font, then starts the headless shell and renders a page. If a check fails, the job installs the system packages with `playwright install-deps chromium` and does the checks again. The stories use the Inter, Public Sans and Geist Mono web fonts, so they do not need the CJK, Thai and Unifont packages that `install-deps` adds. The job does not use the official Playwright image (`mcr.microsoft.com/playwright`). It contains all browsers: for Playwright 1.61.1 it is 930 MiB compressed and 2.3 GiB unpacked. Its pull takes longer than the browser download.
 
-The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. On a pull request into `v3`, the job skips the accessibility gate. The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
+The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. On a pull request into `v3`, the job runs only the interaction checks, see [Pull requests into v3](#pull-requests-into-v3). The nightly run scans all stories and deploys nothing. On a pull request, lint, type checks, unit tests, the build and the package checks run for the tasks that the diff reaches. The nightly run runs them all. See [Task runner](./task-runner.md#ci).
 
 ### Which stories a pull request scans
 
@@ -75,6 +119,15 @@ The `CI` job runs on each pull request, and each night at 03:17 UTC on `main`. O
 | All other cases | All |
 
 All stories run for design tokens, the Storybook setup, the test runner and its config, manifests, the lockfile, TypeScript and Nx configuration, the a11y selector and its test, a deleted or renamed file, a module that the graph does not hold, a module that the preview imports, and a path that the selector does not know. The job log names the reason and the selected files.
+
+#### Pull requests into v3
+
+A pull request into `v3` does not run the full suite. It scans the two files in `INTERACTION_STORIES` in `scripts/select-a11y-stories.ts`, and no other story:
+
+- It scans them when the selection above contains one of them, also when it is a deferred story, or when the selection is all stories.
+- In all other cases it scans none, and the job does not install a browser.
+
+These stories have the same accessibility scan as in the full suite. A failed interaction check or a `serious` or `critical` violation fails the job. `measure-return.ts` does not run, and no check has a time limit for navigation.
 
 #### CI plumbing
 

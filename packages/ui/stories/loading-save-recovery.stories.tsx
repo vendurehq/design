@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   ConfirmedActionExample,
+  OrderNavigationExample,
   OrderPaymentsExample,
   OrdersExample,
   ReversibleEditExample,
@@ -57,4 +58,13 @@ export const ReversibleEdit: Story = {
  */
 export const ServerConfirmedAction: Story = {
   render: () => <ConfirmedActionExample />,
+};
+
+/**
+ * Open an order low in the list, then go back. The list shows the known orders
+ * at once, at the same place, with the focus on the order that you opened. The
+ * refresh runs in the background.
+ */
+export const ReturnToList: Story = {
+  render: () => <OrderNavigationExample />,
 };

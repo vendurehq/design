@@ -110,6 +110,8 @@ jobs:
       # Pull requests scan the stories that the diff can affect, at most 12 plus the
       # own stories of each change. A diff of only CI plumbing scans a fixed smoke
       # set. The log lists the deferred stories. The nightly run scans all stories.
+      # Pull requests into v3 scan only the interaction stories, and only when the
+      # diff can affect them.
       # See docs/testing.md.
       - name: Select a11y stories
         id: a11y
@@ -118,10 +120,9 @@ jobs:
       # The test runner starts Chromium headless, which uses the headless shell.
       # The full Chromium build is not downloaded. The runner image has the system
       # libraries and fonts, so apt runs only if the check finds that one is
-      # missing. See docs/testing.md. The browser suite does not run on pull
-      # requests into v3.
+      # missing. See docs/testing.md.
       - name: Install Playwright browsers
-        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        if: steps.a11y.outputs.mode != 'none'
         working-directory: apps/storybook
         run: |
           bunx playwright install --only-shell chromium
@@ -131,7 +132,7 @@ jobs:
           fi
 
       - name: Serve Storybook static build
-        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        if: steps.a11y.outputs.mode != 'none'
         run: |
           cd apps/storybook
           bunx http-server storybook-static --port 6006 --silent &
@@ -144,7 +145,7 @@ jobs:
       # Blocking: every selected story is scanned in light and dark mode, and a
       # serious or critical axe violation fails the build. See docs/testing.md.
       - name: Storybook a11y smoke test
-        if: github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        if: steps.a11y.outputs.mode != 'none'
         run: |
           mapfile -t stories < "$RUNNER_TEMP/a11y-stories.txt"
           cd apps/storybook
@@ -156,5 +157,5 @@ jobs:
           run "${stories[@]}"
 
       - name: Stop Storybook static server
-        if: always() && github.base_ref != 'v3' && steps.a11y.outputs.mode != 'none'
+        if: always() && steps.a11y.outputs.mode != 'none'
         run: kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true
