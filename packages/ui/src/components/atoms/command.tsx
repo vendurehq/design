@@ -4,6 +4,7 @@ import * as React from "react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 
 import { cn } from "@vendure-io/ui/lib/utils"
+import { hideScrollbar } from "../../lib/hide-scrollbar.ts"
 import { MenuCheck, menuCheckItem } from "../../lib/menu-item.tsx"
 import { useMessages } from "../../lib/format-messages.ts"
 import {
@@ -136,7 +137,8 @@ function CommandList({
       data-slot="command-list"
       data-highlight={slidingHighlight ? "slide" : undefined}
       className={cn(
-        "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-command-palette:max-h-95 *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
+        hideScrollbar,
+          "max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-command-palette:max-h-95 *:[[cmdk-list-sizer]]:relative *:[[cmdk-list-sizer]]:p-1",
         className
       )}
       {...props}

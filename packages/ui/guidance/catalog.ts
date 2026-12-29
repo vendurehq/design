@@ -1945,6 +1945,39 @@ export const uiGuidance = [
     related: ['page-header', 'toggle-group'],
   },
   {
+    id: 'scroll-row',
+    title: 'ScrollRow',
+    summary:
+      'Scroll a one-line row sideways: an edge fade where content is hidden, scroll buttons for a mouse, no scrollbar.',
+    sourceStory: 'scroll-row-guidance.stories.tsx',
+    components: ['ScrollRow', 'ScrollRowViewport'],
+    rules: [
+      {
+        title: 'Built in where rows scroll',
+        body: 'TabsNav, TabsList, ScrollArea, CodeBlock and SecretValue scroll sideways with it already. Use ScrollRow with a ScrollRowViewport for any other row, such as chips or actions that can outgrow a narrow card.',
+      },
+      {
+        title: 'Hide a scrollbar only with the cues',
+        body: 'A box that scrolls sideways keeps its scrollbar unless it is a ScrollRow. A ScrollRow hides it because its fade shows that content is hidden and its buttons let a mouse reach it. A touch screen gets the fade and swipes.',
+      },
+      {
+        title: 'The keyboard moves through the items',
+        body: 'The scroll buttons are out of the tab order. Put focusable items in the row: a focused item scrolls into view and stops clear of the fade. A row with nothing to focus, such as a row of status chips, gives its ScrollRowViewport tabIndex={0}, role="group" and an aria-label, so the keyboard can scroll it in every browser.',
+      },
+    ],
+    replaces: [
+      {
+        pattern: 'A row with overflow-x-auto and a hidden scrollbar (no-scrollbar, scrollbar-none)',
+        use: ['ScrollRow'],
+      },
+      {
+        pattern: 'Arrow buttons that set scrollLeft on a row of chips or tabs',
+        use: ['ScrollRow'],
+      },
+    ],
+    related: ['tabs', 'code-block'],
+  },
+  {
     id: 'step-indicator',
     title: 'StepIndicator',
     summary:

@@ -12,6 +12,7 @@ import {
   type CopyButtonProps,
   useCopyAction,
 } from '@vendure-io/ui/components/molecules/copyable-text';
+import { ScrollRow, ScrollRowViewport } from '@vendure-io/ui/components/molecules/scroll-row';
 import { cn } from '@vendure-io/ui/lib/utils';
 import type * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -232,7 +233,7 @@ function useReveal(loadValue: () => Promise<string>, loadError: string) {
 // The chip in px, set by the component after it measures: `--rest` (its
 // width at rest), `--full` (the width of the open layer), `--text-x` (where
 // the dots start), `--fade` (the length of the soft end, 0 when the chip
-// covers nothing and shows all of its text) and `--scrolled`.
+// covers nothing and shows all of its text).
 const ROOT_STYLE = {
   // The front of the motion is soft. A chip that covers nothing ends hard.
   '--soft': `max(var(--fade, 0px), (1 - var(${PROGRESS})) * var(--spacing) * 8)`,
@@ -257,8 +258,9 @@ const CROSSFADE = cn(
  * A shown value is always one line and moves nothing around it. If it fits in
  * its place, the chip is as long as the value. If not, the chip lies over the
  * next cells of its table row and its end fades out. A value that is still too
- * long scrolls sideways in the chip: swipe, or focus it and use the arrow keys,
- * Home and End. Copy gives the full value.
+ * long scrolls sideways in the chip: swipe, use the scroll buttons that show
+ * at its edges with a mouse, or focus it and use the arrow keys, Home and End.
+ * Copy gives the full value.
  *
  * Use `AnonymizedToken` instead when the full value is already on the client.
  */
@@ -343,48 +345,46 @@ function SecretValue({
 
   const openAttr = open ? '' : undefined;
 
+  // A text that is too long scrolls sideways in a ScrollRow: the edge that
+  // hides text fades, and a mouse gets scroll buttons. The row ends where the
+  // soft end of the chip starts, so its end button is not faded with the
+  // chip. Scrolled to the end, the last character stops 8px before the row's
+  // end. A <span>, so the chip stays valid inside a paragraph.
   const valueText =
     value === null ? null : (
-      <code
-        ref={text}
-        data-slot="secret-value-value"
-        data-open={openAttr}
-        data-scrolls={scrolls ? '' : undefined}
-        dir="ltr"
-        className={cn(
-          CROSSFADE,
-          // As high as the chip, so a swipe works on all of it.
-          // In a right-to-left page it still starts at the buttons.
-          'block cursor-text overflow-clip py-1 whitespace-pre outline-none select-text [text-align:match-parent]',
-          'not-data-open:opacity-0 not-data-open:blur-xs motion-reduce:opacity-100 motion-reduce:transition-none',
-          failed && 'text-destructive-text font-sans',
-          // A text that is too long scrolls sideways under the soft end, so the
-          // one fade also says that there is more. The text that has left at
-          // the start fades there, and scrolled to the end, the last character
-          // stops before the soft end.
-          scrolls &&
-            'overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          scrolls &&
-            '[mask-image:linear-gradient(to_right,transparent,black_min(var(--scrolled,0px),var(--spacing)*6))]',
-          scrolls &&
-            "after:inline-block after:w-[calc(var(--fade)+var(--spacing)*2)] after:content-['']",
-        )}
-        onScroll={({ currentTarget }) =>
-          currentTarget.style.setProperty('--scrolled', `${currentTarget.scrollLeft}px`)
-        }
-        onKeyDown={(event) => {
-          // The browser scrolls with the arrow keys. Home and End would move the page.
-          if (!scrolls || (event.key !== 'Home' && event.key !== 'End')) return;
-          event.preventDefault();
-          const { currentTarget } = event;
-          currentTarget.scrollLeft = event.key === 'End' ? currentTarget.scrollWidth : 0;
-        }}
-        {...(failed && open ? { role: 'alert' } : {})}
-        {...(scrolls && shown ? { tabIndex: 0, role: 'group', 'aria-label': t.value } : {})}
-      >
-        {/* One line: a line break shows as a space. Copy gives the value as it is. */}
-        {value.replaceAll(/\r?\n/g, ' ')}
-      </code>
+      <ScrollRow render={<span />} style={scrolls ? { marginInlineEnd: 'var(--fade)' } : undefined}>
+        <ScrollRowViewport
+          ref={text}
+          render={<code />}
+          data-slot="secret-value-value"
+          data-open={openAttr}
+          data-scrolls={scrolls ? '' : undefined}
+          dir="ltr"
+          className={cn(
+            CROSSFADE,
+            // As high as the chip, so a swipe works on all of it.
+            // In a right-to-left page it still starts at the buttons.
+            'block cursor-text py-1 whitespace-pre outline-none select-text [text-align:match-parent]',
+            'not-data-open:opacity-0 not-data-open:blur-xs motion-reduce:opacity-100 motion-reduce:transition-none',
+            failed && 'text-destructive-text font-sans',
+            // Only a text that is too long scrolls, and then it takes focus.
+            !scrolls && 'overflow-x-clip',
+            scrolls && "after:inline-block after:w-2 after:content-['']",
+          )}
+          onKeyDown={(event) => {
+            // The browser scrolls with the arrow keys. Home and End would move the page.
+            if (!scrolls || (event.key !== 'Home' && event.key !== 'End')) return;
+            event.preventDefault();
+            const { currentTarget } = event;
+            currentTarget.scrollLeft = event.key === 'End' ? currentTarget.scrollWidth : 0;
+          }}
+          {...(failed && open ? { role: 'alert' } : {})}
+          {...(scrolls && shown ? { tabIndex: 0, role: 'group', 'aria-label': t.value } : {})}
+        >
+          {/* One line: a line break shows as a space. Copy gives the value as it is. */}
+          {value.replaceAll(/\r?\n/g, ' ')}
+        </ScrollRowViewport>
+      </ScrollRow>
     );
 
   const revealButton = (

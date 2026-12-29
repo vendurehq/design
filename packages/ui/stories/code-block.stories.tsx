@@ -342,6 +342,28 @@ export const RightToLeft: Story = {
   },
 };
 
+/**
+ * Lines longer than the block scroll sideways. The edge that hides code
+ * fades; with a mouse, hover the code for a scroll button. There is no
+ * horizontal scrollbar.
+ */
+export const LongLines: Story = {
+  args: { filename: 'vendure-config.ts' },
+  render: (args) => (
+    <div className="w-80 max-w-full">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const block = canvasElement.querySelector('[data-slot=code-block]') as HTMLElement;
+    await waitFor(() => expect(block.querySelector('pre .line')).not.toBeNull());
+    const viewport = block.querySelector('[data-slot=scroll-area-viewport]') as HTMLElement;
+    await waitFor(() => expect(viewport).toHaveAttribute('data-overflow-end'));
+    const bar = block.querySelector('[data-slot=scroll-area-scrollbar][data-orientation=horizontal]');
+    if (bar) await expect(getComputedStyle(bar).display).toBe('none');
+  },
+};
+
 const LONG_SNIPPET = Array.from({ length: 60 }, (_, i) => `const line${i} = ${i};`).join('\n');
 
 /** Replaces `navigator.clipboard` for one story; the cleanup puts it back. */

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
 import { expect, waitFor } from 'storybook/test';
-import { ScrollArea, ScrollBar } from '../src/components/atoms/scroll-area.tsx';
+import { ScrollArea } from '../src/components/atoms/scroll-area.tsx';
 import { useScrolled } from '../src/hooks/use-scrolled.ts';
 
 const meta = {
@@ -12,7 +12,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Overlay-style scrollbars: invisible at rest, fading in while you hover the scroll area or actively scroll. Hover either story below to reveal the scrollbar.',
+          'Up and down: overlay-style scrollbars, invisible at rest, fading in while you hover the scroll area or actively scroll. Sideways: no scrollbar. The edge that hides content fades, and with a mouse a scroll button shows at that edge while you hover (see ScrollRow).',
       },
     },
   },
@@ -88,7 +88,6 @@ export const Horizontal: Story = {
           </figure>
         ))}
       </div>
-      <ScrollBar orientation="horizontal" />
     </ScrollArea>
   ),
 };

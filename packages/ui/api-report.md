@@ -129,6 +129,7 @@
 - `@vendure-io/ui/components/molecules/page-header` → `./src/components/molecules/page-header.tsx`
 - `@vendure-io/ui/components/molecules/password-input` → `./src/components/molecules/password-input.tsx`
 - `@vendure-io/ui/components/molecules/relative-time` → `./src/components/molecules/relative-time.tsx`
+- `@vendure-io/ui/components/molecules/scroll-row` → `./src/components/molecules/scroll-row.tsx`
 - `@vendure-io/ui/components/molecules/search-trigger` → `./src/components/molecules/search-trigger.tsx`
 - `@vendure-io/ui/components/molecules/secret-value` → `./src/components/molecules/secret-value.tsx`
 - `@vendure-io/ui/components/molecules/segmented-control` → `./src/components/molecules/segmented-control.tsx`
@@ -1261,7 +1262,7 @@ declare const tabsListVariants: (props?: ({
 declare function TabsList({ className, variant, ...props }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>): import("react/jsx-runtime").JSX.Element;
 declare function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props): import("react/jsx-runtime").JSX.Element;
 declare function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props): import("react/jsx-runtime").JSX.Element;
-declare function TabsNav({ className, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
+declare function TabsNav({ className, children, ...props }: React.ComponentProps<"nav">): import("react/jsx-runtime").JSX.Element;
 declare function TabsLink({ className, active, render, ...props }: useRender.ComponentProps<"a"> & {
     active?: boolean;
 }): import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>>;
@@ -2754,6 +2755,23 @@ declare const deprecatedFormatRelative: typeof formatRelative;
 declare const deprecatedFormatRelativeDuration: typeof formatRelativeDuration;
 type DeprecatedFormatRelativeOptions = FormatRelativeOptions;
 export { RelativeTime, type RelativeTimeProps, deprecatedFormatRelative as formatRelative, deprecatedFormatRelativeDuration as formatRelativeDuration, type DeprecatedFormatRelativeOptions as FormatRelativeOptions, };
+```
+
+## `@vendure-io/ui/components/molecules/scroll-row`
+
+```ts
+import { useRender } from '@base-ui/react/use-render';
+import * as React from 'react';
+type ScrollRowPartProps = React.HTMLAttributes<HTMLElement> & {
+    ref?: React.Ref<HTMLElement>;
+    render?: useRender.ComponentProps<'div'>['render'];
+};
+type ScrollRowProps = ScrollRowPartProps;
+type ScrollRowViewportProps = ScrollRowPartProps;
+declare function ScrollRow({ className, render, ref, children, ...props }: ScrollRowProps): import("react/jsx-runtime").JSX.Element;
+declare function ScrollRowViewport({ className, render, ref, ...props }: ScrollRowViewportProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
+export { ScrollRow, ScrollRowViewport };
+export type { ScrollRowProps, ScrollRowViewportProps };
 ```
 
 ## `@vendure-io/ui/components/molecules/search-trigger`

@@ -292,7 +292,10 @@ const TEXT = `${LAYER} [data-slot=secret-value-value]`;
 /** Runs `action` and checks on every frame that nothing but the value moves. */
 async function expectStill(card: HTMLElement, action: () => Promise<void>) {
   const container = card.querySelector<HTMLElement>('[data-slot=table-container]')!;
-  const parts = [...card.querySelectorAll(`th, td, tr, ${CHIP}, ${CHIP} button`)];
+  // The value's scroll buttons leave with the value, so only the chip's own count.
+  const parts = [
+    ...card.querySelectorAll(`th, td, tr, ${CHIP}, ${CHIP} button:not([data-slot=scroll-row-button])`),
+  ];
   const measure = () => {
     const { left, top } = container.getBoundingClientRect();
     return parts.map((part) => {

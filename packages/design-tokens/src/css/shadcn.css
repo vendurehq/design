@@ -3,9 +3,10 @@
  * Vendored from shadcn@3.8.5's tailwind.css, without the Radix
  * data-state branch of the data-open, data-closed, data-checked,
  * data-unchecked and data-active variants, and with a data-selected variant
- * that matches an empty data-selected as Base UI writes it. It defines
- * the @custom-variant data-* selectors (data-open, data-horizontal, ...), the
- * no-scrollbar utility, and Base UI-aware accordion keyframes that the
+ * that matches an empty data-selected as Base UI writes it, and without the
+ * no-scrollbar utility (a sideways row hides its scrollbar as a ScrollRow). It defines
+ * the @custom-variant data-* selectors (data-open, data-horizontal, ...) and
+ * Base UI-aware accordion keyframes that the
  * base-vega components in @vendure-io/ui rely on. Without it, e.g.
  * data-horizontal: compiles to [data-horizontal] instead of
  * [data-orientation="horizontal"] and never matches. theme.css imports this
@@ -95,15 +96,6 @@
 @custom-variant data-vertical {
   &:where([data-orientation="vertical"]) {
     @slot;
-  }
-}
-
-@utility no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
   }
 }
 

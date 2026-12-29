@@ -2,7 +2,7 @@
 
 import { Button } from '@vendure-io/ui/components/atoms/button';
 import { DirectionProvider } from '@vendure-io/ui/components/atoms/direction';
-import { ScrollArea, ScrollBar } from '@vendure-io/ui/components/atoms/scroll-area';
+import { ScrollArea } from '@vendure-io/ui/components/atoms/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@vendure-io/ui/components/atoms/tooltip';
 import { useCopyFeedback } from '@vendure-io/ui/components/molecules/copy-feedback-provider';
 import { useFormatSettings } from '@vendure-io/ui/components/molecules/format-provider';
@@ -710,7 +710,6 @@ export function CodeBlock({
                 language={normalizeLanguage(isCommand ? 'bash' : language)}
               />
             </div>
-            <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </DirectionProvider>
       </motion.div>

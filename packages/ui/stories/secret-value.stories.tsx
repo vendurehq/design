@@ -172,7 +172,8 @@ export const StateRevealedFits = stateStory('fast', ['LOG_LEVEL', 'WORKER_CONCUR
 
 /**
  * Longer values cover the Used by cell and fade before the next one. The
- * longest scroll sideways under the soft end.
+ * longest scroll sideways: the edge that hides text fades, and with a mouse,
+ * hover the value for a scroll button.
  */
 export const StateRevealedOverflows = stateStory('fast', ['STOREFRONT_TOKEN', 'DATABASE_URL', 'JWT_PUBLIC_KEY']);
 

@@ -5,6 +5,7 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { ScrollRow, ScrollRowViewport } from "@vendure-io/ui/components/molecules/scroll-row"
 import { cn } from "@vendure-io/ui/lib/utils"
 
 function Tabs({
@@ -45,13 +46,26 @@ function TabsList({
   variant = "default",
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+  // A horizontal list that is wider than its room scrolls sideways in a
+  // ScrollRow: the edge that hides tabs fades, and a mouse gets scroll
+  // buttons. The viewport is a flex box, so the list keeps its own width
+  // classes (`w-full`, `mx-auto`) as it had them in the Tabs root. A
+  // vertical list never scrolls sideways; there both wrappers are
+  // `display: contents` and the list lays out in the Tabs root as before.
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
-    />
+    <ScrollRow
+      data-slot="tabs-list-row"
+      className="max-w-full group-data-vertical/tabs:contents"
+    >
+      <ScrollRowViewport className="flex group-data-vertical/tabs:contents">
+        <TabsPrimitive.List
+          data-slot="tabs-list"
+          data-variant={variant}
+          className={cn(tabsListVariants({ variant }), className)}
+          {...props}
+        />
+      </ScrollRowViewport>
+    </ScrollRow>
   )
 }
 
@@ -92,18 +106,24 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
 // line variant, but they are a <nav> of links with aria-current="page", not a
 // tablist. Base UI Tabs would put role="tab" on a link and expect a panel for
 // each tab, and the router already owns which section shows.
-function TabsNav({ className, ...props }: React.ComponentProps<"nav">) {
+// A nav wider than its room scrolls sideways in a ScrollRow: the edge that
+// hides links fades, and a mouse gets scroll buttons. `className` and the
+// other props go to the <nav>; the links sit in its viewport.
+function TabsNav({ className, children, ...props }: React.ComponentProps<"nav">) {
   return (
-    <nav
+    <ScrollRow
+      render={<nav />}
       data-slot="tabs-nav"
-      className={cn(
-        // The padding keeps the focus ring and the underline inside the
-        // scroll box, which clips everything outside it.
-        "text-muted-foreground flex h-9 max-w-full items-center gap-1 overflow-x-auto p-0.75",
-        className
-      )}
+      className={cn("text-muted-foreground flex h-9 max-w-full", className)}
       {...props}
-    />
+    >
+      {/* The viewport fills the nav, so a height set on TabsNav reaches the
+          links. The padding keeps the focus ring and the underline inside the
+          scroll box, which clips everything outside it. */}
+      <ScrollRowViewport className="flex min-w-0 flex-1 items-center gap-1 p-0.75">
+        {children}
+      </ScrollRowViewport>
+    </ScrollRow>
   )
 }
 
