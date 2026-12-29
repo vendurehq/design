@@ -53,6 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../src/components/atoms/select.tsx';
+import { SearchTrigger } from '../src/components/molecules/search-trigger.tsx';
 import { hasPageKeyboard, isPaletteBlocked } from '../src/lib/shortcut-layers.ts';
 
 // How an app connects its own command registry and TanStack Hotkeys to
@@ -126,30 +127,34 @@ function Palette() {
     { requireReset: true },
   );
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
-      <Command label="Search commands">
-        <CommandInput autoFocus placeholder="Search commands..." />
-        <CommandList>
-          {commands.map((command) => (
-            <CommandItem
-              key={command.id}
-              onSelect={() => {
-                setOpen(false);
-                // After the close, so the focus is back on the page first.
-                queueMicrotask(command.run);
-              }}
-            >
-              <CommandItemLabel>{command.label}</CommandItemLabel>
-              {ownsKey(command, commands) && (
-                <CommandShortcut>
-                  <Kbd>{command.hotkey}</Kbd>
-                </CommandShortcut>
-              )}
-            </CommandItem>
-          ))}
-        </CommandList>
-      </Command>
-    </CommandDialog>
+    <>
+      {/* Touch has no Mod+K. */}
+      <SearchTrigger label="Search commands" collapse="never" onClick={() => setOpen(true)} />
+      <CommandDialog open={open} onOpenChange={setOpen}>
+        <Command label="Search commands">
+          <CommandInput autoFocus placeholder="Search commands..." />
+          <CommandList>
+            {commands.map((command) => (
+              <CommandItem
+                key={command.id}
+                onSelect={() => {
+                  setOpen(false);
+                  // After the close, so the focus is back on the page first.
+                  queueMicrotask(command.run);
+                }}
+              >
+                <CommandItemLabel>{command.label}</CommandItemLabel>
+                {ownsKey(command, commands) && (
+                  <CommandShortcut>
+                    <Kbd>{command.hotkey}</Kbd>
+                  </CommandShortcut>
+                )}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </CommandDialog>
+    </>
   );
 }
 
@@ -173,7 +178,8 @@ function OrdersPage() {
         <Kbd>/</Kbd> moves the focus to the search. <Kbd>E</Kbd> opens the note. Mod+K opens the
         palette.
       </p>
-      <div className="flex gap-2">
+      <Palette />
+      <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setShowOrders(!showOrders)}>
           {showOrders ? 'Remove order search' : 'Add order search'}
         </Button>
@@ -181,11 +187,11 @@ function OrdersPage() {
           {showCustomers ? 'Remove customer search' : 'Add customer search'}
         </Button>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {showOrders && <SearchField id="orders.search" label="Search orders" />}
         {showCustomers && <SearchField id="customers.search" label="Search customers" />}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Select defaultValue="Open">
           <SelectTrigger aria-label="Status">
             <SelectValue />
@@ -243,7 +249,6 @@ const render = () => (
     <HotkeysProvider>
       <CommandsProvider>
         <OrdersPage />
-        <Palette />
       </CommandsProvider>
     </HotkeysProvider>
   </StrictMode>
@@ -395,6 +400,37 @@ export const PaletteFocus: Story = {
       fireEvent.click(page.getByRole('button', { name: 'Remove order search', hidden: true }));
       await closeWithEscape('dialog');
       await waitFor(() => expect(page.getByRole('heading', { name: 'Orders' })).toHaveFocus());
+    });
+  },
+};
+
+/** Touch has no shortcut and no hover, so each action has a control that fits a phone. */
+export const Touch: Story = {
+  render: () => (
+    <div data-testid="phone" className="w-[390px]">
+      {render()}
+    </div>
+  ),
+  play: async ({ step }) => {
+    const tap = (target: Element) => userEvent.pointer({ keys: '[TouchA]', target });
+    const trigger = button('Search commands (command palette)');
+    await step('the page does not scroll sideways', async () => {
+      await tap(button('Add customer search'));
+      const phone = page.getByTestId('phone');
+      await expect(phone.scrollWidth).toBeLessThanOrEqual(phone.clientWidth);
+    });
+    await step('the menu opens and closes', async () => {
+      await tap(button('Actions'));
+      await tap(await page.findByRole('menuitem', { name: 'Print' }));
+      await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+    });
+    await step('the palette runs a command and the focus returns to its control', async () => {
+      await tap(trigger);
+      await tap(await page.findByRole('option', { name: /Edit note/ }));
+      const note = await page.findByRole('dialog', { name: 'Edit note' });
+      await tap(within(note).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(trigger).toHaveFocus());
     });
   },
 };
