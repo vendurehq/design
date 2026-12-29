@@ -150,6 +150,7 @@
 - `@vendure-io/ui/lib/base-ui` → `./src/lib/base-ui.ts`
 - `@vendure-io/ui/lib/date-value` → `./src/lib/date-value.ts`
 - `@vendure-io/ui/lib/format-relative` → `./src/lib/format-relative.ts`
+- `@vendure-io/ui/lib/shortcut-layers` → `./src/lib/shortcut-layers.ts`
 - `@vendure-io/ui/lib/state-dictionary` → `./src/lib/state-dictionary.ts`
 - `@vendure-io/ui/lib/tone-icons` → `./src/lib/tone-icons.ts`
 - `@vendure-io/ui/lib/utils` → `./src/lib/utils.ts`
@@ -3144,6 +3145,13 @@ interface FormatRelativeOptions {
 declare function formatRelative(value: string | number | Date, { locale, numeric, unitStyle }?: FormatRelativeOptions): string;
 declare function formatRelativeDuration(value: string | number | Date, { locale, unitStyle }?: Omit<FormatRelativeOptions, 'numeric'>): string;
 export { formatRelative, formatRelativeDuration, type FormatRelativeOptions };
+```
+
+## `@vendure-io/ui/lib/shortcut-layers`
+
+```ts
+export declare function hasPageKeyboard(): boolean;
+export declare function isPaletteBlocked(): boolean;
 ```
 
 ## `@vendure-io/ui/lib/state-dictionary`

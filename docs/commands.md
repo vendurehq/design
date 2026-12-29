@@ -2,7 +2,7 @@
 
 How a Vendure app defines a command, and how the command palette, menus, shortcut help and keyboard shortcuts use that definition.
 
-This page adds detail to [Commands and shortcuts](./interaction-standard.md#commands-and-shortcuts) in the interaction standard. It is guidance for new work, not a description of the apps today. [Console and Dashboard today](#console-and-dashboard-today) lists the current behavior and the gaps. `@vendure-io/ui` has no command registry and binds no command shortcut except Mod+B in `SidebarProvider`.
+This page adds detail to [Commands and shortcuts](./interaction-standard.md#commands-and-shortcuts) in the interaction standard. It is guidance for new work, not a description of the apps today. [Console and Dashboard today](#console-and-dashboard-today) lists the current behavior and the gaps. `@vendure-io/ui` has no command registry and binds no command shortcut except Mod+B in `SidebarProvider`. [Shared behavior](#shared-behavior) lists what the package gives you.
 
 A **command** goes to a destination or runs an action. A **shortcut scope** is the part of the app where a shortcut works. It is not the data scope of the interaction standard, which is the account, project or channel.
 
@@ -203,14 +203,71 @@ These notes apply to `@tanstack/react-hotkeys` 1.1.0.
 | --- | --- |
 | Mod, composition, layouts and text fields | The defaults follow the rules above. `Mod+K` works in a text field. Bind `?`, not Shift+/. |
 | One press, one toggle | `requireReset: true` on Mod+K |
-| Mod+K while another dialog is open | `enabled: false` with `preventDefault: 'always'` |
+| Mod+K while another dialog is open | Check `isPaletteBlocked()` in the callback, not in `enabled`. The shortcut stays active, so the default action of the browser stays blocked. |
 | Collisions | The default `conflictBehavior: 'warn'` runs **both** callbacks in the same scope. Disable both shortcuts yourself. Test the built-in ones with `findAppHotkeyConflicts`. |
 | Page before app | Put page shortcuts in a named scope. |
 | Escape | Leave it to the dialog and menu components. A shortcut in a named scope takes Escape from an open ARIA dialog. |
-| Dialogs | An open dialog does not suspend shortcuts by itself. Put its content in an `exclusive` scope, or disable the shortcuts behind it. |
+| Dialogs | An open dialog does not suspend shortcuts by itself. Pass `enabled: hasPageKeyboard` to each page shortcut. |
 | Single keys off | `suspendCharacterKeys` on the root provider. It includes page-wide shortcuts that use only characters. |
 | G shortcuts | Do not use a sequence such as `['G', 'P']`. It accepts P for one second after the user releases G. Enable the letter shortcuts only while G is held. |
 | Cleanup | `useHotkey` removes the shortcut on unmount. Remove the palette and help rows with it. |
+
+## Shared behavior
+
+`@vendure-io/ui` has the behavior that is the same in Console and Dashboard. The app keeps the rest.
+
+| Behavior | Owner |
+| --- | --- |
+| Which open layer blocks a shortcut | `hasPageKeyboard()` and `isPaletteBlocked()` from [`lib/shortcut-layers`](./ui-components.md#shortcut-layers--shortcuts-and-open-layers) |
+| Focus when the palette closes | `CommandDialog` |
+| Command registry, extension API, collisions and G shortcuts | App |
+| Key listener, such as TanStack Hotkeys | App |
+| Routes, permissions, recent picks and the "Single-key shortcuts" setting | App |
+
+The Storybook page "Patterns/Commands and Shortcuts" connects an example registry to these parts. It shows a collision, an owner that unmounts, open layers and the focus.
+
+### Why there is no shared registry
+
+- **The registries have different inputs.** Console registers a fixed set of typed IDs while their owner is mounted. The Dashboard reads navigation items and extension entries that stay until the page reloads. A shared type needs options that only one app uses.
+- **The collision rules have different results.** In Console, each owner of a shared key loses it. In the Dashboard, a built-in G shortcut wins over an extension.
+- **Only the Dashboard has G shortcuts.**
+- **The apps use different versions of TanStack Hotkeys**, 1.0.1 and 1.1.0. Its registrations are in one manager for each installed copy. A dependency in the package can add a second manager, and the two do not see each other's shortcuts.
+
+### Why there is no separate package
+
+The two functions read the roles and `data-slot` values that the components in `@vendure-io/ui` render. In one package, a component and its selector change in the same release. Both apps already install `@vendure-io/ui`.
+
+### Release and migration
+
+The change adds one import path and removes none, so it is a minor change. It ships with the next `@vendure-io/ui` 3.0 prerelease after `3.0.0-next.13`. It needs no new version of `@vendure-io/design-tokens` and no new peer dependency.
+
+| Package | Console | Dashboard | For the migration |
+| --- | --- | --- | --- |
+| `@vendure-io/ui` | `3.0.0-next.12` | `3.0.0-next.13` | The first release after `3.0.0-next.13` |
+| `@vendure-io/design-tokens` | `3.0.0-next.5` | `3.0.0-next.5` | No change |
+| `@tanstack/react-hotkeys` | `1.0.1` | `1.1.0` | No change. The versions can stay different. |
+
+The update alone is safe. An app that keeps its own focus return has two handlers for the same close. `CommandDialog` moves the focus first and the handler of the app runs after it, so the result of the app stays. Remove the handler of the app in the same pull request, so that one place has the rule.
+
+Do these steps in each app, in one pull request:
+
+1. Update `@vendure-io/ui` to the release with `lib/shortcut-layers`.
+2. Replace the local selectors for open layers.
+3. Remove the code that saves and restores the focus around `CommandDialog`.
+4. Run the [test cases](#test-cases) for dialogs and for the focus.
+
+| App | Remove | Use |
+| --- | --- | --- |
+| Console, `commands.tsx` | `OPEN`, `MODAL`, `LAYER`, `PALETTE`, `behindModal()` | `isPaletteBlocked()` for `palette.toggle`, `!hasPageKeyboard()` for the other commands |
+| Console, `command-palette.tsx` | `returnFocus()` and the `opener` ref | `CommandDialog` |
+| Dashboard, `shortcut-layers.ts` | The file | `hasPageKeyboard()` for `?` and the G shortcuts. In the `focusin` listener, `!hasPageKeyboard()` replaces `isInLayer(event.target)`. |
+| Dashboard, `command-palette.tsx` | `returnFocusRef` and its layout effect | `CommandDialog`, and `!isPaletteBlocked()` for Mod+K |
+
+Keep the state that reopens the palette in the app. Also keep the code that runs a picked command after the palette closes.
+
+### Known limitation of the sidebar
+
+`SidebarProvider` binds Mod+B on `window` and does not use `lib/shortcut-layers`. It toggles the sidebar behind an open dialog and while a text field has the focus. This change does not fix that. Both apps have this behavior.
 
 ## Test cases
 

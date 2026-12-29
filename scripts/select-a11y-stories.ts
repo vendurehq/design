@@ -69,6 +69,7 @@ export const SMOKE_STORIES = [
 // The interaction checks and their intentional regressions. They are the only
 // stories that a pull request into v3 runs, see `onlyInteractions`.
 export const INTERACTION_STORIES = [
+  'packages/ui/stories/command-shortcuts-interactions.stories.tsx',
   'packages/ui/stories/interaction-regressions.stories.tsx',
   'packages/ui/stories/loading-save-recovery-interactions.stories.tsx',
 ];

@@ -36,6 +36,43 @@ function Command({
   )
 }
 
+// jsdom, where consumers test, has no `checkVisibility`.
+const isVisible = (element: Element) => element.isConnected && (element.checkVisibility?.() ?? true)
+
+// Base UI reads the element with the focus after React applied `autoFocus` to
+// the input, so it would return the focus to the input, which is gone, or to an
+// element from an earlier popup. `finalFocus` turns that off below. An
+// insertion effect runs before `autoFocus`. The layout effect runs before the
+// effects of the consumer, so a consumer that then moves the focus wins, and a
+// dialog that an item opens returns the focus to the same element.
+function useReturnFocus(open: boolean | undefined) {
+  const openerRef = React.useRef<Element | null>(null)
+  React.useInsertionEffect(() => {
+    if (open) openerRef.current = document.activeElement
+  }, [open])
+  React.useLayoutEffect(() => {
+    const opener = openerRef.current
+    if (open || !opener) return
+    openerRef.current = null
+    if (opener === document.body) return
+    if (opener instanceof HTMLElement && isVisible(opener)) {
+      opener.focus({ preventScroll: true })
+      return
+    }
+    // The page removed the element while the palette was open.
+    const place =
+      [...document.querySelectorAll("h1")].find(isVisible) ?? document.querySelector("main")
+    if (!place) return
+    if (!place.hasAttribute("tabindex")) place.tabIndex = -1
+    place.focus({ preventScroll: true })
+  }, [open])
+}
+
+/**
+ * The command palette. Keep it mounted and control it with `open`. On close,
+ * the focus returns to the element that had it before, or to the first
+ * visible `h1` if that element is gone.
+ */
 function CommandDialog({
   title,
   description,
@@ -59,6 +96,7 @@ function CommandDialog({
   children: React.ReactNode
 }) {
   const t = useMessages("command", { title, description })
+  useReturnFocus(props.open)
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
@@ -69,6 +107,8 @@ function CommandDialog({
           starting styles too, so the first frame is already usable. */}
       <DialogContent
         data-command-palette=""
+        // `useReturnFocus` needs `open`. Without it, Base UI returns the focus.
+        finalFocus={props.open === undefined}
         className={cn(
           "shadow-overlay top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-3xl! p-0 ring-0 sm:max-w-150 transition-none data-starting-style:opacity-100 motion-safe:data-starting-style:translate-y-0 motion-safe:data-starting-style:scale-none",
           className

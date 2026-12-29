@@ -63,6 +63,7 @@ const publicLib = [
   'lib/base-ui',
   'lib/date-value',
   'lib/format-relative',
+  'lib/shortcut-layers',
   'lib/state-dictionary',
   'lib/tone-icons',
   'lib/utils',

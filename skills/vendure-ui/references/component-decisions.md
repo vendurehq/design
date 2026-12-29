@@ -358,6 +358,7 @@ Components: `Command`, `CommandDialog`, `Kbd`.
 
 - **The palette is a CommandDialog:** Open the palette in a CommandDialog from the SearchTrigger in the top bar and from the same keyboard shortcut. Its items are pages to go to and actions to run. Do not build a modal with an input and a list of buttons.
 - **Command filters and moves the focus:** CommandInput filters the items, and the arrow keys move between them. Do not write your own filter or key handling.
+- **The dialog returns the focus:** Keep CommandDialog mounted and control it with `open`. On close, the focus goes back to the element that had it. Do not save and restore the focus yourself. In the shortcut that opens the palette, check `isPaletteBlocked()` from `lib/shortcut-layers`, and in a page shortcut check `hasPageKeyboard()`.
 - **Show a shortcut with Kbd:** Use CommandShortcut for the shortcut of an item, and Kbd for a key anywhere else, such as in a hint or a tooltip. Do not style a `<span>` as a key.
 - **Command is not a form control:** To pick a value in a form, use Select, Combobox or MultiSelect. Command is for going somewhere or doing something.
 
