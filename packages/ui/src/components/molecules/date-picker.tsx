@@ -129,10 +129,12 @@ function DatePicker(allProps: DatePickerProps) {
             // In a popup wider than the grid, the month sits centred with even padding.
             className={cn('mx-auto', calendarProps?.className)}
             mode="single"
+            // Always set: without `strictNullChecks`, an optional `required` matches no selection mode.
+            required={calendarProps?.required}
             selected={selected}
             defaultMonth={selected ?? minDate}
             disabled={disabledMatchers}
-            onSelect={(date) => {
+            onSelect={(date: Date | undefined) => {
               commit(date ? formatCalendarDate(date) : undefined);
               if (date) setOpen(false);
             }}

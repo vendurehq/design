@@ -142,6 +142,8 @@ function DateTimePicker(allProps: DateTimePickerProps) {
             // In a popup wider than the grid, the month sits centred with even padding.
             className={cn('mx-auto', calendarProps?.className)}
             mode="single"
+            // Always set: without `strictNullChecks`, an optional `required` matches no selection mode.
+            required={calendarProps?.required}
             selected={selected}
             defaultMonth={selected}
             onSelect={commitDate}

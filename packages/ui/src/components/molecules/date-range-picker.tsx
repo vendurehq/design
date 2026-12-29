@@ -169,6 +169,8 @@ function DateRangePicker(allProps: DateRangePickerProps) {
               // In a popup wider than the grid, the month sits centred with even padding.
               className={cn('mx-auto', calendarProps?.className)}
               mode="range"
+              // Always set: without `strictNullChecks`, an optional `required` matches no selection mode.
+              required={calendarProps?.required}
               selected={selected}
               defaultMonth={selected.from}
               onSelect={commitRange}

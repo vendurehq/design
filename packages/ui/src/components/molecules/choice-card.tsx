@@ -63,7 +63,9 @@ const groupClassName = 'grid w-full gap-3';
  */
 function ChoiceCardGroup(props: ChoiceCardGroupProps) {
   const fieldProps = useFieldControlProps(props);
-  if (fieldProps.multiple) {
+  // `=== true`, not truthiness: without `strictNullChecks` a truthiness check
+  // does not narrow the union.
+  if (fieldProps.multiple === true) {
     const { multiple: _, className, ...rest } = fieldProps;
     return (
       <ChoiceCardGroupContext.Provider value={MULTIPLE}>
