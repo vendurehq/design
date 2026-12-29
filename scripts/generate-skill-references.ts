@@ -84,8 +84,13 @@ function renderComponentDecisions() {
   ].join('\n');
 }
 
-function renderScreenRecipes() {
-  const entries = screenRecipes.map((recipe) =>
+async function renderScreenRecipes() {
+  const examples = await Promise.all(
+    screenRecipes.map((recipe) =>
+      Bun.file(new URL(`packages/ui/stories/recipes/${recipe.id}.tsx`, root)).text(),
+    ),
+  );
+  const entries = screenRecipes.map((recipe, index) =>
     [
       sectionTitle(recipe.title),
       '',
@@ -104,7 +109,7 @@ function renderScreenRecipes() {
       '### Standalone consumer skeleton',
       '',
       '```tsx',
-      recipe.standaloneSkeleton,
+      examples[index]?.trimEnd(),
       '```',
     ].join('\n'),
   );
@@ -162,7 +167,7 @@ function renderTokenDecisions() {
 
 const outputs = new Map<string, string>([
   ['skills/vendure-ui/references/component-decisions.md', renderComponentDecisions()],
-  ['skills/vendure-ui/references/screen-recipes.md', renderScreenRecipes()],
+  ['skills/vendure-ui/references/screen-recipes.md', await renderScreenRecipes()],
   ['skills/vendure-ui/references/illustrations.md', renderIllustrations()],
   ['skills/vendure-tokens/references/token-decisions.md', renderTokenDecisions()],
 ]);
