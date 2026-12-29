@@ -19,7 +19,7 @@
       "cache": true
     },
     "check-types:consumer-lib": {
-      "command": "tsc --noEmit -p tsconfig.consumer-lib.json",
+      "command": "tsc --noEmit -p tsconfig.consumer-lib.json && tsc --noEmit -p tsconfig.consumer-non-strict.json",
       "options": {
         "cwd": "{projectRoot}"
       },

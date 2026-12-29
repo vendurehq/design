@@ -173,7 +173,10 @@ function LinkButton({
     render: rendered,
     ref,
     state: { disabled },
-    props: mergeProps<"a">(
+    // Merged as Button's own props: the caller typed them against a button, so
+    // their handlers are not anchor handlers, and asserting that they are fails
+    // without `strictNullChecks`.
+    props: mergeProps<typeof ButtonPrimitive>(
       {
         ...{ "data-slot": "button" },
         className: cn(buttonVariants({ variant, size, className })),
@@ -186,7 +189,7 @@ function LinkButton({
           onAuxClick: (event: React.MouseEvent) => event.preventDefault(),
         }),
       },
-      props as React.ComponentProps<"a">
+      props
     ),
   })
 }
