@@ -6,76 +6,48 @@ import {
   arbitraryRadius,
   arbitraryShadow,
   arbitrarySpacing,
+  avatarElement,
+  classNameProp,
   classStart,
-  colorFunctionNames,
   fontStyleKey,
+  forbiddenColor,
   keywordStyleValue,
+  observerCall,
+  observerProp,
   offScaleRadius,
   offScaleShadow,
-  opacitySuffix,
   oversizedFontSize,
   radiusStyleKey,
-  rampNames,
-  rampSteps,
   roundedFull,
   shadowStyleKey,
   smallMarkerSize,
   spacingStyleKey,
+  spacingStyleValue,
   toneFill,
-  utilityPrefixes,
   widthClass,
   zeroStyleValue,
 } from './pattern-parts.js';
 
-const rampUtilityPattern = new RegExp(
-  `(?:^|[\\s:!])${utilityPrefixes}-${rampNames}-${rampSteps}${opacitySuffix}!?(?=\\s|$)`,
-  'i',
-);
-const namedUtilityPattern = new RegExp(
-  `(?:^|[\\s:!])${utilityPrefixes}-(?:black|white)${opacitySuffix}!?(?=\\s|$)`,
-  'i',
-);
-const rampVariablePattern = new RegExp(
-  `var\\(\\s*--(?:color-)?${rampNames}-${rampSteps}\\s*\\)`,
-  'i',
-);
-// The 3/4-digit branch requires at least one a-f letter so that pure-decimal
-// runs (e.g. GitHub issue refs like `(#2608)`) are not treated as #RGB(A) colors.
-// The 6/8-digit branches also match pure-decimal runs (e.g. `#112233`), except
-// after a letter and a space, where the run is a reference like `Order #100234`.
-// `_` counts as a boundary because Tailwind arbitrary values use it for spaces.
-const hexPattern =
-  /(?:^|[\s:,([_])#(?:(?=[0-9a-f]*[a-f])[0-9a-f]{3,4}|(?:(?=[0-9a-f]*[a-f])|(?<![a-z] #))(?:[0-9a-f]{6}|[0-9a-f]{8}))(?![0-9a-f])/i;
-const colorFunctionPattern = new RegExp(`(?<![a-z0-9])${colorFunctionNames}\\(`, 'i');
+const colorPattern = new RegExp(forbiddenColor, 'i');
 
 /** @typedef {import('estree').Node | { type: 'JSXAttribute'; name: { type: 'JSXIdentifier'; name: string } | { type: 'JSXNamespacedName' } }} ParentNode */
-
-/**
- * @param {string} value
- * @returns {'ramp-utility' | 'ramp-variable' | 'literal-color' | null}
- */
-function findForbiddenColor(value) {
-  if (rampUtilityPattern.test(value) || namedUtilityPattern.test(value)) {
-    return 'ramp-utility';
-  }
-  if (rampVariablePattern.test(value)) {
-    return 'ramp-variable';
-  }
-  if (hexPattern.test(value) || colorFunctionPattern.test(value)) {
-    return 'literal-color';
-  }
-  return null;
-}
 
 // Only className, style and the SVG paint attributes (fill, stroke, stopColor)
 // carry styling values; every other attribute (href, title, aria-*, data-*, …)
 // holds prose or identifiers and is exempt, mirroring the Biome plugin's allowlist.
 const styleJsxAttributes = new Set(['className', 'style', 'fill', 'stroke', 'stopColor']);
 
+// The path of a static import or export is exempt for the same reason.
 /** @param {import('estree').Node & { parent?: ParentNode }} node */
-function isNonStyleJsxAttribute(node) {
+function isNonStyleText(node) {
   const parent = node.parent;
-  if (!parent || parent.type !== 'JSXAttribute') {
+  if (!parent) {
+    return false;
+  }
+  if (/^(?:Import|ExportNamed|ExportAll)Declaration$/.test(parent.type)) {
+    return true;
+  }
+  if (parent.type !== 'JSXAttribute') {
     return false;
   }
   const name = parent.name;
@@ -99,17 +71,17 @@ const noRawColors = {
   create(context) {
     /** @param {import('estree').Literal & { parent?: ParentNode }} node */
     function checkLiteral(node) {
-      if (typeof node.value !== 'string' || isNonStyleJsxAttribute(node)) {
+      if (typeof node.value !== 'string' || isNonStyleText(node)) {
         return;
       }
-      if (findForbiddenColor(node.value)) {
+      if (colorPattern.test(node.value)) {
         context.report({ node, messageId: 'rawColor' });
       }
     }
 
     /** @param {import('estree').TemplateElement} node */
     function checkTemplate(node) {
-      if (findForbiddenColor(node.value.raw)) {
+      if (colorPattern.test(node.value.raw)) {
         context.report({ node, messageId: 'rawColor' });
       }
     }
@@ -140,7 +112,7 @@ const noRawFontSizes = {
   create(context) {
     /** @param {import('estree').Literal & { parent?: ParentNode }} node */
     function checkLiteral(node) {
-      if (typeof node.value !== 'string' || isNonStyleJsxAttribute(node)) {
+      if (typeof node.value !== 'string' || isNonStyleText(node)) {
         return;
       }
       if (fontSizePattern.test(node.value)) {
@@ -168,12 +140,15 @@ const allowedStyleText = new RegExp(`^(?:${zeroStyleValue}|${keywordStyleValue})
  * Whether an inline style value is a raw literal: a number, a negative number,
  * a string or a template without an expression. A zero, a keyword (`auto`,
  * `normal`, `inherit`…) and a string that holds a CSS variable or a token
- * (`var(--x)`, `--spacing(2)`) are not.
+ * (`var(--x)`, `--spacing(2)`) are not, and neither is a string that does not
+ * match `text`.
  * @param {import('estree').Node} value
+ * @param {RegExp} text
  */
-function isLiteralStyleValue(value) {
-  /** @param {string} text */
-  const raw = (text) => !/var\(|--/.test(text) && !allowedStyleText.test(text);
+function isLiteralStyleValue(value, text) {
+  /** @param {string} string */
+  const raw = (string) =>
+    text.test(string) && !/var\(|--/.test(string) && !allowedStyleText.test(string);
   if (value.type === 'Literal') {
     return (
       (typeof value.value === 'number' && value.value !== 0) ||
@@ -195,14 +170,32 @@ function isLiteralStyleValue(value) {
 }
 
 /**
+ * Whether a key sits in the options of an IntersectionObserver: the `viewport`
+ * prop or a `useInView()` call.
+ * @param {any} node
+ */
+function isObserverOption(node) {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (
+      (parent.type === 'JSXAttribute' && parent.name.name === observerProp) ||
+      (parent.type === 'CallExpression' && parent.callee.name === observerCall)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * A rule that flags off-scale utilities in class strings and the inline style
  * keys that bypass the scale, such as `style={{ borderRadius: 3 }}`. With
- * `literalValuesOnly`, a style key counts only when its value is a literal, so
- * a computed value (`{ padding: gutter }`) is allowed.
- * @param {{ description: string; message: string; classPattern: RegExp; styleKey: RegExp; literalValuesOnly?: boolean }} options
+ * `literalText`, a style key counts only when its value is a literal, so a
+ * computed value (`{ padding: gutter }`) is allowed, and a string only when it
+ * matches `literalText`.
+ * @param {{ description: string; message: string; classPattern: RegExp; styleKey: RegExp; literalText?: RegExp }} options
  * @returns {import('eslint').Rule.RuleModule}
  */
-function scaleRule({ description, message, classPattern, styleKey, literalValuesOnly = false }) {
+function scaleRule({ description, message, classPattern, styleKey, literalText }) {
   return {
     meta: {
       type: 'problem',
@@ -214,7 +207,7 @@ function scaleRule({ description, message, classPattern, styleKey, literalValues
       return {
         /** @param {import('estree').Literal & { parent?: ParentNode }} node */
         Literal(node) {
-          if (typeof node.value !== 'string' || isNonStyleJsxAttribute(node)) {
+          if (typeof node.value !== 'string' || isNonStyleText(node)) {
             return;
           }
           if (classPattern.test(node.value)) {
@@ -249,7 +242,8 @@ function scaleRule({ description, message, classPattern, styleKey, literalValues
           if (
             name !== null &&
             styleKey.test(name) &&
-            (!literalValuesOnly || isLiteralStyleValue(node.value))
+            (!literalText ||
+              (isLiteralStyleValue(node.value, literalText) && !isObserverOption(node)))
           ) {
             context.report({ node: key, messageId: 'offScale' });
           }
@@ -281,7 +275,7 @@ const noRawSpacing = scaleRule({
     'Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.',
   classPattern: new RegExp(`${classStart}${arbitrarySpacing}`),
   styleKey: new RegExp(`^${spacingStyleKey}$`),
-  literalValuesOnly: true,
+  literalText: new RegExp(`^${spacingStyleValue}$`),
 });
 
 const noRawFont = scaleRule({
@@ -291,7 +285,7 @@ const noRawFont = scaleRule({
     'Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.',
   classPattern: new RegExp(`${classStart}${arbitraryFont}`),
   styleKey: new RegExp(`^${fontStyleKey}$`),
-  literalValuesOnly: true,
+  literalText: /^/,
 });
 
 /**
@@ -368,21 +362,26 @@ function elementRule({ description, messages, check }) {
 }
 
 /**
- * A rule that reports the className of the named elements once when one of
- * its strings matches `pattern`.
- * @param {{ description: string; message: string; elements: RegExp; pattern: RegExp }} options
+ * A rule that reports the first class prop of the named elements that holds a
+ * string which matches `pattern`.
+ * @param {{ description: string; message: string; elements: RegExp; prop?: RegExp; pattern: RegExp }} options
  */
-function classNameRule({ description, message, elements, pattern }) {
+function classNameRule({ description, message, elements, prop = /^className$/, pattern }) {
   return elementRule({
     description,
     messages: { handBuilt: message },
     check(element) {
       const name = jsxName(element.name);
-      const className = name !== null && elements.test(name) && jsxAttribute(element, 'className');
-      if (className && attributeStrings(className.value).some((text) => pattern.test(text))) {
-        return { messageId: 'handBuilt', node: className };
+      if (name === null || !elements.test(name)) {
+        return null;
       }
-      return null;
+      const className = element.attributes.find(
+        (/** @type {any} */ attribute) =>
+          attribute.type === 'JSXAttribute' &&
+          prop.test(jsxName(attribute.name) ?? '') &&
+          attributeStrings(attribute.value).some((text) => pattern.test(text)),
+      );
+      return className ? { messageId: 'handBuilt', node: className } : null;
     },
   });
 }
@@ -443,8 +442,9 @@ const noHandDrawnSpinnerOrKbd = elementRule({
 const noHandRoundedAvatar = classNameRule({
   description: 'Require the Avatar shape instead of a rounded class on an avatar.',
   message:
-    'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape="square" for an account or a channel.',
-  elements: /^Avatar(?:Fallback|Image)?$/,
+    'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; set the shape prop to square for an account or a channel.',
+  elements: new RegExp(avatarElement),
+  prop: new RegExp(classNameProp),
   pattern: new RegExp(anyRounded),
 });
 
@@ -457,22 +457,27 @@ const noDialogWidthClass = classNameRule({
 });
 
 /**
- * The first Command or CommandList inside a JSX element, depth first.
+ * The first Command or CommandList in a node, depth first, wherever it sits: a
+ * child, a condition, a map() callback or a prop.
  * @param {any} node
  * @returns {any}
  */
 function findCommand(node) {
-  for (const child of node.children ?? []) {
-    if (child.type !== 'JSXElement') {
+  if (node.type === 'JSXElement') {
+    const name = jsxName(node.openingElement.name);
+    if (name === 'Command' || name === 'CommandList') {
+      return node.openingElement;
+    }
+  }
+  for (const [key, child] of Object.entries(node)) {
+    if (key === 'parent') {
       continue;
     }
-    const name = jsxName(child.openingElement.name);
-    if (name === 'Command' || name === 'CommandList') {
-      return child.openingElement;
-    }
-    const nested = findCommand(child);
-    if (nested) {
-      return nested;
+    for (const item of Array.isArray(child) ? child : [child]) {
+      const command = typeof item?.type === 'string' ? findCommand(item) : null;
+      if (command) {
+        return command;
+      }
     }
   }
   return null;
@@ -488,12 +493,18 @@ const noCommandInPopover = elementRule({
     if (jsxName(element.name) !== 'PopoverContent' || !element.parent) {
       return null;
     }
-    const command = findCommand(element.parent);
-    return command ? { messageId: 'commandInPopover', node: command } : null;
+    for (const child of element.parent.children) {
+      const command = findCommand(child);
+      if (command) {
+        return { messageId: 'commandInPopover', node: command };
+      }
+    }
+    return null;
   },
 });
 
-// Lower-case tags pass title to the DOM; so does Button, to the native button.
+// Lower-case tags pass title to the DOM; so do Button, to the native button, and
+// the Link of a router, to its anchor.
 // Other components (PageHeader, Card…) take title as a prop. iframe and abbr
 // keep title, where it names the frame or expands the abbreviation.
 const noNativeTitle = elementRule({
@@ -513,7 +524,7 @@ const noNativeTitle = elementRule({
     if (name === 'Button') {
       return { messageId: 'buttonTitle', node: title };
     }
-    return /^[a-z]/.test(name) && name !== 'iframe' && name !== 'abbr'
+    return (name === 'Link' || /^[a-z]/.test(name)) && name !== 'iframe' && name !== 'abbr'
       ? { messageId: 'nativeTitle', node: title }
       : null;
   },

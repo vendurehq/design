@@ -4,15 +4,16 @@ language js(typescript, jsx)
 // AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
 // Mirrors eslint/index.js.
 //
-// Flags a rounded-* class on Avatar, AvatarImage or AvatarFallback.
+// Flags a rounded-* class on Avatar, AvatarImage or AvatarFallback, and on a
+// wrapper named after one, in className or a prop such as fallbackClassName.
 or {
   JsxOpeningElement(name=$name, attributes=$attributes),
   JsxSelfClosingElement(name=$name, attributes=$attributes)
 } where {
-  $name <: r"^Avatar(?:Fallback|Image)?$",
+  $name <: r"^(?:[A-Z][a-zA-Z0-9]*)?Avatar(?:Fallback|Image)?$",
   $attributes <: some JsxAttribute(name=$attribute) as $className where {
-    $attribute <: r"^className$",
-    $className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded(?:-[a-z0-9]+)*(?:-\[[^\]]*\]|-\([^)]*\))?(?:[^a-zA-Z0-9_-]|$).*" },
-    register_diagnostic(span=$className, message="Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape=\"square\" for an account or a channel.", severity="warn")
+    $attribute <: r"^(?:className|[a-z][a-zA-Z0-9]*ClassName)$",
+    $className <: contains or { JsxString(), string(), JsLiteralMemberName(), JsTemplateChunkElement() } as $text0 where { $text0 <: r"(?s).*(?:^|[^a-zA-Z0-9_-])rounded(?:-[a-z0-9]+)*(?:-\[[^\]]*\]|-\([^)]*\))?(?:[^a-zA-Z0-9_-]|$).*" },
+    register_diagnostic(span=$className, message="Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; set the shape prop to square for an account or a channel.", severity="warn")
   }
 }

@@ -11,16 +11,20 @@ language js(typescript, jsx)
 // text-shadow-* are not matched. Mirrors eslint/index.js.
 or {
   JsxAttribute() as $attribute where {
-    $attribute <: r"(?i)(?:className|style|fill|stroke|stopColor)=(?:\"[^\"]*\"|'[^']*')",
-    $attribute <: r".*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
+    $attribute <: r"(?:className|style|fill|stroke|stopColor)\s*=\s*(?:\"[^\"]*\"|'[^']*')",
+    $attribute <: r"(?s).*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
     register_diagnostic(span=$attribute, message="Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.", severity="error")
   },
   string() as $literal where {
-    $literal <: r".*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
+    $literal <: r"(?s).*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
     register_diagnostic(span=$literal, message="Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.", severity="error")
   },
   JsTemplateChunkElement() as $literal where {
-    $literal <: r".*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
+    $literal <: r"(?s).*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
+    register_diagnostic(span=$literal, message="Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.", severity="error")
+  },
+  JsLiteralMemberName() as $literal where {
+    $literal <: r"(?s).*(?:^|[^a-z0-9_-])(?:shadow-(?:\[(?:[0-9.-]|inset_|var\(|calc\(|none\]|shadow:)|\((?:--|shadow:))|shadow-(?:2?xs|sm|md|lg|2?xl|inner)(?:[^a-z0-9-]|$)).*",
     register_diagnostic(span=$literal, message="Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.", severity="error")
   },
   JsLiteralMemberName() as $key where {

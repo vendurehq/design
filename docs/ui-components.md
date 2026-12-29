@@ -1425,7 +1425,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 `design-lint` has its own version. It ships with the 3.0 tokens.
 
-- `configs.recommended` reports `no-raw-font-sizes`, `no-raw-radius` and `no-raw-shadow` as errors, as well as `no-raw-colors`. Fix the reported classes, or turn a rule off in your config. ([design#454], [design#476])
+- `configs.recommended` turns on 13 rules. 1.0 had only `no-raw-colors`. All report errors, except `no-hand-drawn-timeline-marker`, which warns. The [package README](../packages/design-lint/README.md) lists them and the files to exclude. Fix the reported classes, or turn a rule off in your config. ([design#454], [design#476])
 
 ### Deprecated in 3.0, removed in 4.0
 

@@ -1,24 +1,47 @@
-// Shared regex building blocks for the no-raw-colors rule. The ESLint rule
-// (eslint/index.js) and the Biome plugin generator (scripts/generate-grit.ts)
-// both compose their patterns from these parts so the two engines stay
-// behaviorally equivalent. Edit here, then run `bun run generate` to refresh
-// the biome/*.grit files.
+// Shared regex building blocks. The ESLint rules (eslint/index.js) and the
+// Biome plugin generator (scripts/generate-grit.ts) both compose their patterns
+// from these parts so the two engines stay behaviorally equivalent. Edit here,
+// then run `bun run generate` to refresh the biome/*.grit files. The Biome regex
+// flavor has no lookaround, so no part uses it: a boundary is spelled as a
+// character class. ESLint tests the string value and Biome the source text with
+// its quotes, so a boundary that lists characters lists the quotes too.
+const quotes = '\'"`';
 
-export const rampNames =
+// Shared regex building blocks for the no-raw-colors rule, case-insensitive.
+const rampNames =
   '(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)';
-export const rampSteps = '(?:50|100|200|300|400|500|600|700|800|900|950)';
+const rampSteps = '(?:50|100|200|300|400|500|600|700|800|900|950)';
 // Longer prefixes precede their shorter stem (border-t before border,
 // ring-offset before ring) so a shorter alternative cannot shadow them.
-export const utilityPrefixes =
+const utilityPrefixes =
   '(?:bg|text|border-t|border-r|border-b|border-l|border-x|border-y|border-s|border-e|border|divide|outline|ring-offset|ring|inset-ring|inset-shadow|shadow|accent|caret|fill|stroke|decoration|placeholder|from|via|to)';
-// Tailwind opacity modifiers: bg-blue-500/50 and arbitrary bg-blue-500/[0.06].
-export const opacitySuffix = '(?:/(?:[0-9.]+|\\[[0-9.]+\\]))?';
+// Tailwind opacity modifiers: bg-blue-500/50, bg-blue-500/[0.06], bg-blue-500/(--x).
+const opacitySuffix = '(?:/(?:[0-9.]+|\\[[^\\]\\s]*\\]|\\([^)\\s]*\\)))?';
+// A whole utility, so a path or a slug such as `/to-white-label` does not count.
+const rampUtility = `(?:^|[\\s:!${quotes}])${utilityPrefixes}-(?:${rampNames}-${rampSteps}|black|white)${opacitySuffix}!?(?:[\\s${quotes}]|$)`;
+const rampVariable = `(?:^|[^a-z0-9])var\\(\\s*--(?:color-)?${rampNames}-${rampSteps}\\s*[,)]`;
+// A hex run with an a-f letter enumerates the position of the first letter, so
+// that a pure-decimal 3/4-digit run (a GitHub issue ref like `(#2608)`) is not
+// treated as a #RGB(A) color.
+const hexWithLetters = [3, 4, 6, 8]
+  .flatMap((length) =>
+    Array.from({ length }, (_, digits) => `[0-9]{${digits}}[a-f][0-9a-f]{${length - digits - 1}}`),
+  )
+  .join('|');
+// `_` is a boundary because Tailwind arbitrary values use it for spaces. `/` is
+// not one, so the hash of a URL (`/docs/#feed`) is not a color, and neither is a
+// longer word or slug (`#feedback`, `#face-id`).
+const hexEnd = '(?:[^0-9a-z-]|$)';
+const hexColor = `(?:^|[\\s:,(\\[_${quotes}])#(?:${hexWithLetters})${hexEnd}`;
+// A pure-decimal 6/8-digit run (`#112233`) is a color, except after a letter and
+// a space, where it is a reference such as `Order #100234`.
+const hexDecimalColor = `(?:^|[\\t\\r\\n:,(\\[_${quotes}]|(?:^|[^a-z]) )#(?:[0-9]{6}|[0-9]{8})${hexEnd}`;
 // The paren must be adjacent: CSS never allows whitespace before it, and
 // requiring adjacency keeps prose like "Background color (hex)" from matching.
-export const colorFunctionNames = '(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)';
+const colorFunction = '(?:^|[^a-z0-9])(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\\(';
+export const forbiddenColor = `(?:${rampUtility}|${rampVariable}|${hexColor}|${hexDecimalColor}|${colorFunction})`;
 
-// Shared regex building blocks for the no-raw-font-sizes rule. No lookaround,
-// so the Biome flavor can use them as they are.
+// Shared regex building blocks for the no-raw-font-sizes rule.
 // A utility boundary: the class starts the string or follows a space, a quote,
 // a variant colon or the important `!`. A letter, digit, `_` or `-` before
 // `text-` makes it part of another word.
@@ -123,6 +146,10 @@ const wordStart = '(?:^|[^a-zA-Z0-9_-])';
 const wordEnd = '(?:[^a-zA-Z0-9_-]|$)';
 // no-hand-drawn-spinner-or-kbd: `animate-spin` with or without a variant.
 export const animateSpin = `${wordStart}animate-spin${wordEnd}`;
+// no-hand-rounded-avatar: the design-system parts and a wrapper named after them
+// (`UserAvatar`), and the class props a wrapper passes on (`fallbackClassName`).
+export const avatarElement = '^(?:[A-Z][a-zA-Z0-9]*)?Avatar(?:Fallback|Image)?$';
+export const classNameProp = '^(?:className|[a-z][a-zA-Z0-9]*ClassName)$';
 // no-hand-rounded-avatar: any radius class, on any side, arbitrary or not.
 export const anyRounded = `${wordStart}rounded(?:-[a-z0-9]+)*(?:-\\[[^\\]]*\\]|-\\([^)]*\\))?${wordEnd}`;
 // no-dialog-width-class: a width, min-width or max-width class.
@@ -139,3 +166,16 @@ export const toneFill = `${wordStart}(?:bg|border)-(?:success|warning|destructiv
 // `lighter` are relative weights off the scale.
 export const zeroStyleValue = '-?0+(?:\\.0+)?(?:px|rem|em|%)?';
 export const keywordStyleValue = '(?:auto|inherit|initial|unset|revert|revert-layer|normal)';
+
+// no-raw-spacing: an inline string value is spacing only when it reads as a CSS
+// value: one to four lengths, percentages, size functions or `auto`. Other text
+// under the same key is data, such as `{ margin: 'floor' }` in a price table.
+const cssNumber = '[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:e[+-]?[0-9]+)?';
+const cssLengthUnit =
+  '(?:%|px|r?em|r?lh|r?ch|r?ex|r?cap|r?ic|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|cm|mm|in|pt|pc|q)';
+const cssSpacing = `(?:${cssNumber}${cssLengthUnit}?|(?:calc|min|max|clamp)\\([^${quotes}]*\\)|auto)`;
+export const spacingStyleValue = `\\s*${cssSpacing}(?:\\s+${cssSpacing}){0,3}(?:\\s*!important)?\\s*`;
+// Where the same key is not style: the viewport of Motion takes the margin of an
+// IntersectionObserver, which accepts no CSS variable.
+export const observerProp = 'viewport';
+export const observerCall = 'useInView';

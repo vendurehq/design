@@ -8,23 +8,24 @@ import {
   arbitraryRadius,
   arbitraryShadow,
   arbitrarySpacing,
+  avatarElement,
+  classNameProp,
   classStart,
-  colorFunctionNames,
   fontStyleKey,
+  forbiddenColor,
   keywordStyleValue,
+  observerCall,
+  observerProp,
   offScaleRadius,
   offScaleShadow,
-  opacitySuffix,
   oversizedFontSize,
   radiusStyleKey,
-  rampNames,
-  rampSteps,
   roundedFull,
   shadowStyleKey,
   smallMarkerSize,
   spacingStyleKey,
+  spacingStyleValue,
   toneFill,
-  utilityPrefixes,
   widthClass,
   zeroStyleValue,
 } from '../eslint/pattern-parts.js';
@@ -32,38 +33,23 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const biomeDir = resolve(__dirname, '../biome');
 
-// This regex flavor has no lookaround, so boundaries are spelled as negated
-// character classes and the hex alternatives that need an a-f letter enumerate
-// the position of the first letter. Mirrors eslint/index.js.
-const hexWithLetter = (length: number) =>
-  Array.from(
-    { length },
-    (_, digits) => `[0-9]{${digits}}[a-fA-F][0-9a-fA-F]{${length - digits - 1}}`,
-  ).join('|');
-const rampUtility = `(?:^|[^a-z0-9_-])(?:${utilityPrefixes}-${rampNames}-${rampSteps}${opacitySuffix}!?|${utilityPrefixes}-(?:black|white)${opacitySuffix}!?)`;
-const rampVariable = `(?:^|[^a-z0-9])var\\(\\s*--(?:color-)?${rampNames}-${rampSteps}\\s*\\)`;
-// `_` is a boundary because Tailwind arbitrary values use it for spaces.
-const hexBoundary = '(?:^|[^&a-z0-9-])';
-const hexEnd = '(?:[^0-9a-fA-F]|$)';
-const hexWithLetters = [3, 4, 6, 8].map(hexWithLetter).join('|');
-const hexAlpha = `${hexBoundary}#(?:${hexWithLetters})${hexEnd}`;
-// A pure-decimal 6/8-digit run after a letter and a space is a reference such
-// as `Order #100234`, not a color.
-const hexLongDecimal = `(?:^|[^&a-z0-9 -]|(?:^|[^a-z]) )#(?:[0-9]{6}|[0-9]{8})${hexEnd}`;
-const colorFunction = `(?:^|[^a-z0-9])${colorFunctionNames}\\(`;
+// A Biome regex must match the whole text of a node, line breaks included, and
+// has no lookaround. A double quote in a pattern ends the GritQL regex literal.
+const anywhere = (pattern: string, flags = 's') =>
+  `(?${flags}).*${pattern.replaceAll('"', '\\"')}.*`;
 
-const forbiddenColor = `(?i).*(?:${rampUtility}|${rampVariable}|${hexAlpha}|${hexLongDecimal}|${colorFunction}).*`;
+const colorClassPattern = anywhere(forbiddenColor, 'is');
 
 const colorMessage =
   'Use a semantic Vendure color slot. Raw colors belong only in theme definitions.';
 
-const colorHeader = `// The hex alternatives with an a-f letter enumerate the position of the first
-// letter because this regex flavor has no lookaround. A purely decimal 3/4-digit
+const colorHeader = `// Flags a generic Tailwind ramp utility or variable, a hex color and a color
+// function. The hash of a URL (/docs/#feed) is not a color. A purely decimal 3/4-digit
 // run (e.g. a GitHub issue ref like \`(#2608)\`) is not treated as a #RGB(A)
 // color. A purely decimal 6/8-digit run is a color, except after a letter and a
 // space (e.g. \`Order #100234\`). Mirrors eslint/index.js.`;
 
-const forbiddenFontSize = `.*${classStart}(?:${arbitraryFontSize}|${oversizedFontSize}).*`;
+const forbiddenFontSize = anywhere(`${classStart}(?:${arbitraryFontSize}|${oversizedFontSize})`);
 
 const fontSizeMessage =
   'Use a type role or a scale step (text-2xs to text-5xl). Arbitrary font sizes and text-6xl to text-9xl are not design-system sizes.';
@@ -72,7 +58,7 @@ const fontSizeHeader = `// Flags an arbitrary font size (text-[13px], text-[leng
 // and Tailwind's text-6xl to text-9xl. A bare text-[var(--x)] is a colour to
 // Tailwind and is not flagged. Mirrors eslint/index.js.`;
 
-const forbiddenRadius = `.*${classStart}(?:${arbitraryRadius}|${offScaleRadius}).*`;
+const forbiddenRadius = anywhere(`${classStart}(?:${arbitraryRadius}|${offScaleRadius})`);
 
 const radiusMessage =
   'Use a radius step: rounded-none, rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl, rounded-3xl or rounded-full. Arbitrary radii, rounded-xs, rounded-4xl and inline borderRadius are not design-system radii.';
@@ -82,7 +68,7 @@ const radiusHeader = `// Flags an arbitrary radius (rounded-[3px], rounded-(--x)
 // borderRadius key. rounded-[inherit] and a nested corner derived from a radius
 // token (rounded-[calc(var(--radius-xl)-5px)]) are allowed. Mirrors eslint/index.js.`;
 
-const forbiddenShadow = `.*${classStart}(?:${arbitraryShadow}|${offScaleShadow}).*`;
+const forbiddenShadow = anywhere(`${classStart}(?:${arbitraryShadow}|${offScaleShadow})`);
 
 const shadowMessage =
   'Use shadow-overlay, shadow-control, shadow-scrolled or shadow-none. Arbitrary shadows, the Tailwind steps shadow-2xs to shadow-2xl and shadow-inner, and inline boxShadow are not design-system shadows.';
@@ -95,10 +81,18 @@ const shadowHeader = `// Flags an arbitrary shadow (shadow-[0_1px_2px_…], shad
 // A literal inline style value: a number, a negative number, a string or a
 // template. A value that holds a variable, a token or an expression is refused
 // by literalValueExceptions. Mirrors isLiteralStyleValue in eslint/index.js.
-const literalStyleValue = '(?:-\\s*)?(?:[0-9.][0-9a-zA-Z._]*|\'[^\']*\'|\\"[^\\"]*\\"|`[^`]*`)';
+const literalStyleNumber = '(?:-\\s*)?[0-9.][0-9a-zA-Z._]*(?:[eE][+-]?[0-9]+)?';
+const fontStyleLiteral = `(?:${literalStyleNumber}|'(?:[^'\\\\]|\\\\.)*'|\\"(?:[^\\"\\\\]|\\\\.)*\\"|\`[^\`]*\`)`;
+const spacingStyleLiteral = `(?:${literalStyleNumber}|['\\"\`]${spacingStyleValue.replaceAll('"', '\\"')}['\\"\`])`;
 const literalValueExceptions = '(?s).*(?:var\\(|--|\\$\\{).*';
 // A zero or a keyword, which both rules allow. Mirrors allowedStyleText.
-const allowedStyleValue = `(?:(?:-\\s*)?0+(?:\\.0+)?|['\\"\`](?:${zeroStyleValue}|${keywordStyleValue})['\\"\`])`;
+const allowedStyleValue = `(?:(?:-\\s*)?(?:0+(?:\\.0*)?|\\.0+)|['\\"\`](?:${zeroStyleValue}|${keywordStyleValue})['\\"\`])`;
+// The options of an IntersectionObserver. Mirrors isObserverOption.
+const observerException = `,
+    not $key <: within or {
+      JsxAttribute() as $observer where { $observer <: r"(?s)${observerProp}\\s*=.*" },
+      JsCallExpression() as $observer where { $observer <: r"(?s)${observerCall}\\s*[<(].*" }
+    }`;
 
 function gritFile(
   pattern: string,
@@ -106,12 +100,12 @@ function gritFile(
   header: string,
   severity: 'error' | 'warn',
   styleKey?: string,
-  literalValuesOnly = false,
+  styleLiteral?: string,
 ): string {
   const diagnostic = (span: string) =>
     `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
-  const memberValue = literalValuesOnly ? `\\s*:\\s*${literalStyleValue}` : '\\s*:.*';
-  const memberException = literalValuesOnly
+  const memberValue = styleLiteral ? `\\s*:\\s*${styleLiteral}` : '\\s*:.*';
+  const memberException = styleLiteral
     ? `,
       not $member <: r"${literalValueExceptions}",
       not $member <: r"(?s)['\\"]?${styleKey}['\\"]?\\s*:\\s*${allowedStyleValue}"`
@@ -126,10 +120,10 @@ function gritFile(
     $key <: r"['\\"]?${styleKey}['\\"]?",
     $key <: within JsPropertyObjectMember() as $member where {
       $member <: r"(?s)['\\"]?${styleKey}['\\"]?${memberValue}"${memberException}
-    },
+    }${styleLiteral ? observerException : ''},
     ${diagnostic('$key')}
   }${
-    literalValuesOnly
+    styleLiteral
       ? ''
       : `,
   JsShorthandPropertyObjectMember() as $key where {
@@ -148,7 +142,7 @@ language js(typescript, jsx)
 ${header}
 or {
   JsxAttribute() as $attribute where {
-    $attribute <: r"(?i)(?:className|style|fill|stroke|stopColor)=(?:\\"[^\\"]*\\"|'[^']*')",
+    $attribute <: r"(?:className|style|fill|stroke|stopColor)\\s*=\\s*(?:\\"[^\\"]*\\"|'[^']*')",
     $attribute <: r"${pattern}",
     ${diagnostic('$attribute')}
   },
@@ -159,24 +153,30 @@ or {
   JsTemplateChunkElement() as $literal where {
     $literal <: r"${pattern}",
     ${diagnostic('$literal')}
+  },
+  JsLiteralMemberName() as $literal where {
+    $literal <: r"${pattern}",
+    ${diagnostic('$literal')}
   }${styleKeyBranches}
 }
 `;
 }
 
-const forbiddenSpacing = `.*${classStart}${arbitrarySpacing}.*`;
+const forbiddenSpacing = anywhere(`${classStart}${arbitrarySpacing}`);
 
 const spacingMessage =
   'Use a spacing step (p-2.5, gap-3, -mx-1.5) or a spacing variable (p-(--card-px)). Arbitrary padding, margin and gap values and literal inline padding, margin and gap are not design-system spacing.';
 
 const spacingHeader = `// Flags a padding, margin, gap or space utility with a raw arbitrary value
 // (p-[13px], -mx-[7px], gap-[0.3rem], ms-[-0.275rem], pe-[calc(4px+1px)]) and
-// a literal inline padding, margin, gap, rowGap or columnGap. A value built
+// a literal inline padding, margin, gap, rowGap or columnGap. A string that is
+// not a CSS value (margin: 'floor') and the options of an IntersectionObserver
+// (viewport, useInView) are data and are allowed. A value built
 // from a variable or a token (p-(--x), gap-[var(--x)], ps-[calc(var(--x)*2)],
 // gap-[--spacing(2)]) and a computed inline value are allowed. Sizes, insets
 // and grid templates are not checked. Mirrors eslint/index.js.`;
 
-const forbiddenFont = `.*${classStart}${arbitraryFont}.*`;
+const forbiddenFont = anywhere(`${classStart}${arbitraryFont}`);
 
 const fontMessage =
   'Use a type role, or a font family, weight, leading or tracking token (font-mono, font-medium, leading-5, tracking-tight). Arbitrary font, leading and tracking values and literal inline fontFamily, fontWeight, lineHeight and letterSpacing are not design-system type.';
@@ -202,10 +202,10 @@ const diagnostic = (span: string, message: string, severity: Severity) =>
   `register_diagnostic(span=${span}, message="${message}", severity="${severity}")`;
 
 // A string in the className attribute that matches the pattern: the value
-// itself, a string or template chunk in a cn() call or a condition. Only
-// strings count, so an identifier such as \`className={rounded}\` does not.
+// itself, a string, quoted object key or template chunk in a cn() call or a
+// condition. Only strings count, so an identifier such as \`className={rounded}\` does not.
 const classStringMatches = (pattern: string, index = 0) =>
-  `$className <: contains or { JsxString(), string(), JsTemplateChunkElement() } as $text${index} where { $text${index} <: r"(?s).*${pattern}.*" },`;
+  `$className <: contains or { JsxString(), string(), JsLiteralMemberName(), JsTemplateChunkElement() } as $text${index} where { $text${index} <: r"(?s).*${pattern}.*" },`;
 
 // The className attribute of the named elements, reported once when its
 // strings (every string of a cn() call included) match every pattern, each in
@@ -216,6 +216,7 @@ function classNameGrit(
   patterns: string[],
   message: string,
   severity: Severity,
+  prop = '^className$',
 ) {
   const conditions = patterns
     .map((pattern, index) => classStringMatches(pattern, index))
@@ -228,7 +229,7 @@ or {
 } where {
   $name <: r"${elements}",
   $attributes <: some JsxAttribute(name=$attribute) as $className where {
-    $attribute <: r"^className$",
+    $attribute <: r"${prop}",
     ${conditions}
     ${diagnostic('$className', message, severity)}
   }
@@ -258,7 +259,7 @@ const timelineMarkerGrit = (severity: Severity) =>
     `// Flags a className that holds rounded-full, a size- or h- of 2 to 7 and a tone
 // bg- or border- class, in one string or across the strings of a cn() call.
 // A heuristic with the odd false positive.`,
-    '^[a-zA-Z][a-zA-Z0-9.]*$',
+    '^[a-zA-Z][a-zA-Z0-9.-]*$',
     [roundedFull, smallMarkerSize, toneFill],
     timelineMarkerMessage,
     severity,
@@ -287,16 +288,19 @@ or {
 }
 `;
 
+// No double quotes in a message: Biome garbles the text after an escaped quote.
 const avatarMessage =
-  'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; use shape=\\"square\\" for an account or a channel.';
+  'Do not round an avatar by hand. Avatar from @vendure-io/ui/components/atoms/avatar is round for a person; set the shape prop to square for an account or a channel.';
 
 const avatarGrit = (severity: Severity) =>
   classNameGrit(
-    '// Flags a rounded-* class on Avatar, AvatarImage or AvatarFallback.',
-    '^Avatar(?:Fallback|Image)?$',
+    `// Flags a rounded-* class on Avatar, AvatarImage or AvatarFallback, and on a
+// wrapper named after one, in className or a prop such as fallbackClassName.`,
+    avatarElement,
     [anyRounded],
     avatarMessage,
     severity,
+    classNameProp,
   );
 
 const commandInPopoverMessage =
@@ -309,7 +313,9 @@ const commandInPopoverGrit = (severity: Severity) => `${elementHeader}
 \`<PopoverContent $props>$body</PopoverContent>\` where {
   $body <: contains or {
     \`<Command $_>$_</Command>\`,
-    \`<CommandList $_>$_</CommandList>\`
+    \`<CommandList $_>$_</CommandList>\`,
+    \`<Command $_ />\`,
+    \`<CommandList $_ />\`
   } as $command,
   ${diagnostic('$command', commandInPopoverMessage, severity)}
 }
@@ -321,8 +327,9 @@ const buttonTitleMessage =
   'Button passes title to the native button. An icon-only Button takes aria-label plus Tooltip from @vendure-io/ui/components/atoms/tooltip; a Button with visible text drops the title.';
 
 const nativeTitleGrit = (severity: Severity) => `${elementHeader}
-// Flags title on a lower-case tag, which passes it to the DOM, and on Button,
-// which passes it to the native button. Other components take title as a
+// Flags title on a lower-case tag, which passes it to the DOM, on Button, which
+// passes it to the native button, and on the Link of a router, which passes it
+// to its anchor. Other components take title as a
 // prop. iframe and abbr keep title.
 or {
   JsxOpeningElement(name=$name, attributes=$attributes),
@@ -334,7 +341,7 @@ or {
       ${diagnostic('$title', buttonTitleMessage, severity)}
     },
     and {
-      $name <: r"^[a-z][a-zA-Z0-9-]*$",
+      $name <: r"^(?:[a-z][a-zA-Z0-9-]*|Link)$",
       not $name <: r"^(?:iframe|abbr)$",
       ${diagnostic('$title', nativeTitleMessage, severity)}
     }
@@ -358,7 +365,7 @@ for (const severity of ['error', 'warn'] as const) {
   const suffix = severity === 'warn' ? '-warn' : '';
   const write = (rule: string, content: string) =>
     Bun.write(resolve(biomeDir, `${rule}${suffix}.grit`), content);
-  await write('no-raw-colors', gritFile(forbiddenColor, colorMessage, colorHeader, severity));
+  await write('no-raw-colors', gritFile(colorClassPattern, colorMessage, colorHeader, severity));
   await write(
     'no-raw-font-sizes',
     gritFile(forbiddenFontSize, fontSizeMessage, fontSizeHeader, severity),
@@ -373,11 +380,18 @@ for (const severity of ['error', 'warn'] as const) {
   );
   await write(
     'no-raw-spacing',
-    gritFile(forbiddenSpacing, spacingMessage, spacingHeader, severity, spacingStyleKey, true),
+    gritFile(
+      forbiddenSpacing,
+      spacingMessage,
+      spacingHeader,
+      severity,
+      spacingStyleKey,
+      spacingStyleLiteral,
+    ),
   );
   await write(
     'no-raw-font',
-    gritFile(forbiddenFont, fontMessage, fontHeader, severity, fontStyleKey, true),
+    gritFile(forbiddenFont, fontMessage, fontHeader, severity, fontStyleKey, fontStyleLiteral),
   );
   await write('no-hand-built-description-list', descriptionListGrit(severity));
   await write('no-hand-drawn-timeline-marker', timelineMarkerGrit(severity));
