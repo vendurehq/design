@@ -92,6 +92,15 @@ Conventions (match the existing pages, e.g. `stories/status-badge-guidance.stori
 - One page can cover a family when the decision is shared (StateViews covers Empty/Error/Loading; DateTime covers RelativeTime).
 - State words only on StatusBadge; color follows accent rationing; terminology follows `CONTEXT.md`.
 
+## Screen recipes
+
+`stories/recipes/<id>.tsx` is the standalone example of the recipe `<id>` in `guidance/recipes.ts`. The `vendure-ui` skill gets the whole file, so:
+
+- Import with the public `@vendure-io/ui/...` paths, as a consumer does.
+- Keep fixtures in `stories/recipes/fixtures.ts`, and state variants in the story file.
+- Run `bun run skills:generate` from the repo root after a change. `check-types` finds an example that does not match a component, and `check-freshness` finds a reference that is not up to date.
+- Dashboard APIs belong to the host. Describe the intent in `dashboardIntent`, without an example.
+
 ## How a component reads a text
 
 Every English text a component shows or announces (visible copy, `aria-label`, screen-reader text) comes from `useMessages` in `src/lib/format-messages.ts`. Never hard-code it and never put the English text in a prop default.

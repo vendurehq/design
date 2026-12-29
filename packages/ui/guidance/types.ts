@@ -42,12 +42,12 @@ export interface IllustrationGuidance {
 }
 
 export interface ScreenRecipe {
+  /** Also the name of the standalone example, `stories/recipes/<id>.tsx`. */
   id: string;
   title: string;
   purpose: string;
   invariants: string[];
   dashboardIntent: string[];
-  standaloneSkeleton: string;
 }
 
 /** A public component that needs no guidance entry, and why. */

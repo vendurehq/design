@@ -1,12 +1,6 @@
 import type { ScreenRecipe } from './types.ts';
 
-const standalonePageImports = `import {
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderContent,
-  PageHeaderTitle,
-} from '@vendure-io/ui/components/molecules/page-header';`;
-
+// The standalone example of each recipe is `stories/recipes/<id>.tsx`.
 export const screenRecipes = [
   {
     id: 'collection-list',
@@ -24,21 +18,6 @@ export const screenRecipes = [
       'Use the Dashboard-exported table and page-action APIs so filtering, navigation, and action placement remain native to the host.',
       'Keep query state and domain behavior in the extension while following the shared loading, failure, and empty-state decisions.',
     ],
-    standaloneSkeleton: `${standalonePageImports}
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { DataTable } from '@vendure-io/ui/components/molecules/data-table/data-table';
-
-export function EntityListPage() {
-  return (
-    <main className='space-y-6'>
-      <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Entities</PageHeaderTitle></PageHeaderContent>
-        <PageHeaderActions><Button>Create entity</Button></PageHeaderActions>
-      </PageHeader>
-      <DataTable /* consumer-owned data and URL state */ />
-    </main>
-  );
-}`,
   },
   {
     id: 'entity-detail-edit',
@@ -57,24 +36,6 @@ export function EntityListPage() {
       'Use the form, save-action, permission, and navigation APIs exposed by the installed Dashboard package.',
       'Keep destructive actions separate from the routine Dashboard save path and preserve the shared state handling.',
     ],
-    standaloneSkeleton: `${standalonePageImports}
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { DescriptionList } from '@vendure-io/ui/components/molecules/description-list';
-
-export function EntityDetailPage() {
-  return (
-    <main className='space-y-6'>
-      <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Entity name</PageHeaderTitle></PageHeaderContent>
-        <PageHeaderActions><Button type='submit' form='entity-form'>Save</Button></PageHeaderActions>
-      </PageHeader>
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]'>
-        <form id='entity-form'>{/* grouped Field compositions */}</form>
-        <aside>{/* DescriptionList, status, and support metadata */}</aside>
-      </div>
-    </main>
-  );
-}`,
   },
   {
     id: 'create-form',
@@ -92,30 +53,6 @@ export function EntityDetailPage() {
       'Place fields in the host-owned page layout and register submit or cancel actions through the supported Dashboard extension APIs.',
       'Preserve the shared field anatomy, validation, pending-submission, and action-hierarchy rules.',
     ],
-    standaloneSkeleton: `${standalonePageImports}
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { Field, FieldContent, FieldLabel } from '@vendure-io/ui/components/atoms/field';
-import { Input } from '@vendure-io/ui/components/atoms/input';
-
-export function CreateEntityPage() {
-  return (
-    <main className='space-y-6'>
-      <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Create entity</PageHeaderTitle></PageHeaderContent>
-      </PageHeader>
-      <form className='max-w-3xl space-y-6'>
-        <Field>
-          <FieldLabel htmlFor='name'>Name</FieldLabel>
-          <FieldContent><Input id='name' name='name' /></FieldContent>
-        </Field>
-        <div className='flex justify-end gap-2'>
-          <Button type='button' variant='outline'>Cancel</Button>
-          <Button type='submit'>Create entity</Button>
-        </div>
-      </form>
-    </main>
-  );
-}`,
   },
   {
     id: 'dashboard-overview',
@@ -133,25 +70,6 @@ export function CreateEntityPage() {
       'Use metric, chart, action, and async-state components exported by the installed Dashboard package when available.',
       'Keep each data region independently stateful while preserving the shared hierarchy and comparison-context rules.',
     ],
-    standaloneSkeleton: `${standalonePageImports}
-import { StatCard } from '@vendure-io/ui/components/molecules/stat-card';
-
-export function OverviewPage() {
-  return (
-    <main className='space-y-6'>
-      <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Overview</PageHeaderTitle></PageHeaderContent>
-      </PageHeader>
-      <section aria-labelledby='key-metrics' className='grid gap-4 md:grid-cols-3'>
-        {/* a few StatCards with explicit comparison windows */}
-      </section>
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]'>
-        <section>{/* primary trend or activity */}</section>
-        <aside>{/* items needing attention */}</aside>
-      </div>
-    </main>
-  );
-}`,
   },
   {
     id: 'settings',
@@ -169,24 +87,5 @@ export function OverviewPage() {
       'Use Dashboard-owned form and save conventions, choosing either section-level or page-level persistence consistently.',
       'Keep destructive settings actions outside the routine save path and preserve host navigation behavior.',
     ],
-    standaloneSkeleton: `${standalonePageImports}
-import { Button } from '@vendure-io/ui/components/atoms/button';
-
-export function SettingsPage() {
-  return (
-    <main className='space-y-6'>
-      <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Settings</PageHeaderTitle></PageHeaderContent>
-      </PageHeader>
-      <form className='max-w-4xl space-y-8'>
-        <section aria-labelledby='general-settings'>{/* grouped Fields */}</section>
-        <div className='flex justify-end gap-2'>
-          <Button type='button' variant='outline'>Cancel</Button>
-          <Button type='submit'>Save changes</Button>
-        </div>
-      </form>
-    </main>
-  );
-}`,
   },
 ] as const satisfies readonly ScreenRecipe[];

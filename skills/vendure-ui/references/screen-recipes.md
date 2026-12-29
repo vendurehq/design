@@ -27,22 +27,219 @@ The Dashboard owns the exact page-layout, registration, form, navigation, and ac
 
 ```tsx
 import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from '@vendure-io/ui/components/atoms/alert';
+import { Button } from '@vendure-io/ui/components/atoms/button';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@vendure-io/ui/components/atoms/input-group';
+import {
+  type ColumnDef,
+  DataTable,
+  type DataTableColumnMeta,
+  DataTableRowLink,
+} from '@vendure-io/ui/components/molecules/data-table/data-table';
+import { NoProductsIllustration } from '@vendure-io/ui/components/molecules/illustrations/no-products';
+import { NoResultsIllustration } from '@vendure-io/ui/components/molecules/illustrations/no-results';
+import { Money } from '@vendure-io/ui/components/molecules/money';
+import {
   PageHeader,
   PageHeaderActions,
   PageHeaderContent,
+  PageHeaderDescription,
   PageHeaderTitle,
 } from '@vendure-io/ui/components/molecules/page-header';
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { DataTable } from '@vendure-io/ui/components/molecules/data-table/data-table';
+import { EmptyState } from '@vendure-io/ui/components/molecules/state-views/empty-state';
+import { ErrorState } from '@vendure-io/ui/components/molecules/state-views/error-state';
+import { StatusBadge } from '@vendure-io/ui/components/molecules/status-badge';
+import { defineStateEntries } from '@vendure-io/ui/lib/state-dictionary';
+import { SearchIcon } from 'lucide-react';
+import { useRef } from 'react';
 
-export function EntityListPage() {
+export interface Product {
+  id: string;
+  name: string;
+  status: 'Published' | 'Draft' | 'Archived';
+  stock: number;
+  /** Minor units (cents). */
+  price: number;
+}
+
+const productStates = defineStateEntries<Product['status']>({
+  Published: { tone: 'success', defaultLabel: 'Published' },
+  Draft: { tone: 'neutral', defaultLabel: 'Draft' },
+  Archived: { tone: 'neutral', defaultLabel: 'Archived' },
+});
+
+const columns: ColumnDef<Product>[] = [
+  {
+    accessorKey: 'name',
+    header: 'Product',
+    cell: ({ row }) => (
+      <DataTableRowLink href={`/products/${row.original.id}`}>{row.original.name}</DataTableRowLink>
+    ),
+    meta: { minWidth: '12rem' } satisfies DataTableColumnMeta,
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row: { original } }) => (
+      <StatusBadge appearance="icon" tone={productStates.toneFor(original.status)}>
+        {productStates.labelFor(original.status)}
+      </StatusBadge>
+    ),
+    meta: { width: '9rem' } satisfies DataTableColumnMeta,
+  },
+  {
+    accessorKey: 'stock',
+    header: 'In stock',
+    cell: ({ row }) => <span className="tabular-nums">{row.original.stock}</span>,
+    meta: { align: 'end', width: '7rem' } satisfies DataTableColumnMeta,
+  },
+  {
+    accessorKey: 'price',
+    header: 'Price',
+    cell: ({ row }) => <Money value={row.original.price} currency="EUR" />,
+    meta: { align: 'end', width: '8rem' } satisfies DataTableColumnMeta,
+  },
+];
+
+export interface ProductListPageProps {
+  /** The current page of the query. `undefined` until it loads, `[]` when it has no matches. */
+  products: Product[] | undefined;
+  /** The matches on all pages. `undefined` until the query loads. */
+  totalItems: number | undefined;
+  loading: boolean;
+  /** The last request failed. Products that are still here stay visible. */
+  failed: boolean;
+  onRetry: () => void;
+  /** Your app keeps the search and the page in the URL. A new search goes back to page 1. */
+  search: string;
+  onSearchChange: (search: string) => void;
+  page: number;
+  onPageChange: (page: number) => void;
+}
+
+const PAGE_SIZE = 10;
+
+export function ProductListPage({
+  products,
+  totalItems,
+  loading,
+  failed,
+  onRetry,
+  search,
+  onSearchChange,
+  page,
+  onPageChange,
+}: ProductListPageProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const failedWithoutRows = failed && products === undefined;
+
+  // The control that had focus goes away, so focus moves to a stable element first.
+  const retry = () => {
+    titleRef.current?.focus();
+    onRetry();
+  };
+  const clearSearch = () => {
+    searchRef.current?.focus();
+    onSearchChange('');
+  };
+
+  let emptyState = (
+    <EmptyState
+      illustration={<NoProductsIllustration />}
+      title="No products yet"
+      description="Products that you create appear here."
+    >
+      <Button variant="outline" render={<a href="/products/new" />}>
+        Create your first product
+      </Button>
+    </EmptyState>
+  );
+  if (failedWithoutRows) {
+    emptyState = (
+      <ErrorState
+        title="Products could not load"
+        description="This is a problem on our side. Try again."
+        onRetry={retry}
+      />
+    );
+  } else if (search !== '') {
+    emptyState = (
+      <EmptyState
+        illustration={<NoResultsIllustration />}
+        title="No products match your search"
+        description={`Nothing matches "${search}". Try a different name.`}
+      >
+        <Button variant="outline" onClick={clearSearch}>
+          Clear search
+        </Button>
+      </EmptyState>
+    );
+  }
+
   return (
-    <main className='space-y-6'>
+    <main className="space-y-6">
       <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Entities</PageHeaderTitle></PageHeaderContent>
-        <PageHeaderActions><Button>Create entity</Button></PageHeaderActions>
+        <PageHeaderContent>
+          <PageHeaderTitle ref={titleRef} tabIndex={-1}>
+            Products
+          </PageHeaderTitle>
+          <PageHeaderDescription>Everything in your catalog.</PageHeaderDescription>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <Button render={<a href="/products/new" />}>Create product</Button>
+        </PageHeaderActions>
       </PageHeader>
-      <DataTable /* consumer-owned data and URL state */ />
+
+      {failed && products ? (
+        <Alert tone="warning">
+          <AlertTitle>These products can be out of date</AlertTitle>
+          <AlertDescription>The last refresh failed.</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : null}
+
+      <DataTable
+        // The error takes the place of the rows, so the search stays usable.
+        rows={failedWithoutRows ? [] : products}
+        columns={columns}
+        getRowId={(product) => product.id}
+        isLoading={loading}
+        rowLinks
+        toolbarEnd={
+          <InputGroup className="w-full @sm/table:w-64">
+            <InputGroupAddon align="inline-start">
+              <InputGroupText>
+                <SearchIcon />
+              </InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              ref={searchRef}
+              aria-label="Search products"
+              placeholder="Search products"
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+            />
+          </InputGroup>
+        }
+        pagination={
+          failedWithoutRows ? undefined : { page, pageSize: PAGE_SIZE, totalItems, onPageChange }
+        }
+        emptyState={emptyState}
+      />
     </main>
   );
 }
@@ -71,27 +268,296 @@ The Dashboard owns the exact page-layout, registration, form, navigation, and ac
 ### Standalone consumer skeleton
 
 ```tsx
+import { Alert, AlertDescription, AlertTitle } from '@vendure-io/ui/components/atoms/alert';
+import { Button } from '@vendure-io/ui/components/atoms/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@vendure-io/ui/components/atoms/card';
+import { Field, FieldError, FieldLabel } from '@vendure-io/ui/components/atoms/field';
+import { Input } from '@vendure-io/ui/components/atoms/input';
+import { Spinner } from '@vendure-io/ui/components/atoms/spinner';
+import { ConfirmDialog } from '@vendure-io/ui/components/molecules/confirm-dialog';
+import { DateTime } from '@vendure-io/ui/components/molecules/date-time';
+import {
+  DescriptionList,
+  DescriptionListItem,
+} from '@vendure-io/ui/components/molecules/description-list';
+import { AccessDeniedIllustration } from '@vendure-io/ui/components/molecules/illustrations/access-denied';
+import { NotFoundIllustration } from '@vendure-io/ui/components/molecules/illustrations/not-found';
+import { Money } from '@vendure-io/ui/components/molecules/money';
 import {
   PageHeader,
   PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderBackRow,
   PageHeaderContent,
   PageHeaderTitle,
 } from '@vendure-io/ui/components/molecules/page-header';
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { DescriptionList } from '@vendure-io/ui/components/molecules/description-list';
+import { ErrorState } from '@vendure-io/ui/components/molecules/state-views/error-state';
+import { LoadingState } from '@vendure-io/ui/components/molecules/state-views/loading-state';
+import {
+  SkeletonCard,
+  SkeletonFact,
+  SkeletonField,
+} from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
+import { StatusBadge } from '@vendure-io/ui/components/molecules/status-badge';
+import { type FormEvent, useEffect, useRef } from 'react';
 
-export function EntityDetailPage() {
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  verified: boolean;
+  createdAt: string;
+  orderCount: number;
+  /** Minor units (cents). */
+  totalSpent: number;
+}
+
+export type CustomerInput = Pick<Customer, 'name' | 'email' | 'phone'>;
+
+export type CustomerQuery =
+  | { status: 'loading' | 'failed' | 'not-found' | 'denied' }
+  | { status: 'ready'; customer: Customer };
+
+export interface CustomerDetailPageProps {
+  query: CustomerQuery;
+  onRetry: () => void;
+  /** Your form library validates and tracks the submission. */
+  errors?: Partial<Record<keyof CustomerInput, string>>;
+  submission: 'idle' | 'pending' | 'failed' | 'saved';
+  /** Ignore a call while a save is in flight. */
+  onSave: (input: CustomerInput) => void;
+  /** Resolves after the server confirms. A rejection keeps the dialog open. */
+  onDelete: () => Promise<void>;
+}
+
+const LAYOUT = 'grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]';
+
+export function CustomerDetailPage({ query, onRetry, ...form }: CustomerDetailPageProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const customer = query.status === 'ready' ? query.customer : undefined;
+  const pending = form.submission === 'pending';
+
   return (
-    <main className='space-y-6'>
+    <main className="space-y-6">
       <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Entity name</PageHeaderTitle></PageHeaderContent>
-        <PageHeaderActions><Button type='submit' form='entity-form'>Save</Button></PageHeaderActions>
+        <PageHeaderContent>
+          <PageHeaderBackRow>
+            <PageHeaderBack href="/customers">Customers</PageHeaderBack>
+          </PageHeaderBackRow>
+          <div className="flex flex-wrap items-center gap-3">
+            <PageHeaderTitle ref={titleRef} tabIndex={-1}>
+              {customer?.name ?? 'Customer'}
+            </PageHeaderTitle>
+            {customer ? (
+              <StatusBadge tone={customer.verified ? 'success' : 'warning'}>
+                {customer.verified ? 'Verified' : 'Not verified'}
+              </StatusBadge>
+            ) : null}
+          </div>
+        </PageHeaderContent>
+        {customer ? (
+          <PageHeaderActions>
+            {/* Stays mounted, so a screen reader announces the result. */}
+            <span role="status" className="text-muted-foreground text-sm">
+              {form.submission === 'saved' ? 'Changes saved' : null}
+            </span>
+            <Button
+              type="submit"
+              form="customer-form"
+              disabled={pending}
+              focusableWhenDisabled
+              aria-busy={pending}
+            >
+              {pending ? <Spinner aria-hidden="true" /> : null}
+              {pending ? 'Saving…' : 'Save changes'}
+            </Button>
+          </PageHeaderActions>
+        ) : null}
       </PageHeader>
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]'>
-        <form id='entity-form'>{/* grouped Field compositions */}</form>
-        <aside>{/* DescriptionList, status, and support metadata */}</aside>
-      </div>
+
+      {query.status === 'loading' ? (
+        <LoadingState loadingLabel="Loading customer…" className={LAYOUT}>
+          <SkeletonCard>
+            <SkeletonField />
+            <SkeletonField />
+            <SkeletonField />
+          </SkeletonCard>
+          <SkeletonCard>
+            <SkeletonFact />
+            <SkeletonFact />
+            <SkeletonFact />
+          </SkeletonCard>
+        </LoadingState>
+      ) : null}
+      {query.status === 'failed' ? (
+        <ErrorState
+          title="This customer could not load"
+          description="This is a problem on our side. Try again."
+          onRetry={() => {
+            // The retry button goes away, so focus moves to the title first.
+            titleRef.current?.focus();
+            onRetry();
+          }}
+        />
+      ) : null}
+      {query.status === 'not-found' ? (
+        <ErrorState
+          illustration={<NotFoundIllustration />}
+          title="Customer not found"
+          description="The customer was deleted, or the link is wrong."
+        >
+          <Button variant="outline" size="sm" render={<a href="/customers" />}>
+            Back to customers
+          </Button>
+        </ErrorState>
+      ) : null}
+      {query.status === 'denied' ? (
+        <ErrorState
+          illustration={<AccessDeniedIllustration />}
+          title="You cannot view this customer"
+          description="Ask an administrator for access to customers."
+        >
+          <Button variant="outline" size="sm" render={<a href="/customers" />}>
+            Back to customers
+          </Button>
+        </ErrorState>
+      ) : null}
+      {/* The key gives another customer a new form, without the old draft. */}
+      {customer ? <CustomerForm key={customer.id} customer={customer} {...form} /> : null}
     </main>
+  );
+}
+
+function CustomerForm({
+  customer,
+  errors = {},
+  submission,
+  onSave,
+  onDelete,
+}: Omit<CustomerDetailPageProps, 'query' | 'onRetry'> & { customer: Customer }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const pending = submission === 'pending';
+
+  // A rejected submit moves focus to the first invalid field.
+  useEffect(() => {
+    if (Object.values(errors).some(Boolean)) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [errors]);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    onSave({
+      name: String(data.get('name')),
+      email: String(data.get('email')),
+      phone: String(data.get('phone')),
+    });
+  };
+
+  return (
+    <div className={LAYOUT}>
+      <div className="space-y-6">
+        {submission === 'failed' ? (
+          <Alert tone="critical">
+            <AlertTitle>Your changes were not saved</AlertTitle>
+            <AlertDescription>Your entries are still here. Save again.</AlertDescription>
+          </Alert>
+        ) : null}
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Contact details
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              ref={formRef}
+              id="customer-form"
+              noValidate
+              onSubmit={submit}
+              className="flex flex-col gap-4"
+            >
+              <Field data-invalid={Boolean(errors.name)}>
+                <FieldLabel htmlFor="name">Name</FieldLabel>
+                <Input id="name" name="name" defaultValue={customer.name} readOnly={pending} />
+                {errors.name ? <FieldError>{errors.name}</FieldError> : null}
+              </Field>
+              <Field data-invalid={Boolean(errors.email)}>
+                <FieldLabel htmlFor="email">Email address</FieldLabel>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  defaultValue={customer.email}
+                  readOnly={pending}
+                />
+                {errors.email ? <FieldError>{errors.email}</FieldError> : null}
+              </Field>
+              <Field data-invalid={Boolean(errors.phone)}>
+                <FieldLabel htmlFor="phone">Phone number</FieldLabel>
+                <Input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  defaultValue={customer.phone}
+                  readOnly={pending}
+                />
+                {errors.phone ? <FieldError>{errors.phone}</FieldError> : null}
+              </Field>
+            </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Delete customer
+            </CardTitle>
+            <CardDescription>
+              This removes the account and its addresses. Orders stay in your records.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ConfirmDialog
+              variant="destructive"
+              title={`Delete ${customer.name}?`}
+              description="You cannot undo this."
+              confirmLabel="Delete customer"
+              onConfirm={onDelete}
+            >
+              <Button variant="outline">Delete customer</Button>
+            </ConfirmDialog>
+          </CardContent>
+        </Card>
+      </div>
+      <aside aria-label="Customer summary">
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DescriptionList>
+              <DescriptionListItem label="Customer since">
+                <DateTime value={customer.createdAt} formatOptions={{ dateStyle: 'medium' }} />
+              </DescriptionListItem>
+              <DescriptionListItem label="Orders">{customer.orderCount}</DescriptionListItem>
+              <DescriptionListItem label="Total spent">
+                <Money value={customer.totalSpent} currency="EUR" />
+              </DescriptionListItem>
+            </DescriptionList>
+          </CardContent>
+        </Card>
+      </aside>
+    </div>
   );
 }
 ```
@@ -118,30 +584,124 @@ The Dashboard owns the exact page-layout, registration, form, navigation, and ac
 ### Standalone consumer skeleton
 
 ```tsx
+import { Alert, AlertDescription, AlertTitle } from '@vendure-io/ui/components/atoms/alert';
+import { Button } from '@vendure-io/ui/components/atoms/button';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@vendure-io/ui/components/atoms/field';
+import { Input } from '@vendure-io/ui/components/atoms/input';
+import { NativeSelect, NativeSelectOption } from '@vendure-io/ui/components/atoms/native-select';
+import { Spinner } from '@vendure-io/ui/components/atoms/spinner';
+import { Textarea } from '@vendure-io/ui/components/atoms/textarea';
 import {
   PageHeader,
-  PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderBackRow,
   PageHeaderContent,
   PageHeaderTitle,
 } from '@vendure-io/ui/components/molecules/page-header';
-import { Button } from '@vendure-io/ui/components/atoms/button';
-import { Field, FieldContent, FieldLabel } from '@vendure-io/ui/components/atoms/field';
-import { Input } from '@vendure-io/ui/components/atoms/input';
+import { type FormEvent, useEffect, useRef } from 'react';
 
-export function CreateEntityPage() {
+export interface ProductInput {
+  name: string;
+  price: string;
+  taxCategory: string;
+  description: string;
+}
+
+export interface CreateProductPageProps {
+  taxCategories: { id: string; name: string }[];
+  /** Your form library validates and tracks the submission. */
+  errors?: Partial<Record<keyof ProductInput, string>>;
+  submission: 'idle' | 'pending' | 'failed';
+  /** Ignore a call while a submission is in flight. Open the new product when it succeeds. */
+  onCreate: (input: ProductInput) => void;
+}
+
+export function CreateProductPage({
+  taxCategories,
+  errors = {},
+  submission,
+  onCreate,
+}: CreateProductPageProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const pending = submission === 'pending';
+
+  // A rejected submit moves focus to the first invalid field.
+  useEffect(() => {
+    if (Object.values(errors).some(Boolean)) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [errors]);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    onCreate({
+      name: String(data.get('name')),
+      price: String(data.get('price')),
+      taxCategory: String(data.get('taxCategory')),
+      description: String(data.get('description')),
+    });
+  };
+
   return (
-    <main className='space-y-6'>
+    <main className="max-w-3xl space-y-6">
       <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Create entity</PageHeaderTitle></PageHeaderContent>
+        <PageHeaderContent>
+          <PageHeaderBackRow>
+            <PageHeaderBack href="/products">Products</PageHeaderBack>
+          </PageHeaderBackRow>
+          <PageHeaderTitle>Create product</PageHeaderTitle>
+        </PageHeaderContent>
       </PageHeader>
-      <form className='max-w-3xl space-y-6'>
-        <Field>
-          <FieldLabel htmlFor='name'>Name</FieldLabel>
-          <FieldContent><Input id='name' name='name' /></FieldContent>
+      <form ref={formRef} noValidate onSubmit={submit} className="space-y-6">
+        <Field data-invalid={Boolean(errors.name)}>
+          <FieldLabel htmlFor="name">Name</FieldLabel>
+          <Input id="name" name="name" readOnly={pending} />
+          <FieldDescription>Customers see this name in the shop.</FieldDescription>
+          {errors.name ? <FieldError>{errors.name}</FieldError> : null}
         </Field>
-        <div className='flex justify-end gap-2'>
-          <Button type='button' variant='outline'>Cancel</Button>
-          <Button type='submit'>Create entity</Button>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Field data-invalid={Boolean(errors.price)}>
+            <FieldLabel htmlFor="price">Price in EUR</FieldLabel>
+            <Input id="price" name="price" inputMode="decimal" readOnly={pending} />
+            {errors.price ? <FieldError>{errors.price}</FieldError> : null}
+          </Field>
+          <Field data-invalid={Boolean(errors.taxCategory)}>
+            <FieldLabel htmlFor="tax-category">Tax category</FieldLabel>
+            <NativeSelect id="tax-category" name="taxCategory">
+              {taxCategories.map((category) => (
+                <NativeSelectOption key={category.id} value={category.id}>
+                  {category.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {errors.taxCategory ? <FieldError>{errors.taxCategory}</FieldError> : null}
+          </Field>
+        </div>
+        <Field data-invalid={Boolean(errors.description)}>
+          <FieldLabel htmlFor="description">Description (optional)</FieldLabel>
+          <Textarea id="description" name="description" readOnly={pending} />
+          {errors.description ? <FieldError>{errors.description}</FieldError> : null}
+        </Field>
+        {submission === 'failed' ? (
+          <Alert tone="critical">
+            <AlertTitle>The product was not created</AlertTitle>
+            <AlertDescription>Your entries are still here. Try again.</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" render={<a href="/products" />}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={pending} focusableWhenDisabled aria-busy={pending}>
+            {pending ? <Spinner aria-hidden="true" /> : null}
+            {pending ? 'Creating…' : 'Create product'}
+          </Button>
         </div>
       </form>
     </main>
@@ -171,28 +731,228 @@ The Dashboard owns the exact page-layout, registration, form, navigation, and ac
 ### Standalone consumer skeleton
 
 ```tsx
+import { Button } from '@vendure-io/ui/components/atoms/button';
+import {
+  Card,
+  CardHeader,
+  CardRow,
+  CardRows,
+  CardTitle,
+} from '@vendure-io/ui/components/atoms/card';
+import {
+  ActionNeeded,
+  type ActionNeededItem,
+} from '@vendure-io/ui/components/molecules/action-needed';
+import { Money } from '@vendure-io/ui/components/molecules/money';
 import {
   PageHeader,
   PageHeaderActions,
   PageHeaderContent,
+  PageHeaderDescription,
   PageHeaderTitle,
 } from '@vendure-io/ui/components/molecules/page-header';
 import { StatCard } from '@vendure-io/ui/components/molecules/stat-card';
+import { EmptyState } from '@vendure-io/ui/components/molecules/state-views/empty-state';
+import { ErrorState } from '@vendure-io/ui/components/molecules/state-views/error-state';
+import { LoadingState } from '@vendure-io/ui/components/molecules/state-views/loading-state';
+import { SkeletonListRow } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
+import { CircleCheckIcon, ShoppingCartIcon } from 'lucide-react';
+import { type ReactNode, useRef } from 'react';
 
-export function OverviewPage() {
+export interface Metrics {
+  /** Minor units (cents). */
+  revenue: number;
+  revenueChange: number;
+  orders: number;
+  ordersChange: number;
+  /** Percent. */
+  refundRate: number;
+  /** Percentage points. */
+  refundRateChange: number;
+}
+
+export interface RecentOrder {
+  code: string;
+  customer: string;
+  /** Minor units (cents). */
+  total: number;
+}
+
+/** Each region has its own request, so one failure does not hide the others. */
+export type Region<T> =
+  | { status: 'loading' }
+  | { status: 'failed'; onRetry: () => void }
+  | { status: 'ready'; data: T };
+
+export interface OverviewPageProps {
+  metrics: Region<Metrics>;
+  orders: Region<RecentOrder[]>;
+  findings: Region<ActionNeededItem[]>;
+}
+
+const COMPARISON = 'vs. previous 30 days';
+
+export function OverviewPage({ metrics, orders, findings }: OverviewPageProps) {
   return (
-    <main className='space-y-6'>
+    <main className="space-y-6">
       <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Overview</PageHeaderTitle></PageHeaderContent>
+        <PageHeaderContent>
+          <PageHeaderTitle>Overview</PageHeaderTitle>
+          <PageHeaderDescription>Your shop in the last 30 days.</PageHeaderDescription>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <Button render={<a href="/products/new" />}>Create product</Button>
+        </PageHeaderActions>
       </PageHeader>
-      <section aria-labelledby='key-metrics' className='grid gap-4 md:grid-cols-3'>
-        {/* a few StatCards with explicit comparison windows */}
-      </section>
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]'>
-        <section>{/* primary trend or activity */}</section>
-        <aside>{/* items needing attention */}</aside>
+      <KeyMetrics metrics={metrics} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <RegionCard
+          title="Recent orders"
+          region={orders}
+          failure="Orders could not load"
+          loadingLabel="Loading orders…"
+        >
+          {(data) =>
+            data.length === 0 ? (
+              <EmptyState
+                size="sm"
+                icon={<ShoppingCartIcon />}
+                title="No orders yet"
+                description="When customers place orders, they appear here."
+              />
+            ) : (
+              <CardRows role="list" aria-label="Recent orders">
+                {data.map((order) => (
+                  <CardRow key={order.code} role="listitem">
+                    <span className="font-medium">{order.code}</span>
+                    <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                      {order.customer}
+                    </span>
+                    <Money value={order.total} currency="EUR" />
+                  </CardRow>
+                ))}
+              </CardRows>
+            )
+          }
+        </RegionCard>
+        {findings.status === 'ready' && findings.data.length > 0 ? (
+          <Card>
+            {/* ActionNeeded brings its own card header. */}
+            <ActionNeeded title="Needs attention" items={findings.data} />
+          </Card>
+        ) : (
+          <RegionCard
+            title="Needs attention"
+            region={findings}
+            failure="Alerts could not load"
+            loadingLabel="Loading alerts…"
+          >
+            {() => (
+              <EmptyState
+                size="sm"
+                icon={<CircleCheckIcon />}
+                title="Nothing needs attention"
+                description="Problems with your shop appear here."
+              />
+            )}
+          </RegionCard>
+        )}
       </div>
     </main>
+  );
+}
+
+function KeyMetrics({ metrics }: Pick<OverviewPageProps, 'metrics'>) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Without data the cards keep their labels and draw a skeleton for each value.
+  const data = metrics.status === 'ready' ? metrics.data : undefined;
+
+  return (
+    <section aria-labelledby="key-metrics" className="space-y-4">
+      <h2 id="key-metrics" ref={headingRef} tabIndex={-1} className="text-style-section-title">
+        Key metrics
+      </h2>
+      {metrics.status === 'failed' ? (
+        <Card>
+          <ErrorState
+            size="sm"
+            title="Metrics could not load"
+            description="The rest of this page is up to date."
+            onRetry={() => {
+              // The retry button goes away, so focus moves to the heading first.
+              headingRef.current?.focus();
+              metrics.onRetry();
+            }}
+          />
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-3">
+          <StatCard
+            label="Revenue"
+            value={data ? <Money value={data.revenue} currency="EUR" /> : undefined}
+            delta={{ value: data?.revenueChange }}
+            description={COMPARISON}
+          />
+          <StatCard
+            label="Orders"
+            value={data?.orders}
+            delta={{ value: data?.ordersChange }}
+            description={COMPARISON}
+          />
+          <StatCard
+            label="Refund rate"
+            value={data ? `${data.refundRate}%` : undefined}
+            delta={{ value: data?.refundRateChange, unit: ' pp', goodWhen: 'down' }}
+            description={COMPARISON}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RegionCard<T>({
+  title,
+  region,
+  failure,
+  loadingLabel,
+  children,
+}: {
+  title: string;
+  region: Region<T>;
+  failure: string;
+  loadingLabel: string;
+  children: (data: T) => ReactNode;
+}) {
+  const titleRef = useRef<HTMLDivElement>(null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle ref={titleRef} role="heading" aria-level={2} tabIndex={-1}>
+          {title}
+        </CardTitle>
+      </CardHeader>
+      {region.status === 'loading' ? (
+        <LoadingState loadingLabel={loadingLabel} className="-mb-(--card-gap) gap-0">
+          <SkeletonListRow leading="none" meta={false} action={false} />
+          <SkeletonListRow leading="none" meta={false} action={false} />
+          <SkeletonListRow leading="none" meta={false} action={false} />
+        </LoadingState>
+      ) : null}
+      {region.status === 'failed' ? (
+        <ErrorState
+          size="sm"
+          title={failure}
+          description="The rest of this page is up to date."
+          onRetry={() => {
+            // The retry button goes away, so focus moves to the title first.
+            titleRef.current?.focus();
+            region.onRetry();
+          }}
+        />
+      ) : null}
+      {region.status === 'ready' ? children(region.data) : null}
+    </Card>
   );
 }
 ```
@@ -219,28 +979,250 @@ The Dashboard owns the exact page-layout, registration, form, navigation, and ac
 ### Standalone consumer skeleton
 
 ```tsx
+import { Alert, AlertDescription, AlertTitle } from '@vendure-io/ui/components/atoms/alert';
+import { Button } from '@vendure-io/ui/components/atoms/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@vendure-io/ui/components/atoms/card';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldTitle,
+} from '@vendure-io/ui/components/atoms/field';
+import { Input } from '@vendure-io/ui/components/atoms/input';
+import { Spinner } from '@vendure-io/ui/components/atoms/spinner';
+import { Switch } from '@vendure-io/ui/components/atoms/switch';
+import { ConfirmDialog } from '@vendure-io/ui/components/molecules/confirm-dialog';
+import {
+  DescriptionList,
+  DescriptionListItem,
+} from '@vendure-io/ui/components/molecules/description-list';
 import {
   PageHeader,
-  PageHeaderActions,
   PageHeaderContent,
+  PageHeaderDescription,
   PageHeaderTitle,
 } from '@vendure-io/ui/components/molecules/page-header';
-import { Button } from '@vendure-io/ui/components/atoms/button';
+import { ErrorState } from '@vendure-io/ui/components/molecules/state-views/error-state';
+import { LoadingState } from '@vendure-io/ui/components/molecules/state-views/loading-state';
+import {
+  SkeletonCard,
+  SkeletonField,
+} from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
+import { type FormEvent, useEffect, useRef } from 'react';
 
-export function SettingsPage() {
+export interface ShopSettingsInput {
+  name: string;
+  supportEmail: string;
+  lowStockAlerts: boolean;
+}
+
+export interface ShopSettings extends ShopSettingsInput {
+  /** Set for the whole organization, so this page only shows them. */
+  currency: string;
+  timeZone: string;
+}
+
+export type SettingsQuery =
+  | { status: 'loading' | 'failed' }
+  | { status: 'ready'; settings: ShopSettings };
+
+export interface SettingsPageProps {
+  query: SettingsQuery;
+  onRetry: () => void;
+  /** Your form library validates and tracks the submission. */
+  errors?: Partial<Record<keyof ShopSettingsInput, string>>;
+  submission: 'idle' | 'pending' | 'failed' | 'saved';
+  /** One save for the whole page. Ignore a call while a save is in flight. */
+  onSave: (input: ShopSettingsInput) => void;
+  /** Reset the form to the saved values. */
+  onDiscard: () => void;
+  /** Resolves after the server confirms. A rejection keeps the dialog open. */
+  onCloseShop: () => Promise<void>;
+}
+
+export function SettingsPage({ query, onRetry, ...form }: SettingsPageProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
   return (
-    <main className='space-y-6'>
+    <main className="max-w-4xl space-y-6">
       <PageHeader>
-        <PageHeaderContent><PageHeaderTitle>Settings</PageHeaderTitle></PageHeaderContent>
+        <PageHeaderContent>
+          <PageHeaderTitle ref={titleRef} tabIndex={-1}>
+            Shop settings
+          </PageHeaderTitle>
+          <PageHeaderDescription>
+            How your shop presents itself and when it contacts you.
+          </PageHeaderDescription>
+        </PageHeaderContent>
       </PageHeader>
-      <form className='max-w-4xl space-y-8'>
-        <section aria-labelledby='general-settings'>{/* grouped Fields */}</section>
-        <div className='flex justify-end gap-2'>
-          <Button type='button' variant='outline'>Cancel</Button>
-          <Button type='submit'>Save changes</Button>
+      {query.status === 'loading' ? (
+        <LoadingState loadingLabel="Loading settings…" className="gap-6">
+          <SkeletonCard description>
+            <SkeletonField />
+            <SkeletonField />
+          </SkeletonCard>
+          <SkeletonCard description lines={1} />
+        </LoadingState>
+      ) : null}
+      {query.status === 'failed' ? (
+        <ErrorState
+          title="Settings could not load"
+          description="This is a problem on our side. Your settings did not change."
+          onRetry={() => {
+            // The retry button goes away, so focus moves to the title first.
+            titleRef.current?.focus();
+            onRetry();
+          }}
+        />
+      ) : null}
+      {query.status === 'ready' ? <SettingsForm settings={query.settings} {...form} /> : null}
+    </main>
+  );
+}
+
+function SettingsForm({
+  settings,
+  errors = {},
+  submission,
+  onSave,
+  onDiscard,
+  onCloseShop,
+}: Omit<SettingsPageProps, 'query' | 'onRetry'> & { settings: ShopSettings }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const pending = submission === 'pending';
+
+  // A rejected submit moves focus to the first invalid field.
+  useEffect(() => {
+    if (Object.values(errors).some(Boolean)) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [errors]);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    onSave({
+      name: String(data.get('name')),
+      supportEmail: String(data.get('supportEmail')),
+      lowStockAlerts: data.has('lowStockAlerts'),
+    });
+  };
+
+  return (
+    <>
+      <form ref={formRef} noValidate onSubmit={submit} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Shop details
+            </CardTitle>
+            <CardDescription>Customers see these details in emails and invoices.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Field data-invalid={Boolean(errors.name)}>
+              <FieldLabel htmlFor="name">Shop name</FieldLabel>
+              <Input id="name" name="name" defaultValue={settings.name} readOnly={pending} />
+              {errors.name ? <FieldError>{errors.name}</FieldError> : null}
+            </Field>
+            <Field data-invalid={Boolean(errors.supportEmail)}>
+              <FieldLabel htmlFor="support-email">Support email address</FieldLabel>
+              <Input
+                id="support-email"
+                name="supportEmail"
+                type="email"
+                defaultValue={settings.supportEmail}
+                readOnly={pending}
+              />
+              {errors.supportEmail ? <FieldError>{errors.supportEmail}</FieldError> : null}
+            </Field>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Notifications
+            </CardTitle>
+            <CardDescription>We send these to the support email address.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldTitle id="low-stock-alerts">Low stock alerts</FieldTitle>
+                <FieldDescription>One email a day when a product runs low.</FieldDescription>
+              </FieldContent>
+              <Switch
+                name="lowStockAlerts"
+                aria-labelledby="low-stock-alerts"
+                defaultChecked={settings.lowStockAlerts}
+                readOnly={pending}
+              />
+            </Field>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Regional settings
+            </CardTitle>
+            <CardDescription>Your organization sets these for all shops.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DescriptionList orientation="responsive">
+              <DescriptionListItem label="Currency">{settings.currency}</DescriptionListItem>
+              <DescriptionListItem label="Time zone">{settings.timeZone}</DescriptionListItem>
+            </DescriptionList>
+          </CardContent>
+        </Card>
+        {submission === 'failed' ? (
+          <Alert tone="critical">
+            <AlertTitle>Your changes were not saved</AlertTitle>
+            <AlertDescription>Your entries are still here. Save again.</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className="flex items-center justify-end gap-2">
+          {/* Stays mounted, so a screen reader announces the result. */}
+          <span role="status" className="text-muted-foreground text-sm">
+            {submission === 'saved' ? 'Changes saved' : null}
+          </span>
+          <Button variant="outline" disabled={pending} onClick={onDiscard}>
+            Discard changes
+          </Button>
+          <Button type="submit" disabled={pending} focusableWhenDisabled aria-busy={pending}>
+            {pending ? <Spinner aria-hidden="true" /> : null}
+            {pending ? 'Saving…' : 'Save changes'}
+          </Button>
         </div>
       </form>
-    </main>
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            Close shop
+          </CardTitle>
+          <CardDescription>
+            Customers can no longer visit your shop or place orders.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ConfirmDialog
+            variant="destructive"
+            title={`Close ${settings.name}?`}
+            description="Your shop goes offline at once. You cannot undo this."
+            confirmLabel="Close shop"
+            onConfirm={onCloseShop}
+          >
+            <Button variant="outline">Close shop</Button>
+          </ConfirmDialog>
+        </CardContent>
+      </Card>
+    </>
   );
 }
 ```
