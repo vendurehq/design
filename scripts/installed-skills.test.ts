@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import {
   cpSync,
   mkdirSync,
@@ -14,6 +14,9 @@ import path from 'node:path';
 
 // Each test runs the lookup command that SKILL.md gives to the agent, in a fixture
 // workspace. No model runs.
+// Each lookup starts a node process, which is slow on a busy machine.
+setDefaultTimeout(30_000);
+
 type Skill = 'vendure-ui' | 'vendure-tokens';
 const SKILLS: Skill[] = ['vendure-ui', 'vendure-tokens'];
 
