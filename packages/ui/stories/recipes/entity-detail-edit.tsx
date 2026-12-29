@@ -173,17 +173,23 @@ function CustomerForm({
   onDelete,
 }: Omit<CustomerDetailPageProps, 'query' | 'onRetry'> & { customer: Customer }) {
   const formRef = useRef<HTMLFormElement>(null);
+  /** The element that had focus at the last submit. */
+  const submittedFrom = useRef<Element | null>(null);
   const pending = submission === 'pending';
 
-  // A rejected submit moves focus to the first invalid field.
+  // A rejected submit moves focus to the first invalid field. Focus stays when the user moved it
+  // during the request, or when the errors change without a submit.
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
-  }, [errors]);
+    if (pending) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!invalid) return;
+    if (document.activeElement === submittedFrom.current) invalid.focus();
+    submittedFrom.current = null;
+  }, [errors, pending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submittedFrom.current = document.activeElement;
     const data = new FormData(event.currentTarget);
     onSave({
       name: String(data.get('name')),

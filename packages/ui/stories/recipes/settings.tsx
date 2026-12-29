@@ -35,7 +35,7 @@ import {
   SkeletonCard,
   SkeletonField,
 } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
-import { type FormEvent, useEffect, useRef } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 export interface ShopSettingsInput {
   name: string;
@@ -61,7 +61,7 @@ export interface SettingsPageProps {
   submission: 'idle' | 'pending' | 'failed' | 'saved';
   /** One save for the whole page. Ignore a call while a save is in flight. */
   onSave: (input: ShopSettingsInput) => void;
-  /** Reset the form to the saved values. */
+  /** The page restores the saved values. Clear the errors and the submission. */
   onDiscard: () => void;
   /** Resolves after the server confirms. A rejection keeps the dialog open. */
   onCloseShop: () => Promise<void>;
@@ -69,6 +69,8 @@ export interface SettingsPageProps {
 
 export function SettingsPage({ query, onRetry, ...form }: SettingsPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // A new key mounts the form again with the saved values.
+  const [draft, setDraft] = useState(0);
 
   return (
     <main className="max-w-4xl space-y-6">
@@ -102,7 +104,19 @@ export function SettingsPage({ query, onRetry, ...form }: SettingsPageProps) {
           }}
         />
       ) : null}
-      {query.status === 'ready' ? <SettingsForm settings={query.settings} {...form} /> : null}
+      {query.status === 'ready' ? (
+        <SettingsForm
+          key={draft}
+          settings={query.settings}
+          {...form}
+          onDiscard={() => {
+            // The button is mounted again too, so focus moves to the title first.
+            titleRef.current?.focus();
+            setDraft((current) => current + 1);
+            form.onDiscard();
+          }}
+        />
+      ) : null}
     </main>
   );
 }
@@ -116,17 +130,23 @@ function SettingsForm({
   onCloseShop,
 }: Omit<SettingsPageProps, 'query' | 'onRetry'> & { settings: ShopSettings }) {
   const formRef = useRef<HTMLFormElement>(null);
+  /** The element that had focus at the last submit. */
+  const submittedFrom = useRef<Element | null>(null);
   const pending = submission === 'pending';
 
-  // A rejected submit moves focus to the first invalid field.
+  // A rejected submit moves focus to the first invalid field. Focus stays when the user moved it
+  // during the request, or when the errors change without a submit.
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
-  }, [errors]);
+    if (pending) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!invalid) return;
+    if (document.activeElement === submittedFrom.current) invalid.focus();
+    submittedFrom.current = null;
+  }, [errors, pending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submittedFrom.current = document.activeElement;
     const data = new FormData(event.currentTarget);
     onSave({
       name: String(data.get('name')),

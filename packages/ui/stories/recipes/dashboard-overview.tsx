@@ -102,28 +102,27 @@ export function OverviewPage({ metrics, orders, findings }: OverviewPageProps) {
             )
           }
         </RegionCard>
-        {findings.status === 'ready' && findings.data.length > 0 ? (
-          <Card>
-            {/* ActionNeeded brings its own card header. */}
-            <ActionNeeded title="Needs attention" items={findings.data} />
-          </Card>
-        ) : (
-          <RegionCard
-            title="Needs attention"
-            region={findings}
-            failure="Alerts could not load"
-            loadingLabel="Loading alerts…"
-          >
-            {() => (
+        <RegionCard
+          title="Needs attention"
+          region={findings}
+          failure="Alerts could not load"
+          loadingLabel="Loading alerts…"
+          // ActionNeeded brings its own card header.
+          hasOwnHeader={(data) => data.length > 0}
+        >
+          {(data) =>
+            data.length === 0 ? (
               <EmptyState
                 size="sm"
                 icon={<CircleCheckIcon />}
                 title="Nothing needs attention"
                 description="Problems with your shop appear here."
               />
-            )}
-          </RegionCard>
-        )}
+            ) : (
+              <ActionNeeded title="Needs attention" items={data} />
+            )
+          }
+        </RegionCard>
       </div>
     </main>
   );
@@ -183,22 +182,26 @@ function RegionCard<T>({
   region,
   failure,
   loadingLabel,
+  hasOwnHeader,
   children,
 }: {
   title: string;
   region: Region<T>;
   failure: string;
   loadingLabel: string;
+  hasOwnHeader?: (data: T) => boolean;
   children: (data: T) => ReactNode;
 }) {
-  const titleRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle ref={titleRef} role="heading" aria-level={2} tabIndex={-1}>
-          {title}
-        </CardTitle>
-      </CardHeader>
+    <Card ref={cardRef} role="region" aria-label={title} tabIndex={-1}>
+      {region.status === 'ready' && hasOwnHeader?.(region.data) ? null : (
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            {title}
+          </CardTitle>
+        </CardHeader>
+      )}
       {region.status === 'loading' ? (
         <LoadingState loadingLabel={loadingLabel} className="-mb-(--card-gap) gap-0">
           <SkeletonListRow leading="none" meta={false} action={false} />
@@ -212,8 +215,8 @@ function RegionCard<T>({
           title={failure}
           description="The rest of this page is up to date."
           onRetry={() => {
-            // The retry button goes away, so focus moves to the title first.
-            titleRef.current?.focus();
+            // The retry button goes away, so focus moves to the card, which stays in each state.
+            cardRef.current?.focus();
             region.onRetry();
           }}
         />

@@ -443,17 +443,23 @@ function CustomerForm({
   onDelete,
 }: Omit<CustomerDetailPageProps, 'query' | 'onRetry'> & { customer: Customer }) {
   const formRef = useRef<HTMLFormElement>(null);
+  /** The element that had focus at the last submit. */
+  const submittedFrom = useRef<Element | null>(null);
   const pending = submission === 'pending';
 
-  // A rejected submit moves focus to the first invalid field.
+  // A rejected submit moves focus to the first invalid field. Focus stays when the user moved it
+  // during the request, or when the errors change without a submit.
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
-  }, [errors]);
+    if (pending) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!invalid) return;
+    if (document.activeElement === submittedFrom.current) invalid.focus();
+    submittedFrom.current = null;
+  }, [errors, pending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submittedFrom.current = document.activeElement;
     const data = new FormData(event.currentTarget);
     onSave({
       name: String(data.get('name')),
@@ -628,17 +634,23 @@ export function CreateProductPage({
   onCreate,
 }: CreateProductPageProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  /** The element that had focus at the last submit. */
+  const submittedFrom = useRef<Element | null>(null);
   const pending = submission === 'pending';
 
-  // A rejected submit moves focus to the first invalid field.
+  // A rejected submit moves focus to the first invalid field. Focus stays when the user moved it
+  // during the request, or when the errors change without a submit.
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
-  }, [errors]);
+    if (pending) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!invalid) return;
+    if (document.activeElement === submittedFrom.current) invalid.focus();
+    submittedFrom.current = null;
+  }, [errors, pending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submittedFrom.current = document.activeElement;
     const data = new FormData(event.currentTarget);
     onCreate({
       name: String(data.get('name')),
@@ -835,28 +847,27 @@ export function OverviewPage({ metrics, orders, findings }: OverviewPageProps) {
             )
           }
         </RegionCard>
-        {findings.status === 'ready' && findings.data.length > 0 ? (
-          <Card>
-            {/* ActionNeeded brings its own card header. */}
-            <ActionNeeded title="Needs attention" items={findings.data} />
-          </Card>
-        ) : (
-          <RegionCard
-            title="Needs attention"
-            region={findings}
-            failure="Alerts could not load"
-            loadingLabel="Loading alerts…"
-          >
-            {() => (
+        <RegionCard
+          title="Needs attention"
+          region={findings}
+          failure="Alerts could not load"
+          loadingLabel="Loading alerts…"
+          // ActionNeeded brings its own card header.
+          hasOwnHeader={(data) => data.length > 0}
+        >
+          {(data) =>
+            data.length === 0 ? (
               <EmptyState
                 size="sm"
                 icon={<CircleCheckIcon />}
                 title="Nothing needs attention"
                 description="Problems with your shop appear here."
               />
-            )}
-          </RegionCard>
-        )}
+            ) : (
+              <ActionNeeded title="Needs attention" items={data} />
+            )
+          }
+        </RegionCard>
       </div>
     </main>
   );
@@ -916,22 +927,26 @@ function RegionCard<T>({
   region,
   failure,
   loadingLabel,
+  hasOwnHeader,
   children,
 }: {
   title: string;
   region: Region<T>;
   failure: string;
   loadingLabel: string;
+  hasOwnHeader?: (data: T) => boolean;
   children: (data: T) => ReactNode;
 }) {
-  const titleRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle ref={titleRef} role="heading" aria-level={2} tabIndex={-1}>
-          {title}
-        </CardTitle>
-      </CardHeader>
+    <Card ref={cardRef} role="region" aria-label={title} tabIndex={-1}>
+      {region.status === 'ready' && hasOwnHeader?.(region.data) ? null : (
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            {title}
+          </CardTitle>
+        </CardHeader>
+      )}
       {region.status === 'loading' ? (
         <LoadingState loadingLabel={loadingLabel} className="-mb-(--card-gap) gap-0">
           <SkeletonListRow leading="none" meta={false} action={false} />
@@ -945,8 +960,8 @@ function RegionCard<T>({
           title={failure}
           description="The rest of this page is up to date."
           onRetry={() => {
-            // The retry button goes away, so focus moves to the title first.
-            titleRef.current?.focus();
+            // The retry button goes away, so focus moves to the card, which stays in each state.
+            cardRef.current?.focus();
             region.onRetry();
           }}
         />
@@ -1016,7 +1031,7 @@ import {
   SkeletonCard,
   SkeletonField,
 } from '@vendure-io/ui/components/molecules/state-views/skeleton-parts';
-import { type FormEvent, useEffect, useRef } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 export interface ShopSettingsInput {
   name: string;
@@ -1042,7 +1057,7 @@ export interface SettingsPageProps {
   submission: 'idle' | 'pending' | 'failed' | 'saved';
   /** One save for the whole page. Ignore a call while a save is in flight. */
   onSave: (input: ShopSettingsInput) => void;
-  /** Reset the form to the saved values. */
+  /** The page restores the saved values. Clear the errors and the submission. */
   onDiscard: () => void;
   /** Resolves after the server confirms. A rejection keeps the dialog open. */
   onCloseShop: () => Promise<void>;
@@ -1050,6 +1065,8 @@ export interface SettingsPageProps {
 
 export function SettingsPage({ query, onRetry, ...form }: SettingsPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // A new key mounts the form again with the saved values.
+  const [draft, setDraft] = useState(0);
 
   return (
     <main className="max-w-4xl space-y-6">
@@ -1083,7 +1100,19 @@ export function SettingsPage({ query, onRetry, ...form }: SettingsPageProps) {
           }}
         />
       ) : null}
-      {query.status === 'ready' ? <SettingsForm settings={query.settings} {...form} /> : null}
+      {query.status === 'ready' ? (
+        <SettingsForm
+          key={draft}
+          settings={query.settings}
+          {...form}
+          onDiscard={() => {
+            // The button is mounted again too, so focus moves to the title first.
+            titleRef.current?.focus();
+            setDraft((current) => current + 1);
+            form.onDiscard();
+          }}
+        />
+      ) : null}
     </main>
   );
 }
@@ -1097,17 +1126,23 @@ function SettingsForm({
   onCloseShop,
 }: Omit<SettingsPageProps, 'query' | 'onRetry'> & { settings: ShopSettings }) {
   const formRef = useRef<HTMLFormElement>(null);
+  /** The element that had focus at the last submit. */
+  const submittedFrom = useRef<Element | null>(null);
   const pending = submission === 'pending';
 
-  // A rejected submit moves focus to the first invalid field.
+  // A rejected submit moves focus to the first invalid field. Focus stays when the user moved it
+  // during the request, or when the errors change without a submit.
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
-  }, [errors]);
+    if (pending) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!invalid) return;
+    if (document.activeElement === submittedFrom.current) invalid.focus();
+    submittedFrom.current = null;
+  }, [errors, pending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submittedFrom.current = document.activeElement;
     const data = new FormData(event.currentTarget);
     onSave({
       name: String(data.get('name')),
