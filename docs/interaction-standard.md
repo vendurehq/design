@@ -97,6 +97,8 @@ This is the behavior of `@vendure-io/ui` 3.0. Your app owns everything else.
 | `DataTableRowLink` | Renders a link that covers its row. While rows are selected, only the name opens the item. | Restore scroll and focus on Back. The table does not. |
 | `selectionStorageKey`, `useRememberedListTotal` | Keep selected row ids in session storage and a list total in local storage, under your key. | Put the account and the project or channel in the key. The packages do not clear these entries on sign-out. |
 | `SearchTrigger` | Shows ⌘K or Ctrl K. | Bind the key and open the palette. |
+| `CommandDialog` | On close, returns the focus to the element that had it. If that element is gone, the page heading takes the focus. | Keep it mounted and control it with `open`. |
+| `hasPageKeyboard`, `isPaletteBlocked` | Say if an open layer blocks a shortcut. | Call them in each shortcut. See [Shared behavior](./commands.md#shared-behavior). |
 | `SidebarProvider` | Binds Mod+B to toggle the sidebar. It does not check for text composition, text fields or open dialogs. | Account for this if your app uses Mod+B. |
 
 ## Review checklist

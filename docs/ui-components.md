@@ -325,7 +325,7 @@ n takes `enter="new"`.
 
 ## Utilities
 
-`@vendure-io/ui/lib/*` exports only the modules in this section: `utils`, `state-dictionary`, `tone-icons`, `date-value`, `format-relative` and `base-ui`. Every other file in `src/lib` is internal, and an import of it fails to resolve.
+`@vendure-io/ui/lib/*` exports only the modules in this section: `utils`, `state-dictionary`, `tone-icons`, `date-value`, `format-relative`, `shortcut-layers` and `base-ui`. Every other file in `src/lib` is internal, and an import of it fails to resolve.
 
 ### `cn()` — Class Merging
 
@@ -378,6 +378,26 @@ import { formatRelative } from "@vendure-io/ui/lib/format-relative";
 
 const title = formatRelative(order.placedAt, { locale: "de-DE" });
 ```
+
+### `shortcut-layers` — shortcuts and open layers
+
+`@vendure-io/ui/lib/shortcut-layers` tells a shortcut handler if an open layer has the keys. Call the functions when the key is pressed, not during render:
+
+- `hasPageKeyboard()` is `false` while a modal dialog, a sheet, the command palette or a menu is open, and while the focus is in a popup, such as a Popover or the list of a Select. Use it for each shortcut of a page.
+- `isPaletteBlocked()` is `true` while a modal dialog other than the command palette is open. Use it for Mod+K, which also closes the palette.
+
+They do not look for text fields or text composition. The shortcut library does that.
+
+```tsx
+import { hasPageKeyboard, isPaletteBlocked } from "@vendure-io/ui/lib/shortcut-layers";
+
+useHotkey("/", focusSearch, { enabled: hasPageKeyboard });
+useHotkey("Mod+K", () => {
+  if (!isPaletteBlocked()) setOpen(!open);
+}, { requireReset: true });
+```
+
+See [Commands and shortcuts](./commands.md#shared-behavior).
 
 ### `base-ui` — Base UI primitives
 
@@ -1324,7 +1344,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 #### `lib/*` and `hooks/*`
 
-- Only these `lib` modules are exported: `base-ui`, `date-value`, `format-relative`, `state-dictionary`, `tone-icons` and `utils`. The others are internal. ([design#453], [design#467])
+- Only these `lib` modules are exported: `base-ui`, `date-value`, `format-relative`, `shortcut-layers`, `state-dictionary`, `tone-icons` and `utils`. The others are internal. ([design#453], [design#467])
 - `hooks/use-active-label-width` is removed, and `hooks/use-active-label-size` and `lib/popup-motion` are internal. _next only_ ([design#205], [design#212])
 
 #### ListRow
