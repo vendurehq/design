@@ -142,11 +142,13 @@ jobs:
             bun scripts/check-browser.ts
           fi
 
+      # The server writes to a file. If it keeps the output of the step open, the
+      # runner waits 5 more seconds before it ends the step.
       - name: Serve Storybook static build
         if: steps.a11y.outputs.mode != 'none'
         run: |
           cd apps/storybook
-          bunx http-server storybook-static --port 6006 --silent &
+          bunx http-server storybook-static --port 6006 --silent > "$RUNNER_TEMP/storybook-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/storybook-server.pid"
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:6006 > /dev/null && break
@@ -169,4 +171,6 @@ jobs:
 
       - name: Stop Storybook static server
         if: always() && steps.a11y.outputs.mode != 'none'
-        run: kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true
+        run: |
+          cat "$RUNNER_TEMP/storybook-server.log" || true
+          kill "$(cat "$RUNNER_TEMP/storybook-server.pid")" || true
