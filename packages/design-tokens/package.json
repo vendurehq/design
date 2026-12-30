@@ -24,7 +24,8 @@
     "dist",
     "src/css",
     "README.md",
-    "LICENSE.md"
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "dependencies": {
     "tailwindcss": "^4.1.18",
