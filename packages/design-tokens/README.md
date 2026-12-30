@@ -35,4 +35,4 @@ import { brand, fontFamily, lightTheme } from "@vendure-io/design-tokens";
 
 ## License
 
-See [LICENSE.md](../../LICENSE.md) for details.
+MIT. See [LICENSE.md](./LICENSE.md).

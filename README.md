@@ -26,7 +26,7 @@
     <img src="https://img.shields.io/npm/v/@vendure-io/design-tokens.svg?label=%40vendure-io%2Fdesign-tokens" alt="@vendure-io/design-tokens on npm" />
   </a>
   <a href="./LICENSE.md">
-    <img src="https://img.shields.io/badge/license-see%20LICENSE.md-blue.svg" alt="License" />
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" />
   </a>
 </p>
 
@@ -114,4 +114,4 @@ Prerelease tags such as `ui/v1.4.0-beta.0` publish to the matching npm dist-tag 
 
 ## License
 
-See [LICENSE.md](./LICENSE.md).
+MIT. See [LICENSE.md](./LICENSE.md).

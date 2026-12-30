@@ -1,6 +1,6 @@
 # Third-party notices
 
-`@vendure-io/ui` ships under the Vendure licence (`LICENSE.md`). Some of its
+`@vendure-io/ui` ships under the MIT License (`LICENSE.md`). Some of its
 files contain code adapted from the open-source projects below. Each of those
 files names its source in a header comment. The licence of each project
 follows its entry.

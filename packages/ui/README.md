@@ -89,4 +89,4 @@ Available primitives include `AccordionPrimitive`, `AlertDialogPrimitive`, `Avat
 
 ## License
 
-See [LICENSE.md](../../LICENSE.md) for details.
+MIT. See [LICENSE.md](./LICENSE.md).
