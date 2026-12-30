@@ -78,13 +78,17 @@ function Card({
 // header's box, so a card with its own padding or gap keeps its layout, and a
 // title that wraps makes the header taller. A header with a description,
 // controls or chips keeps the padded layout.
+// Below 20rem the action takes its own row (see NARROW_ACTION), so the header is
+// not one line: its children keep no fitting margin, and the action keeps its
+// top margin. Thus the margin rules for a title with an action apply from 20rem,
+// and a title that is the only child has its own rules for every width.
 // The margin rules name the two slots, which are all the children such a header
 // has, and do not use `*`. In Chromium, a DOM change inside an element that a
 // `:has()` rule reads restyles each element that can be the subject of any
 // `:has()` rule on the page. With `*`, that is every element: a live log in a
 // card restyled all its lines for each new line.
 const ONE_LINE_HEADER =
-  "[&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:gap-y-0 [&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)] [&.border-b:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1px-1lh)/2)]"
+  "[&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))]:gap-y-0 @xs/card-header:[&:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)] @xs/card-header:[&.border-b:has(>[data-slot=card-title]):not(:has(>:not([data-slot=card-title],[data-slot=card-action])))>:where([data-slot=card-title],[data-slot=card-action])]:my-[calc((var(--card-head)-2*var(--card-gap)-1px-1lh)/2)] [&>[data-slot=card-title]:only-child]:my-[calc((var(--card-head)-2*var(--card-gap)-1lh)/2)] [&.border-b>[data-slot=card-title]:only-child]:my-[calc((var(--card-head)-2*var(--card-gap)-1px-1lh)/2)]"
 
 // Band dividers (consumer-applied border-b / border-t on header/footer) use the
 // same hairline as the card outline and the CardRows separators.
