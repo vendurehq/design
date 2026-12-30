@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^(?:details|summary)$" where {
+      register_diagnostic(span=$name, message="Use Collapsible from @vendure-io/ui/components/atoms/collapsible for one section that opens and closes. Use Accordion from @vendure-io/ui/components/atoms/accordion for a set of related sections. Do not use native details and summary.", severity="error")
+    }
+  }
+}

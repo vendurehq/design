@@ -510,5 +510,257 @@
       "const view = <DialogContent className={cn('w-full max-w-lg', x)}>A</DialogContent>;",
       "const view = <DialogContent className={cn({ 'w-full': wide })}>A</DialogContent>;"
     ]
+  },
+  "no-native-select": {
+    "valid": [
+      "const view = <Select value={value}><SelectTrigger><SelectValue /></SelectTrigger></Select>;",
+      "const view = <Combobox items={items} />;",
+      "const view = <MultiSelect options={options} />;",
+      "const view = <NativeSelect name='country'><NativeSelectOption value='at'>Austria</NativeSelectOption></NativeSelect>;",
+      "const view = <div role='listbox' aria-label='Country' />;",
+      "const view = <div role='combobox' aria-expanded={open} />;",
+      "const view = <Field.select />;",
+      "const view = <Field as='select' />;",
+      "const view = <Tabs select={value} />;",
+      "const view = <select-menu />;"
+    ],
+    "invalid": [
+      "const view = <select><option>Austria</option></select>;",
+      "const view = <select />;",
+      "const view = <select multiple value={values} onChange={onChange}>{options}</select>;",
+      "const view = <select role='listbox' {...props} />;",
+      "const view = <Field render={<select />} />;",
+      "const view = open && <select name='country' />;"
+    ]
+  },
+  "no-native-datalist": {
+    "valid": [
+      "const view = <ComboboxFreeText value={value} onValueChange={setValue} items={items} />;",
+      "const view = <Combobox items={items} />;",
+      "const view = <DataTable list={rows} />;",
+      "const view = <InputList list='rows' />;",
+      "const view = <ul list='rows' />;",
+      "const view = <Input name='list' />;",
+      "const view = <input data-list='rows' />;",
+      "const view = <input aria-controls='rows' role='combobox' />;",
+      "const view = <input xlink:list='rows' />;",
+      "const view = <Form.Input list='rows' />;",
+      "const view = <DataList />;"
+    ],
+    "invalid": [
+      "const view = <datalist id='rows'><option value='a' /></datalist>;",
+      "const view = <datalist id='rows' />;",
+      "const view = <input list='rows' />;",
+      "const view = <input list={'rows'} />;",
+      "const view = <input list={listId} {...props} />;",
+      "const view = <Input list='rows' />;",
+      "const view = <Input {...props} list={`rows-${id}`}></Input>;"
+    ]
+  },
+  "no-native-date-input": {
+    "valid": [
+      "const view = <input type={type} />;",
+      "const view = <Input type={wide ? 'date' : 'text'} />;",
+      "const view = <Input type={`${prefix}date`} />;",
+      "const view = <input {...props} />;",
+      "const view = <input />;",
+      "const view = <Input type />;",
+      "const view = <input type='text' />;",
+      "const view = <input type='file' accept='image/*' />;",
+      "const view = <input type='hidden' name='id' />;",
+      "const view = <input name='date' />;",
+      "const view = <input data-type='date' />;",
+      "const view = <Button type='date' />;",
+      "const view = <Form.Input type='date' />;",
+      "const view = <Input type='date-custom' />;",
+      "const view = <input type={/* a */ kind(/* b */ 'date')} />;",
+      "const view = <DatePicker value={value} onValueChange={setValue} />;",
+      "const view = <DateTimePicker value={value} onValueChange={setValue} />;",
+      "const view = <Input type='time' />;",
+      "const view = <Input type={'time'} />;",
+      "const view = <input type='month' />;",
+      "const view = <input type='week' />;",
+      "const view = <input type='datetime' />;"
+    ],
+    "invalid": [
+      "const view = <input type='date' />;",
+      "const view = <input type='datetime-local' />;",
+      "const view = <Input type='date' />;",
+      "const view = <Input type='datetime-local' />;",
+      "const view = <input type=\"date\" />;",
+      "const view = <input type={'date'} />;",
+      "const view = <Input type={\"date\"} {...props} />;",
+      "const view = <input type={`date`} />;",
+      "const view = <input type={ ('date') } />;",
+      "const view = <input type={/* note */ 'date'} />;",
+      "const view = <input\n  type={\n    // note\n    'date' // end\n  }\n/>;",
+      "const view = <input\n  name='field'\n  type = {\n    'date'\n  }\n/>;",
+      "const view = <input type='DATE' />;",
+      "const view = <Input name='field' type='date'></Input>;",
+      "const view = <input type='time' />;",
+      "const view = <input type={'time'} />;",
+      "const view = <input type={`time`} {...props} />;"
+    ]
+  },
+  "no-native-checkbox": {
+    "valid": [
+      "const view = <input type={type} />;",
+      "const view = <Input type={wide ? 'checkbox' : 'text'} />;",
+      "const view = <Input type={`${prefix}checkbox`} />;",
+      "const view = <input {...props} />;",
+      "const view = <input />;",
+      "const view = <Input type />;",
+      "const view = <input type='text' />;",
+      "const view = <input type='file' accept='image/*' />;",
+      "const view = <input type='hidden' name='id' />;",
+      "const view = <input name='checkbox' />;",
+      "const view = <input data-type='checkbox' />;",
+      "const view = <Button type='checkbox' />;",
+      "const view = <Form.Input type='checkbox' />;",
+      "const view = <Input type='checkbox-custom' />;",
+      "const view = <input type={/* a */ kind(/* b */ 'checkbox')} />;",
+      "const view = <Checkbox checked={checked} />;",
+      "const view = <Switch checked={checked} />;",
+      "const view = <button role='checkbox' aria-checked={checked} />;",
+      "const view = <button role='switch' aria-checked={checked} />;",
+      "const view = <input type='radio' />;"
+    ],
+    "invalid": [
+      "const view = <input type='checkbox' />;",
+      "const view = <Input type='checkbox' />;",
+      "const view = <input type=\"checkbox\" />;",
+      "const view = <input type={'checkbox'} />;",
+      "const view = <Input type={\"checkbox\"} {...props} />;",
+      "const view = <input type={`checkbox`} />;",
+      "const view = <input type={ ('checkbox') } />;",
+      "const view = <input type={/* note */ 'checkbox'} />;",
+      "const view = <input\n  type={\n    // note\n    'checkbox' // end\n  }\n/>;",
+      "const view = <input\n  name='field'\n  type = {\n    'checkbox'\n  }\n/>;",
+      "const view = <input type='CHECKBOX' />;",
+      "const view = <Input name='field' type='checkbox'></Input>;"
+    ]
+  },
+  "no-native-radio": {
+    "valid": [
+      "const view = <input type={type} />;",
+      "const view = <Input type={wide ? 'radio' : 'text'} />;",
+      "const view = <Input type={`${prefix}radio`} />;",
+      "const view = <input {...props} />;",
+      "const view = <input />;",
+      "const view = <Input type />;",
+      "const view = <input type='text' />;",
+      "const view = <input type='file' accept='image/*' />;",
+      "const view = <input type='hidden' name='id' />;",
+      "const view = <input name='radio' />;",
+      "const view = <input data-type='radio' />;",
+      "const view = <Button type='radio' />;",
+      "const view = <Form.Input type='radio' />;",
+      "const view = <Input type='radio-custom' />;",
+      "const view = <input type={/* a */ kind(/* b */ 'radio')} />;",
+      "const view = <RadioGroup><RadioGroupItem value='a' /></RadioGroup>;",
+      "const view = <div role='radiogroup'><button role='radio' aria-checked={checked} /></div>;",
+      "const view = <input type='checkbox' />;"
+    ],
+    "invalid": [
+      "const view = <input type='radio' />;",
+      "const view = <Input type='radio' />;",
+      "const view = <input type=\"radio\" />;",
+      "const view = <input type={'radio'} />;",
+      "const view = <Input type={\"radio\"} {...props} />;",
+      "const view = <input type={`radio`} />;",
+      "const view = <input type={ ('radio') } />;",
+      "const view = <input type={/* note */ 'radio'} />;",
+      "const view = <input\n  type={\n    // note\n    'radio' // end\n  }\n/>;",
+      "const view = <input\n  name='field'\n  type = {\n    'radio'\n  }\n/>;",
+      "const view = <input type='RADIO' />;",
+      "const view = <Input name='field' type='radio'></Input>;"
+    ]
+  },
+  "no-native-range": {
+    "valid": [
+      "const view = <input type={type} />;",
+      "const view = <Input type={wide ? 'range' : 'text'} />;",
+      "const view = <Input type={`${prefix}range`} />;",
+      "const view = <input {...props} />;",
+      "const view = <input />;",
+      "const view = <Input type />;",
+      "const view = <input type='text' />;",
+      "const view = <input type='file' accept='image/*' />;",
+      "const view = <input type='hidden' name='id' />;",
+      "const view = <input name='range' />;",
+      "const view = <input data-type='range' />;",
+      "const view = <Button type='range' />;",
+      "const view = <Form.Input type='range' />;",
+      "const view = <Input type='range-custom' />;",
+      "const view = <input type={/* a */ kind(/* b */ 'range')} />;",
+      "const view = <Slider value={[value]} />;",
+      "const view = <div role='slider' aria-valuenow={value} />;",
+      "const view = <input type='number' />;",
+      "const view = <DateRangePicker />;"
+    ],
+    "invalid": [
+      "const view = <input type='range' />;",
+      "const view = <Input type='range' />;",
+      "const view = <input type=\"range\" />;",
+      "const view = <input type={'range'} />;",
+      "const view = <Input type={\"range\"} {...props} />;",
+      "const view = <input type={`range`} />;",
+      "const view = <input type={ ('range') } />;",
+      "const view = <input type={/* note */ 'range'} />;",
+      "const view = <input\n  type={\n    // note\n    'range' // end\n  }\n/>;",
+      "const view = <input\n  name='field'\n  type = {\n    'range'\n  }\n/>;",
+      "const view = <input type='RANGE' />;",
+      "const view = <Input name='field' type='range'></Input>;"
+    ]
+  },
+  "no-native-disclosure": {
+    "valid": [
+      "const view = <Collapsible><CollapsibleTrigger>More</CollapsibleTrigger><CollapsibleContent>Text</CollapsibleContent></Collapsible>;",
+      "const view = <Accordion><AccordionItem value='a' /></Accordion>;",
+      "const view = <button aria-expanded={open} aria-controls='more'>More</button>;",
+      "const view = <Card details='x' summary='y' />;",
+      "const view = <Order.details />;",
+      "const view = <OrderSummary />;"
+    ],
+    "invalid": [
+      "const view = <details open={open}>Text</details>;",
+      "const view = <details />;",
+      "const view = <summary>More</summary>;",
+      "const view = <summary />;",
+      "const view = <details role='group' {...props} />;"
+    ]
+  },
+  "no-native-dialog": {
+    "valid": [
+      "const view = <Dialog><DialogContent>Text</DialogContent></Dialog>;",
+      "const view = <AlertDialog><AlertDialogContent>Text</AlertDialogContent></AlertDialog>;",
+      "const view = <ConfirmDialog />;",
+      "const view = <div role='dialog' aria-modal='true' />;",
+      "const view = <div role='alertdialog' />;",
+      "const view = <button aria-haspopup='dialog' />;",
+      "const view = <form method='dialog' />;",
+      "const view = <Modal.dialog />;"
+    ],
+    "invalid": [
+      "const view = <dialog ref={ref}>Text</dialog>;",
+      "const view = <dialog />;",
+      "const view = <dialog open role='alertdialog' {...props}>Text</dialog>;"
+    ]
+  },
+  "no-native-progress": {
+    "valid": [
+      "const view = <Progress value={40} />;",
+      "const view = <div role='progressbar' aria-valuenow={40} />;",
+      "const view = <StatusBadge tone='progress' />;",
+      "const view = <Task progress={40} />;",
+      "const view = <Task.progress />;",
+      "const view = <meter value={1} />;"
+    ],
+    "invalid": [
+      "const view = <progress value={40} max={100} />;",
+      "const view = <progress />;",
+      "const view = <progress max='100'>40%</progress>;",
+      "const view = <progress aria-label='Upload' {...props} />;"
+    ]
   }
 }

@@ -19,6 +19,18 @@ It also ships rules that reject a design-system part built by hand:
 - `no-native-title`: `Tooltip`, not a native `title`.
 - `no-dialog-width-class`: the `size` prop of a dialog or sheet, not a width class.
 
+It also ships rules that reject a native control that has a design-system component:
+
+- `no-native-select`: `Select`, `Combobox`, `MultiSelect` or `NativeSelect`, not `select`.
+- `no-native-datalist`: `ComboboxFreeText` or `Combobox`, not `datalist`.
+- `no-native-date-input`: `DatePicker`, `DateTimePicker` or `Input type="time"`, not a native date input.
+- `no-native-checkbox`: `Checkbox` or `Switch`, not `type="checkbox"`.
+- `no-native-radio`: `RadioGroup`, not `type="radio"`.
+- `no-native-range`: `Slider`, not `type="range"`.
+- `no-native-disclosure`: `Collapsible` or `Accordion`, not `details` and `summary`.
+- `no-native-dialog`: `Dialog` or `AlertDialog`, not `dialog`.
+- `no-native-progress`: `Progress`, not `progress`.
+
 The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, which it turns on as a warning. The rules take no options: keep file ignore lists in your own configuration. See [Exceptions](#exceptions) for the files that need one.
 
 ## ESLint
@@ -55,7 +67,16 @@ Add the GritQL plugins to `biome.json`:
     "./node_modules/@vendure-io/design-lint/biome/no-hand-rounded-avatar.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-command-in-popover.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-native-title.grit",
-    "./node_modules/@vendure-io/design-lint/biome/no-dialog-width-class.grit"
+    "./node_modules/@vendure-io/design-lint/biome/no-dialog-width-class.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-select.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-datalist.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-date-input.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-checkbox.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-radio.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-range.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-disclosure.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-dialog.grit",
+    "./node_modules/@vendure-io/design-lint/biome/no-native-progress.grit"
   ]
 }
 ```
@@ -99,9 +120,11 @@ Some files cannot use the design-system scales. Exclude them by path in your lin
 | File | Why it needs literal values | Rules to turn off |
 | --- | --- | --- |
 | Theme definition | It defines the raw values. | `no-raw-colors` |
-| Email template | Mail clients do not support CSS variables reliably, and the theme stylesheet is not loaded. Styles are literal and inline. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font`. Add `no-native-title` or `no-hand-built-description-list` only when a template needs the raw element. |
+| Email template | Mail clients do not support CSS variables reliably, and the theme stylesheet is not loaded. Styles are literal and inline. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font`. Add `no-native-title`, `no-hand-built-description-list` or another `no-native-*` rule only when a template needs the raw element. |
 | Generated image, such as an Open Graph image or a badge | The renderer draws outside the page, without the theme stylesheet. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font` |
 | Artwork, such as a brand logo or an illustration with fixed colors | The colors are part of the picture and do not follow the theme. | `no-raw-colors` |
+| Page that must work without client JavaScript, such as a static error page | The design-system controls need JavaScript. | The `no-native-*` rule of each native control on the page |
+| Wrapper that builds a control on the native element, such as a design-system package | It renders the element that the rules reject in other files. | The `no-native-*` rule of that element |
 
 The preview of an email in an application screen is component code. The rules apply to it, except in the part that draws the message.
 
@@ -149,6 +172,15 @@ const ribbon = '#c81e4a';
 ```tsx
 // biome-ignore lint/plugin/no-raw-colors: gift card artwork, fixed colors
 const ribbon = '#c81e4a';
+```
+
+In JSX children, put the comment in braces. Put it directly above the line that the linter reports. For an `input`, that is the line of the `type` or `list` attribute:
+
+```tsx
+<form>
+  {/* biome-ignore lint/plugin/no-native-disclosure: works before the page loads its JavaScript */}
+  <details>{children}</details>
+</form>
 ```
 
 Biome takes the rule name from the plugin file, so the suppression of a warning variant is `lint/plugin/no-raw-colors-warn`.
@@ -208,3 +240,63 @@ The rule rejects a `title` attribute on a lower-case element, which passes it to
 ### no-dialog-width-class
 
 The rule rejects a `w-*`, `min-w-*` or `max-w-*` class, with any variant, in the `className` of `DialogContent` or `SheetContent`. Set the width with the `size` prop: `default`, `lg`, `xl` or `full` on `DialogContent` (`@vendure-io/ui/components/atoms/dialog`), `default` or `xl` on `SheetContent` (`@vendure-io/ui/components/atoms/sheet`). Height and layout classes are allowed.
+
+### Native control rules
+
+The nine rules below reject a native control in JSX. They share these limits:
+
+- They match the lower-case element. The `input` rules also match `Input`, which passes `type` and `list` to the native element. They do not match other components, such as `InputGroupInput`, or a member name, such as `Form.Input`.
+- They read a static `type` in any letter case: `type="date"`, `type={'date'}` or a template without an expression. They do not report a dynamic `type`, such as `type={type}` or `type={wide ? 'date' : 'text'}`, or a `type` in a spread object.
+- They do not read `role` or `aria-*` attributes. `<div role="dialog">` is not reported.
+- They do not change the code. The replacement depends on the task of the user, and its props differ from the native attributes.
+
+Other input types, such as `file`, `hidden`, `number`, `color`, `month` and `week`, are allowed. See [Exceptions](#exceptions) for a file that needs the native element.
+
+### no-native-select
+
+The rule rejects a `select` element. Choose the component by the list:
+
+- `Select` from `@vendure-io/ui/components/atoms/select`: one value from a short list.
+- `Combobox` from `@vendure-io/ui/components/atoms/combobox`: a list that the user must search.
+- `MultiSelect` from `@vendure-io/ui/components/molecules/multi-select`: more than one value.
+- `NativeSelect` from `@vendure-io/ui/components/atoms/native-select`: the browser picker is intentional, such as a list of countries on a phone.
+
+### no-native-datalist
+
+The rule rejects a `datalist` element, and a `list` attribute with any value on `input` or `Input`. A `list` prop on another component is allowed. Use `ComboboxFreeText` from `@vendure-io/ui/components/molecules/combobox-free-text` when the user can enter any text and the list only suggests values. Use `Combobox` from `@vendure-io/ui/components/atoms/combobox` when the value must come from the list. An `input` with its `datalist` gets two reports, one on each part.
+
+### no-native-date-input
+
+The rule rejects `type="date"` and `type="datetime-local"` on `input` and `Input`, and `type="time"` on a raw `input`.
+
+| Native type | Use | Value |
+| --- | --- | --- |
+| `date` | `DatePicker` from `@vendure-io/ui/components/molecules/date-picker` | A calendar date, `YYYY-MM-DD` |
+| `datetime-local` | `DateTimePicker` from `@vendure-io/ui/components/molecules/date-time-picker` | An ISO 8601 instant. The native input gives a local date and time without a zone, so convert stored values. |
+| `time` | `Input type="time"` from `@vendure-io/ui/components/atoms/input` | A local time, as in the native input |
+
+`Input type="time"` is allowed. The design system has no separate time picker.
+
+### no-native-checkbox
+
+The rule rejects `type="checkbox"` on `input` and `Input`. Use `Checkbox` from `@vendure-io/ui/components/atoms/checkbox` to select items or to set a value that a form submits. Use `Switch` from `@vendure-io/ui/components/atoms/switch` to turn a setting on or off with immediate effect.
+
+### no-native-radio
+
+The rule rejects `type="radio"` on `input` and `Input`. Use `RadioGroup` with `RadioGroupItem` from `@vendure-io/ui/components/atoms/radio-group` for one choice from a few visible options.
+
+### no-native-range
+
+The rule rejects `type="range"` on `input` and `Input`. Use `Slider` from `@vendure-io/ui/components/atoms/slider` to choose a number or a span of numbers on a track.
+
+### no-native-disclosure
+
+The rule rejects a `details` or `summary` element. Use `Collapsible` from `@vendure-io/ui/components/atoms/collapsible` for one section that opens and closes. Use `Accordion` from `@vendure-io/ui/components/atoms/accordion` for a set of related sections. A `details` with its `summary` gets two reports, one on each element.
+
+### no-native-dialog
+
+The rule rejects a `dialog` element. Use `Dialog` from `@vendure-io/ui/components/atoms/dialog` for a task or content over the page. Use `AlertDialog` from `@vendure-io/ui/components/atoms/alert-dialog` when the user must confirm or cancel before the page continues.
+
+### no-native-progress
+
+The rule rejects a `progress` element. Use `Progress` from `@vendure-io/ui/components/atoms/progress` for the progress of a task. Set `value` to `null` when the amount is unknown. The `meter` element is not checked.

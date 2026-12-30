@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^select$" where {
+      register_diagnostic(span=$name, message="Use Select from @vendure-io/ui/components/atoms/select for one value from a short list, Combobox from @vendure-io/ui/components/atoms/combobox for a list to search, or MultiSelect from @vendure-io/ui/components/molecules/multi-select for more than one value. If the browser picker is intentional, use NativeSelect from @vendure-io/ui/components/atoms/native-select. Do not use a native select.", severity="warn")
+    }
+  }
+}

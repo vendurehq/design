@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^dialog$" where {
+      register_diagnostic(span=$name, message="Use Dialog from @vendure-io/ui/components/atoms/dialog for a task or content over the page. Use AlertDialog from @vendure-io/ui/components/atoms/alert-dialog when the user must confirm or cancel before the page continues. Do not use a native dialog.", severity="error")
+    }
+  }
+}

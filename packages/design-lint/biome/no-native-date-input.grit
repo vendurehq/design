@@ -1,0 +1,33 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^[iI]nput$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $native <: r"type\s*=\s*(?:['\"](?i:date)['\"]|\{(?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*['\"`](?i:date)['\"`](?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*\})"
+      },
+      register_diagnostic(span=$native, message="Use DatePicker from @vendure-io/ui/components/molecules/date-picker for a calendar date without a time. Do not use a native date input.", severity="error")
+    },
+    $name <: r"^[iI]nput$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $native <: r"type\s*=\s*(?:['\"](?i:datetime-local)['\"]|\{(?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*['\"`](?i:datetime-local)['\"`](?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*\})"
+      },
+      register_diagnostic(span=$native, message="Use DateTimePicker from @vendure-io/ui/components/molecules/date-time-picker for a date with a time. Its value is an ISO 8601 instant, not a local date and time. Do not use a native datetime-local input.", severity="error")
+    },
+    $name <: r"^input$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $native <: r"type\s*=\s*(?:['\"](?i:time)['\"]|\{(?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*['\"`](?i:time)['\"`](?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*\})"
+      },
+      register_diagnostic(span=$native, message="Use Input from @vendure-io/ui/components/atoms/input with type='time' for a time without a date. Use DateTimePicker from @vendure-io/ui/components/molecules/date-time-picker for a date with a time. Do not use a raw time input.", severity="error")
+    }
+  }
+}

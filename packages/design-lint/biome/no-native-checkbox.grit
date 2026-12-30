@@ -1,0 +1,21 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^[iI]nput$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $native <: r"type\s*=\s*(?:['\"](?i:checkbox)['\"]|\{(?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*['\"`](?i:checkbox)['\"`](?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*\})"
+      },
+      register_diagnostic(span=$native, message="Use Checkbox from @vendure-io/ui/components/atoms/checkbox to select items or to set a value that a form submits. Use Switch from @vendure-io/ui/components/atoms/switch to turn a setting on or off with immediate effect. Do not use a native checkbox.", severity="error")
+    }
+  }
+}

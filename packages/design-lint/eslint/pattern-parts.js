@@ -179,3 +179,118 @@ export const spacingStyleValue = `\\s*${cssSpacing}(?:\\s+${cssSpacing}){0,3}(?:
 // IntersectionObserver, which accepts no CSS variable.
 export const observerProp = 'viewport';
 export const observerCall = 'useInView';
+
+// The rules that reject a native control. One table drives both engines. A part
+// matches an element by name (`element`), or one attribute of it (`attribute`)
+// with any value or, with `value`, a static string value in any letter case.
+// The diagnostic is on the attribute when the part names one, else on the
+// element name. No double quotes in a message: Biome garbles the text after one.
+const inputElement = '^[iI]nput$';
+const atoms = '@vendure-io/ui/components/atoms';
+const molecules = '@vendure-io/ui/components/molecules';
+const datalistMessage = `Use ComboboxFreeText from ${molecules}/combobox-free-text when the user can enter any text and the list only suggests values. Use Combobox from ${atoms}/combobox when the value must come from the list. Do not use a native datalist.`;
+
+/** @typedef {{ element: string; attribute?: string; value?: string; message: string }} NativeControlPart */
+
+/** @type {Record<string, { description: string; parts: NativeControlPart[] }>} */
+export const nativeControls = {
+  'no-native-select': {
+    description: 'Require a design-system select instead of a native select.',
+    parts: [
+      {
+        element: '^select$',
+        message: `Use Select from ${atoms}/select for one value from a short list, Combobox from ${atoms}/combobox for a list to search, or MultiSelect from ${molecules}/multi-select for more than one value. If the browser picker is intentional, use NativeSelect from ${atoms}/native-select. Do not use a native select.`,
+      },
+    ],
+  },
+  'no-native-datalist': {
+    description: 'Require ComboboxFreeText or Combobox instead of a native datalist.',
+    parts: [
+      { element: '^datalist$', message: datalistMessage },
+      { element: inputElement, attribute: 'list', message: datalistMessage },
+    ],
+  },
+  'no-native-date-input': {
+    description: 'Require DatePicker, DateTimePicker or Input instead of a native date input.',
+    parts: [
+      {
+        element: inputElement,
+        attribute: 'type',
+        value: 'date',
+        message: `Use DatePicker from ${molecules}/date-picker for a calendar date without a time. Do not use a native date input.`,
+      },
+      {
+        element: inputElement,
+        attribute: 'type',
+        value: 'datetime-local',
+        message: `Use DateTimePicker from ${molecules}/date-time-picker for a date with a time. Its value is an ISO 8601 instant, not a local date and time. Do not use a native datetime-local input.`,
+      },
+      {
+        element: '^input$',
+        attribute: 'type',
+        value: 'time',
+        message: `Use Input from ${atoms}/input with type='time' for a time without a date. Use DateTimePicker from ${molecules}/date-time-picker for a date with a time. Do not use a raw time input.`,
+      },
+    ],
+  },
+  'no-native-checkbox': {
+    description: 'Require Checkbox or Switch instead of a native checkbox.',
+    parts: [
+      {
+        element: inputElement,
+        attribute: 'type',
+        value: 'checkbox',
+        message: `Use Checkbox from ${atoms}/checkbox to select items or to set a value that a form submits. Use Switch from ${atoms}/switch to turn a setting on or off with immediate effect. Do not use a native checkbox.`,
+      },
+    ],
+  },
+  'no-native-radio': {
+    description: 'Require RadioGroup instead of a native radio input.',
+    parts: [
+      {
+        element: inputElement,
+        attribute: 'type',
+        value: 'radio',
+        message: `Use RadioGroup with RadioGroupItem from ${atoms}/radio-group for one choice from a few visible options. Do not use a native radio input.`,
+      },
+    ],
+  },
+  'no-native-range': {
+    description: 'Require Slider instead of a native range input.',
+    parts: [
+      {
+        element: inputElement,
+        attribute: 'type',
+        value: 'range',
+        message: `Use Slider from ${atoms}/slider to choose a number or a span of numbers on a track. Do not use a native range input.`,
+      },
+    ],
+  },
+  'no-native-disclosure': {
+    description: 'Require Collapsible or Accordion instead of native details and summary.',
+    parts: [
+      {
+        element: '^(?:details|summary)$',
+        message: `Use Collapsible from ${atoms}/collapsible for one section that opens and closes. Use Accordion from ${atoms}/accordion for a set of related sections. Do not use native details and summary.`,
+      },
+    ],
+  },
+  'no-native-dialog': {
+    description: 'Require Dialog or AlertDialog instead of a native dialog.',
+    parts: [
+      {
+        element: '^dialog$',
+        message: `Use Dialog from ${atoms}/dialog for a task or content over the page. Use AlertDialog from ${atoms}/alert-dialog when the user must confirm or cancel before the page continues. Do not use a native dialog.`,
+      },
+    ],
+  },
+  'no-native-progress': {
+    description: 'Require Progress instead of a native progress element.',
+    parts: [
+      {
+        element: '^progress$',
+        message: `Use Progress from ${atoms}/progress for the progress of a task. Set value to null when the amount is unknown. Do not use a native progress element.`,
+      },
+    ],
+  },
+};
