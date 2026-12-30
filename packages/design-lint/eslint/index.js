@@ -12,6 +12,7 @@ import {
   fontStyleKey,
   forbiddenColor,
   keywordStyleValue,
+  nativeControls,
   observerCall,
   observerProp,
   offScaleRadius,
@@ -530,6 +531,62 @@ const noNativeTitle = elementRule({
   },
 });
 
+/**
+ * The text of a static attribute value: a string, or an expression that holds
+ * only a string or a template without expressions.
+ * @param {any} value
+ * @returns {string | null}
+ */
+function staticString(value) {
+  const node = value?.type === 'JSXExpressionContainer' ? value.expression : value;
+  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
+    return node.quasis[0].value.raw;
+  }
+  return node?.type === 'Literal' && typeof node.value === 'string' ? node.value : null;
+}
+
+/**
+ * A rule that rejects a native control, from its entry in `nativeControls`.
+ * @param {string} rule
+ */
+function nativeControlRule(rule) {
+  const { description, parts } = nativeControls[rule];
+  return elementRule({
+    description,
+    messages: Object.fromEntries(parts.map(({ message }, index) => [`native${index}`, message])),
+    check(element) {
+      const name = jsxName(element.name);
+      if (name === null) {
+        return null;
+      }
+      for (const [index, part] of parts.entries()) {
+        if (!new RegExp(part.element).test(name)) {
+          continue;
+        }
+        const attribute = part.attribute && jsxAttribute(element, part.attribute);
+        const matches =
+          !part.attribute ||
+          (attribute &&
+            (!part.value || staticString(attribute.value)?.toLowerCase() === part.value));
+        if (matches) {
+          return { messageId: `native${index}`, node: attribute || element.name };
+        }
+      }
+      return null;
+    },
+  });
+}
+
+const noNativeSelect = nativeControlRule('no-native-select');
+const noNativeDatalist = nativeControlRule('no-native-datalist');
+const noNativeDateInput = nativeControlRule('no-native-date-input');
+const noNativeCheckbox = nativeControlRule('no-native-checkbox');
+const noNativeRadio = nativeControlRule('no-native-radio');
+const noNativeRange = nativeControlRule('no-native-range');
+const noNativeDisclosure = nativeControlRule('no-native-disclosure');
+const noNativeDialog = nativeControlRule('no-native-dialog');
+const noNativeProgress = nativeControlRule('no-native-progress');
+
 // The recommended config refers to the plugin. Fill it after the plugin exists.
 /** @type {import('eslint').Linter.Config[]} */
 const recommended = [];
@@ -552,6 +609,15 @@ const plugin = {
     'no-command-in-popover': noCommandInPopover,
     'no-native-title': noNativeTitle,
     'no-dialog-width-class': noDialogWidthClass,
+    'no-native-select': noNativeSelect,
+    'no-native-datalist': noNativeDatalist,
+    'no-native-date-input': noNativeDateInput,
+    'no-native-checkbox': noNativeCheckbox,
+    'no-native-radio': noNativeRadio,
+    'no-native-range': noNativeRange,
+    'no-native-disclosure': noNativeDisclosure,
+    'no-native-dialog': noNativeDialog,
+    'no-native-progress': noNativeProgress,
   },
   // TypeScript 7 cannot name the inferred type of `recommended` in declarations.
   configs: /** @type {{ recommended: import('eslint').Linter.Config[] }} */ ({ recommended }),
@@ -577,6 +643,15 @@ recommended.push({
     '@vendure-io/design/no-command-in-popover': 'error',
     '@vendure-io/design/no-native-title': 'error',
     '@vendure-io/design/no-dialog-width-class': 'error',
+    '@vendure-io/design/no-native-select': 'error',
+    '@vendure-io/design/no-native-datalist': 'error',
+    '@vendure-io/design/no-native-date-input': 'error',
+    '@vendure-io/design/no-native-checkbox': 'error',
+    '@vendure-io/design/no-native-radio': 'error',
+    '@vendure-io/design/no-native-range': 'error',
+    '@vendure-io/design/no-native-disclosure': 'error',
+    '@vendure-io/design/no-native-dialog': 'error',
+    '@vendure-io/design/no-native-progress': 'error',
   },
 });
 
@@ -588,6 +663,15 @@ export {
   noHandDrawnSpinnerOrKbd,
   noHandDrawnTimelineMarker,
   noHandRoundedAvatar,
+  noNativeCheckbox,
+  noNativeDatalist,
+  noNativeDateInput,
+  noNativeDialog,
+  noNativeDisclosure,
+  noNativeProgress,
+  noNativeRadio,
+  noNativeRange,
+  noNativeSelect,
   noNativeTitle,
   noRawColors,
   noRawFont,

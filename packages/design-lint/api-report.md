@@ -17,6 +17,24 @@
 - `@vendure-io/design-lint/biome/no-hand-drawn-timeline-marker-warn` → `./biome/no-hand-drawn-timeline-marker-warn.grit`
 - `@vendure-io/design-lint/biome/no-hand-rounded-avatar` → `./biome/no-hand-rounded-avatar.grit`
 - `@vendure-io/design-lint/biome/no-hand-rounded-avatar-warn` → `./biome/no-hand-rounded-avatar-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-checkbox` → `./biome/no-native-checkbox.grit`
+- `@vendure-io/design-lint/biome/no-native-checkbox-warn` → `./biome/no-native-checkbox-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-datalist` → `./biome/no-native-datalist.grit`
+- `@vendure-io/design-lint/biome/no-native-datalist-warn` → `./biome/no-native-datalist-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-date-input` → `./biome/no-native-date-input.grit`
+- `@vendure-io/design-lint/biome/no-native-date-input-warn` → `./biome/no-native-date-input-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-dialog` → `./biome/no-native-dialog.grit`
+- `@vendure-io/design-lint/biome/no-native-dialog-warn` → `./biome/no-native-dialog-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-disclosure` → `./biome/no-native-disclosure.grit`
+- `@vendure-io/design-lint/biome/no-native-disclosure-warn` → `./biome/no-native-disclosure-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-progress` → `./biome/no-native-progress.grit`
+- `@vendure-io/design-lint/biome/no-native-progress-warn` → `./biome/no-native-progress-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-radio` → `./biome/no-native-radio.grit`
+- `@vendure-io/design-lint/biome/no-native-radio-warn` → `./biome/no-native-radio-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-range` → `./biome/no-native-range.grit`
+- `@vendure-io/design-lint/biome/no-native-range-warn` → `./biome/no-native-range-warn.grit`
+- `@vendure-io/design-lint/biome/no-native-select` → `./biome/no-native-select.grit`
+- `@vendure-io/design-lint/biome/no-native-select-warn` → `./biome/no-native-select-warn.grit`
 - `@vendure-io/design-lint/biome/no-native-title` → `./biome/no-native-title.grit`
 - `@vendure-io/design-lint/biome/no-native-title-warn` → `./biome/no-native-title-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-colors` → `./biome/no-raw-colors.grit`
@@ -58,6 +76,15 @@ declare const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
 declare const noDialogWidthClass: import("eslint").Rule.RuleModule;
 declare const noCommandInPopover: import("eslint").Rule.RuleModule;
 declare const noNativeTitle: import("eslint").Rule.RuleModule;
+declare const noNativeSelect: import("eslint").Rule.RuleModule;
+declare const noNativeDatalist: import("eslint").Rule.RuleModule;
+declare const noNativeDateInput: import("eslint").Rule.RuleModule;
+declare const noNativeCheckbox: import("eslint").Rule.RuleModule;
+declare const noNativeRadio: import("eslint").Rule.RuleModule;
+declare const noNativeRange: import("eslint").Rule.RuleModule;
+declare const noNativeDisclosure: import("eslint").Rule.RuleModule;
+declare const noNativeDialog: import("eslint").Rule.RuleModule;
+declare const noNativeProgress: import("eslint").Rule.RuleModule;
 declare const plugin: {
     meta: {
         name: string;
@@ -76,13 +103,22 @@ declare const plugin: {
         'no-command-in-popover': import("eslint").Rule.RuleModule;
         'no-native-title': import("eslint").Rule.RuleModule;
         'no-dialog-width-class': import("eslint").Rule.RuleModule;
+        'no-native-select': import("eslint").Rule.RuleModule;
+        'no-native-datalist': import("eslint").Rule.RuleModule;
+        'no-native-date-input': import("eslint").Rule.RuleModule;
+        'no-native-checkbox': import("eslint").Rule.RuleModule;
+        'no-native-radio': import("eslint").Rule.RuleModule;
+        'no-native-range': import("eslint").Rule.RuleModule;
+        'no-native-disclosure': import("eslint").Rule.RuleModule;
+        'no-native-dialog': import("eslint").Rule.RuleModule;
+        'no-native-progress': import("eslint").Rule.RuleModule;
     };
     configs: {
         recommended: import('eslint').Linter.Config[];
     };
 };
 export default plugin;
-export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
 ```
 
 ## `@vendure-io/design-lint/eslint`
@@ -110,6 +146,15 @@ declare const noHandRoundedAvatar: import("eslint").Rule.RuleModule;
 declare const noDialogWidthClass: import("eslint").Rule.RuleModule;
 declare const noCommandInPopover: import("eslint").Rule.RuleModule;
 declare const noNativeTitle: import("eslint").Rule.RuleModule;
+declare const noNativeSelect: import("eslint").Rule.RuleModule;
+declare const noNativeDatalist: import("eslint").Rule.RuleModule;
+declare const noNativeDateInput: import("eslint").Rule.RuleModule;
+declare const noNativeCheckbox: import("eslint").Rule.RuleModule;
+declare const noNativeRadio: import("eslint").Rule.RuleModule;
+declare const noNativeRange: import("eslint").Rule.RuleModule;
+declare const noNativeDisclosure: import("eslint").Rule.RuleModule;
+declare const noNativeDialog: import("eslint").Rule.RuleModule;
+declare const noNativeProgress: import("eslint").Rule.RuleModule;
 declare const plugin: {
     meta: {
         name: string;
@@ -128,11 +173,20 @@ declare const plugin: {
         'no-command-in-popover': import("eslint").Rule.RuleModule;
         'no-native-title': import("eslint").Rule.RuleModule;
         'no-dialog-width-class': import("eslint").Rule.RuleModule;
+        'no-native-select': import("eslint").Rule.RuleModule;
+        'no-native-datalist': import("eslint").Rule.RuleModule;
+        'no-native-date-input': import("eslint").Rule.RuleModule;
+        'no-native-checkbox': import("eslint").Rule.RuleModule;
+        'no-native-radio': import("eslint").Rule.RuleModule;
+        'no-native-range': import("eslint").Rule.RuleModule;
+        'no-native-disclosure': import("eslint").Rule.RuleModule;
+        'no-native-dialog': import("eslint").Rule.RuleModule;
+        'no-native-progress': import("eslint").Rule.RuleModule;
     };
     configs: {
         recommended: import('eslint').Linter.Config[];
     };
 };
 export default plugin;
-export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
 ```

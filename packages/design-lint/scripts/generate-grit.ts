@@ -14,6 +14,8 @@ import {
   fontStyleKey,
   forbiddenColor,
   keywordStyleValue,
+  type NativeControlPart,
+  nativeControls,
   observerCall,
   observerProp,
   offScaleRadius,
@@ -361,6 +363,42 @@ const dialogWidthGrit = (severity: Severity) =>
     severity,
   );
 
+// Whitespace, parentheses and comments around the string in an expression.
+const expressionGap = '(?:[\\s()]|/\\*[^*]*\\*+(?:[^/*][^*]*\\*+)*/|//[^\\n]*\\n)*';
+// The text of an attribute with a static string value, in any letter case. GritQL
+// cannot select the value of an attribute. Mirrors staticString in eslint/index.js.
+const staticAttribute = (attribute: string, value: string) =>
+  `${attribute}\\s*=\\s*(?:['\\"](?i:${value})['\\"]|\\{${expressionGap}['\\"\`](?i:${value})['\\"\`]${expressionGap}\\})`;
+
+const nativeControlPart = (
+  { element, attribute, value, message }: NativeControlPart,
+  severity: Severity,
+) =>
+  attribute
+    ? `$name <: r"${element}" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        ${value ? `$native <: r"${staticAttribute(attribute, value)}"` : `$attribute <: r"^${attribute}$"`}
+      },
+      ${diagnostic('$native', message, severity)}
+    }`
+    : `$name <: r"${element}" where {
+      ${diagnostic('$name', message, severity)}
+    }`;
+
+// The rules of the nativeControls table in eslint/pattern-parts.js.
+const nativeControlGrit = (parts: NativeControlPart[], severity: Severity) => `${elementHeader}
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    ${parts.map((part) => nativeControlPart(part, severity)).join(',\n    ')}
+  }
+}
+`;
+
 for (const severity of ['error', 'warn'] as const) {
   const suffix = severity === 'warn' ? '-warn' : '';
   const write = (rule: string, content: string) =>
@@ -400,4 +438,7 @@ for (const severity of ['error', 'warn'] as const) {
   await write('no-command-in-popover', commandInPopoverGrit(severity));
   await write('no-native-title', nativeTitleGrit(severity));
   await write('no-dialog-width-class', dialogWidthGrit(severity));
+  for (const [rule, { parts }] of Object.entries(nativeControls)) {
+    await write(rule, nativeControlGrit(parts, severity));
+  }
 }

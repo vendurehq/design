@@ -1,0 +1,21 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^[iI]nput$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $native <: r"type\s*=\s*(?:['\"](?i:range)['\"]|\{(?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*['\"`](?i:range)['\"`](?:[\s()]|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/|//[^\n]*\n)*\})"
+      },
+      register_diagnostic(span=$native, message="Use Slider from @vendure-io/ui/components/atoms/slider to choose a number or a span of numbers on a track. Do not use a native range input.", severity="error")
+    }
+  }
+}

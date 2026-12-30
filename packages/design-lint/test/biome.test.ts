@@ -22,6 +22,15 @@ const messages = {
   'no-command-in-popover': /Use Combobox from/g,
   'no-native-title': /Use Tooltip from|Button passes title/g,
   'no-dialog-width-class': /Set the width with the size prop/g,
+  'no-native-select': /Do not use a native select/g,
+  'no-native-datalist': /Do not use a native datalist/g,
+  'no-native-date-input': /Do not use a (?:native date|native datetime-local|raw time) input/g,
+  'no-native-checkbox': /Do not use a native checkbox/g,
+  'no-native-radio': /Do not use a native radio input/g,
+  'no-native-range': /Do not use a native range input/g,
+  'no-native-disclosure': /Do not use native details and summary/g,
+  'no-native-dialog': /Do not use a native dialog/g,
+  'no-native-progress': /Do not use a native progress element/g,
 } as const;
 
 beforeAll(async () => {

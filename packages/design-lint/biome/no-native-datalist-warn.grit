@@ -1,0 +1,24 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^datalist$" where {
+      register_diagnostic(span=$name, message="Use ComboboxFreeText from @vendure-io/ui/components/molecules/combobox-free-text when the user can enter any text and the list only suggests values. Use Combobox from @vendure-io/ui/components/atoms/combobox when the value must come from the list. Do not use a native datalist.", severity="warn")
+    },
+    $name <: r"^[iI]nput$" where {
+      $attributes <: some JsxAttribute(name=$attribute) as $native where {
+        $attribute <: r"^list$"
+      },
+      register_diagnostic(span=$native, message="Use ComboboxFreeText from @vendure-io/ui/components/molecules/combobox-free-text when the user can enter any text and the list only suggests values. Use Combobox from @vendure-io/ui/components/atoms/combobox when the value must come from the list. Do not use a native datalist.", severity="warn")
+    }
+  }
+}

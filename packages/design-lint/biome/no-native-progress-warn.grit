@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Flags a native element, or an attribute that selects a native control. A
+// dynamic attribute value and a role are not flagged.
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  or {
+    $name <: r"^progress$" where {
+      register_diagnostic(span=$name, message="Use Progress from @vendure-io/ui/components/atoms/progress for the progress of a task. Set value to null when the amount is unknown. Do not use a native progress element.", severity="warn")
+    }
+  }
+}
