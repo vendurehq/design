@@ -88,6 +88,7 @@
 - `@vendure-io/ui/components/molecules/elapsed-time` → `./src/components/molecules/elapsed-time.tsx`
 - `@vendure-io/ui/components/molecules/file-dropzone` → `./src/components/molecules/file-dropzone.tsx`
 - `@vendure-io/ui/components/molecules/format-provider` → `./src/components/molecules/format-provider.tsx`
+- `@vendure-io/ui/components/molecules/grid` → `./src/components/molecules/grid.tsx`
 - `@vendure-io/ui/components/molecules/id-chip` → `./src/components/molecules/id-chip.tsx`
 - `@vendure-io/ui/components/molecules/illustrations/access-denied` → `./src/components/molecules/illustrations/access-denied.tsx`
 - `@vendure-io/ui/components/molecules/illustrations/empty-collection` → `./src/components/molecules/illustrations/empty-collection.tsx`
@@ -119,7 +120,9 @@
 - `@vendure-io/ui/components/molecules/illustrations/pending-approval` → `./src/components/molecules/illustrations/pending-approval.tsx`
 - `@vendure-io/ui/components/molecules/illustrations/success` → `./src/components/molecules/illustrations/success.tsx`
 - `@vendure-io/ui/components/molecules/illustrations/upload-dropzone` → `./src/components/molecules/illustrations/upload-dropzone.tsx`
+- `@vendure-io/ui/components/molecules/inline` → `./src/components/molecules/inline.tsx`
 - `@vendure-io/ui/components/molecules/inline-code` → `./src/components/molecules/inline-code.tsx`
+- `@vendure-io/ui/components/molecules/inset` → `./src/components/molecules/inset.tsx`
 - `@vendure-io/ui/components/molecules/interactive-card` → `./src/components/molecules/interactive-card.tsx`
 - `@vendure-io/ui/components/molecules/issued-secret` → `./src/components/molecules/issued-secret.tsx`
 - `@vendure-io/ui/components/molecules/list-row` → `./src/components/molecules/list-row.tsx`
@@ -134,6 +137,8 @@
 - `@vendure-io/ui/components/molecules/secret-value` → `./src/components/molecules/secret-value.tsx`
 - `@vendure-io/ui/components/molecules/segmented-control` → `./src/components/molecules/segmented-control.tsx`
 - `@vendure-io/ui/components/molecules/skip-link` → `./src/components/molecules/skip-link.tsx`
+- `@vendure-io/ui/components/molecules/spacer` → `./src/components/molecules/spacer.tsx`
+- `@vendure-io/ui/components/molecules/stack` → `./src/components/molecules/stack.tsx`
 - `@vendure-io/ui/components/molecules/stat-card` → `./src/components/molecules/stat-card.tsx`
 - `@vendure-io/ui/components/molecules/state-views/empty-state` → `./src/components/molecules/state-views/empty-state.tsx`
 - `@vendure-io/ui/components/molecules/state-views/error-state` → `./src/components/molecules/state-views/error-state.tsx`
@@ -141,6 +146,8 @@
 - `@vendure-io/ui/components/molecules/state-views/skeleton-parts` → `./src/components/molecules/state-views/skeleton-parts.tsx`
 - `@vendure-io/ui/components/molecules/status-badge` → `./src/components/molecules/status-badge.tsx`
 - `@vendure-io/ui/components/molecules/step-indicator` → `./src/components/molecules/step-indicator.tsx`
+- `@vendure-io/ui/components/molecules/surface` → `./src/components/molecules/surface.tsx`
+- `@vendure-io/ui/components/molecules/text` → `./src/components/molecules/text.tsx`
 - `@vendure-io/ui/components/molecules/timeline` → `./src/components/molecules/timeline.tsx`
 - `@vendure-io/ui/components/molecules/visibility-icon` → `./src/components/molecules/visibility-icon.tsx`
 - `@vendure-io/ui/hooks/use-apple-platform` → `./src/hooks/use-apple-platform.ts`
@@ -2268,6 +2275,19 @@ declare function useFormatSettings(): FormatContextValue;
 export { FormatProvider, useFormatSettings, type FormatContextValue, type FormatMessages };
 ```
 
+## `@vendure-io/ui/components/molecules/grid`
+
+```ts
+import { type LayoutSpace, type PrimitiveProps } from '../../lib/layout-variants.ts';
+type GridProps = PrimitiveProps & {
+    columns?: 2 | 3 | 4;
+    gap?: LayoutSpace;
+};
+declare function Grid({ columns, gap, ...props }: GridProps): import("react/jsx-runtime").JSX.Element;
+export { Grid };
+export type { GridProps };
+```
+
 ## `@vendure-io/ui/components/molecules/id-chip`
 
 ```ts
@@ -2531,12 +2551,36 @@ declare function UploadDropzoneIllustration({ className, size }: IllustrationPro
 export { UploadDropzoneIllustration };
 ```
 
+## `@vendure-io/ui/components/molecules/inline`
+
+```ts
+import { type LayoutProps } from '../../lib/layout-variants.ts';
+interface InlineProps extends LayoutProps {
+    wrap?: boolean;
+}
+declare function Inline({ gap, align, wrap, ...props }: InlineProps): import("react/jsx-runtime").JSX.Element;
+export { Inline };
+export type { InlineProps };
+```
+
 ## `@vendure-io/ui/components/molecules/inline-code`
 
 ```ts
 import type * as React from 'react';
 declare function InlineCode({ className, ...props }: React.ComponentProps<'code'>): import("react/jsx-runtime").JSX.Element;
 export { InlineCode };
+```
+
+## `@vendure-io/ui/components/molecules/inset`
+
+```ts
+import { type LayoutSpace, type PrimitiveProps } from '../../lib/layout-variants.ts';
+type InsetProps = PrimitiveProps & {
+    padding?: LayoutSpace;
+};
+declare function Inset({ padding, ...props }: InsetProps): import("react/jsx-runtime").JSX.Element;
+export { Inset };
+export type { InsetProps };
 ```
 
 ## `@vendure-io/ui/components/molecules/interactive-card`
@@ -2852,6 +2896,28 @@ declare function SkipLink({ className, href, children, ...props }: SkipLinkProps
 export { SkipLink, type SkipLinkProps };
 ```
 
+## `@vendure-io/ui/components/molecules/spacer`
+
+```ts
+import type { Unstyled } from '../../lib/layout-variants.ts';
+interface SpacerProps extends Unstyled {
+    children?: never;
+}
+declare function Spacer(_props: SpacerProps): import("react/jsx-runtime").JSX.Element;
+export { Spacer };
+export type { SpacerProps };
+```
+
+## `@vendure-io/ui/components/molecules/stack`
+
+```ts
+import { type LayoutProps } from '../../lib/layout-variants.ts';
+type StackProps = LayoutProps;
+declare function Stack({ gap, align, ...props }: StackProps): import("react/jsx-runtime").JSX.Element;
+export { Stack };
+export type { StackProps };
+```
+
 ## `@vendure-io/ui/components/molecules/stat-card`
 
 ```ts
@@ -3015,6 +3081,36 @@ declare function StepIndicatorDescription({ className, ...props }: React.Compone
 declare function StepIndicatorContent({ className, ...props }: React.ComponentProps<'div'>): import("react/jsx-runtime").JSX.Element;
 export { StepIndicator, StepIndicatorContent, StepIndicatorDescription, StepIndicatorStep, StepIndicatorTitle, };
 export type { StepIndicatorProps, StepIndicatorStepProps, StepState, StepStateLabels };
+```
+
+## `@vendure-io/ui/components/molecules/surface`
+
+```ts
+import type { PrimitiveProps } from '../../lib/layout-variants.ts';
+type SurfaceProps = PrimitiveProps & {
+    level?: 'inset' | 'surface' | 'raised';
+    bordered?: boolean;
+};
+declare function Surface({ level, bordered, ...props }: SurfaceProps): import("react/jsx-runtime").JSX.Element;
+export { Surface };
+export type { SurfaceProps };
+```
+
+## `@vendure-io/ui/components/molecules/text`
+
+```ts
+import type { HTMLAttributes, Ref } from 'react';
+import type { Unstyled } from '../../lib/layout-variants.ts';
+type TextElement = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'div';
+type TextProps = Omit<HTMLAttributes<HTMLElement>, keyof Unstyled> & Unstyled & {
+    as: TextElement;
+    variant?: 'heading' | 'body' | 'caption';
+    subdued?: boolean;
+    ref?: Ref<HTMLElement>;
+};
+declare function Text({ as, variant, subdued, ...props }: TextProps): import("react/jsx-runtime").JSX.Element;
+export { Text };
+export type { TextElement, TextProps };
 ```
 
 ## `@vendure-io/ui/components/molecules/timeline`
@@ -3499,4 +3595,47 @@ export { defaultMessages, useMessages };
 export type { FormatMessages };
 declare function fillMessage(template: string, values: Record<string, string | number>): string;
 export { fillMessage };
+```
+
+## Internal: `src/lib/layout-variants.ts`
+
+```ts
+import type { ComponentProps } from 'react';
+declare const layoutGap: {
+    readonly none: 'gap-0';
+    readonly tight: 'gap-1';
+    readonly control: 'gap-2';
+    readonly item: 'gap-3';
+    readonly field: 'gap-4';
+    readonly group: 'gap-6';
+    readonly section: 'gap-8';
+};
+declare const layoutPadding: {
+    readonly none: 'p-0';
+    readonly tight: 'p-1';
+    readonly control: 'p-2';
+    readonly item: 'p-3';
+    readonly field: 'p-4';
+    readonly group: 'p-6';
+    readonly section: 'p-8';
+};
+declare const layoutAlign: {
+    readonly start: 'items-start';
+    readonly center: 'items-center';
+    readonly end: 'items-end';
+    readonly stretch: 'items-stretch';
+};
+type LayoutSpace = keyof typeof layoutGap;
+type LayoutAlign = keyof typeof layoutAlign;
+interface Unstyled {
+    className?: never;
+    style?: never;
+}
+type PrimitiveProps = Omit<ComponentProps<'div'>, keyof Unstyled> & Unstyled;
+type LayoutProps = PrimitiveProps & {
+    gap?: LayoutSpace;
+    align?: LayoutAlign;
+};
+export { layoutAlign, layoutGap, layoutPadding };
+export type { LayoutAlign, LayoutProps, LayoutSpace, PrimitiveProps, Unstyled };
 ```

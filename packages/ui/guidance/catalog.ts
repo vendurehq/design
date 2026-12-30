@@ -1292,6 +1292,61 @@ export const uiGuidance = [
     related: ['secret-value', 'anonymized-token', 'confirm-dialog'],
   },
   {
+    id: 'layout',
+    title: 'Layout primitives',
+    summary:
+      'Use Stack, Inline, Grid, Spacer, Inset, Text and Surface between and around components, each with a fixed set of values.',
+    sourceStory: 'layout-guidance.stories.tsx',
+    components: ['Stack', 'Inline', 'Grid', 'Spacer', 'Inset', 'Text', 'Surface'],
+    replaces: [
+      {
+        pattern: 'A div that only sets a flex column and a gap between components',
+        use: ['Stack'],
+      },
+      { pattern: 'A div that only sets a flex row and a gap between components', use: ['Inline'] },
+      { pattern: 'A grid with its own breakpoints for equal columns', use: ['Grid'] },
+      { pattern: 'An empty `flex-1` div, or `ml-auto` on the last item', use: ['Spacer'] },
+      { pattern: 'A div that only adds padding', use: ['Inset'] },
+      { pattern: 'A heading or paragraph with hand-picked type classes', use: ['Text'] },
+      { pattern: 'A rounded div with a surface background for plain content', use: ['Surface'] },
+    ],
+    rules: [
+      {
+        title: 'Around components, not inside them',
+        body: 'The primitives set the space between existing components. A component with its own parts keeps its layout: form fields go in Field and FieldGroup, card content in the Card parts, a page title and its actions in PageHeader, dialog actions in DialogFooter.',
+      },
+      {
+        title: 'One scale, named steps',
+        body: 'The steps are none, tight (4px), control (8px), item (12px), field (16px), group (24px) and section (32px). They set the gap of Stack, Inline and Grid and the padding of Inset. Stack, Grid and Inset start at field, Inline at control. No primitive takes a className or a style.',
+      },
+      {
+        title: 'Rows and columns',
+        body: 'Stack is a column that stretches its children, Inline is a row that centers them. Only Inline takes `wrap`. Spacer takes the free space of a row or a column; the gap stays on both sides of it.',
+      },
+      {
+        title: 'Grid follows its own width',
+        body: 'Grid takes 2, 3 or 4 `columns`. A column is 16rem or more, so a narrow Grid shows fewer columns and ends at one, also in a wide window. Do not add breakpoints.',
+      },
+      {
+        title: 'Text: element and role are two choices',
+        body: 'Text needs `as` for the HTML element, so set the heading level by the page outline, and takes `variant` heading, body or caption for the look. `subdued` marks secondary information. A page title is a PageHeaderTitle and a panel title is a CardTitle.',
+      },
+      {
+        title: 'Surface is a background, not a panel',
+        body: 'Surface takes `level` inset, surface or raised, and `bordered`. It has no padding: put an Inset inside. Content with a title, actions or rows is a Card.',
+      },
+    ],
+    choices: [
+      { choice: 'Stack', when: 'The components sit under each other.' },
+      { choice: 'Inline', when: 'The components sit side by side.' },
+      { choice: 'Grid', when: 'Peers sit in equal columns.' },
+      { choice: 'Spacer', when: 'What follows belongs at the end of the row.' },
+      { choice: 'Inset', when: 'Content needs padding on all sides.' },
+      { choice: 'Text', when: 'A heading, a paragraph or a note that no component owns.' },
+      { choice: 'Surface', when: 'Content needs a background level and no component fits.' },
+    ],
+  },
+  {
     id: 'list-header',
     title: 'ListHeader',
     summary: 'Use list-page chrome without duplicating PageHeader or the DataTable engine.',
