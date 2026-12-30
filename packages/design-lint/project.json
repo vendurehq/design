@@ -1,0 +1,8 @@
+{
+  "name": "@vendure-io/design-lint",
+  "targets": {
+    "lint": {
+      "inputs": ["default", "biome"]
+    }
+  }
+}

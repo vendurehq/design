@@ -26,8 +26,8 @@ export interface Scope {
  */
 export type UiTests = 'changed' | 'nx';
 
-// Files outside the projects that the Nx task inputs name (`sharedGlobals` and
-// `biome` in nx.json). Nx selects the tasks that read them.
+// Files outside the projects that the Nx task inputs name (`sharedGlobals`,
+// `toolchain` and `biome` in nx.json). Nx selects the tasks that read them.
 const TASK_INPUTS = [/^bun\.lock$/, /^bunfig\.toml$/, /^tsconfig\.base\.json$/, /^biome\.json$/];
 
 const full = (reason: string): Scope => ({ mode: 'full', reason });

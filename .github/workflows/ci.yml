@@ -42,8 +42,9 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Pull requests keep the Nx cache of their successful lint, type check,
-      # build and test tasks between runs. Only this pull request reads it, and
-      # each lockfile has its own. The nightly run starts empty.
+      # build and test tasks between runs. Only this pull request reads it. An
+      # entry of the same lockfile comes first, then the newest entry of the pull
+      # request: the task hashes decide what Nx can use. The nightly run starts empty.
       # See docs/task-runner.md#cache-between-ci-runs.
       - name: Restore Nx cache
         id: nx-restore
@@ -52,7 +53,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/nx-cache
           key: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-
+          restore-keys: |
+            nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-${{ hashFiles('bun.lock') }}-
+            nx-v1-${{ runner.os }}-${{ runner.arch }}-pr${{ github.event.number }}-
 
       # Restores nothing when the stored cache is incomplete or from another Nx version.
       - name: Load Nx cache
@@ -103,7 +106,10 @@ jobs:
       - name: Check generated files and skill references
         run: bun run check-freshness
 
+      # An affected scope skips the slow Nx input tests: no Nx config changed.
       - name: Test the CI selection
+        env:
+          NX_SCOPE: ${{ steps.scope.outputs.mode }}
         run: bun test ./scripts/
 
       # Only the nightly run of v3: main has no API report. The commands are
