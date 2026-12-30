@@ -362,32 +362,123 @@ export const NarrowActionRtl: Story = {
   },
 };
 
-/** A one-line header (title and action only) stacks the same way, and a narrow card with no action is unchanged. */
+const LONG_TITLE = 'Deployments of the storefront and the worker in every production region';
+
+function OneLineCard({
+  testId,
+  width,
+  title = 'Deployments',
+  size,
+  border,
+  action = true,
+}: {
+  testId: string;
+  width: number;
+  title?: string;
+  size?: 'sm';
+  border?: boolean;
+  action?: boolean;
+}) {
+  return (
+    <Card size={size} style={{ width }} data-testid={testId}>
+      <CardHeader className={border ? 'border-b' : undefined}>
+        <CardTitle>{title}</CardTitle>
+        {action && (
+          <CardAction>
+            <Button size="sm" variant="outline">
+              View all
+            </Button>
+          </CardAction>
+        )}
+      </CardHeader>
+      {insightsBody}
+    </Card>
+  );
+}
+
+/**
+ * A header with only a title and an action is one 48px line (44px in the sm
+ * size) while the action fits beside the title. Below 20rem the action moves
+ * 8px under the title, and the header keeps the full card padding. A header
+ * with only a title stays one line at every width.
+ */
 export const NarrowActionOneLine: Story = {
   render: () => (
     <div className="flex flex-wrap items-start gap-6">
-      <Card className="w-[280px]">
-        <CardHeader className="border-b">
-          <CardTitle>Deployments</CardTitle>
-          <CardAction>
-            <Button size="sm" variant="ghost">
-              View all
-            </Button>
-          </CardAction>
-        </CardHeader>
-        {insightsBody}
-      </Card>
-      <Card className="w-[520px]">
-        <CardHeader className="border-b">
-          <CardTitle>Deployments</CardTitle>
-          <CardAction>
-            <Button size="sm" variant="ghost">
-              View all
-            </Button>
-          </CardAction>
-        </CardHeader>
-        {insightsBody}
-      </Card>
+      <OneLineCard testId="narrow" width={280} />
+      <OneLineCard testId="narrow-border" width={280} border />
+      <OneLineCard testId="narrow-long" width={280} title={LONG_TITLE} />
+      <OneLineCard testId="narrow-long-border" width={280} title={LONG_TITLE} border />
+      <OneLineCard testId="narrow-sm" width={280} size="sm" />
+      <OneLineCard testId="narrow-sm-border" width={280} size="sm" border />
+      <OneLineCard testId="narrow-title" width={280} action={false} />
+      <OneLineCard testId="narrow-title-border" width={280} action={false} border />
+      <OneLineCard testId="below-breakpoint" width={355} />
+      <OneLineCard testId="at-breakpoint" width={356} />
+      <OneLineCard testId="wide" width={520} />
+      <OneLineCard testId="wide-border" width={520} border />
+      <OneLineCard testId="wide-sm" width={520} size="sm" />
+      <OneLineCard testId="wide-sm-border" width={520} size="sm" border />
     </div>
   ),
+  play: async ({ canvasElement, step }) => {
+    const measure = (testId: string) => {
+      const card = canvasElement.querySelector<HTMLElement>(`[data-testid=${testId}]`);
+      if (!card) throw new Error(`${testId} not rendered`);
+      const rect = (slot: string) => card.querySelector(`[data-slot=${slot}]`)?.getBoundingClientRect();
+      const title = rect('card-title');
+      const header = rect('card-header');
+      const content = rect('card-content');
+      if (!title || !header || !content) throw new Error(`${testId} parts not rendered`);
+      const bordered = testId.endsWith('-border');
+      return {
+        top: card.getBoundingClientRect().top + card.clientTop,
+        title,
+        action: rect('card-action'),
+        // The end of the header row: its border, or the start of the content.
+        end: bordered ? header.bottom : content.top,
+        border: bordered ? 1 : 0,
+      };
+    };
+
+    const stacked = {
+      narrow: 16,
+      'narrow-border': 16,
+      'narrow-long': 16,
+      'narrow-long-border': 16,
+      'narrow-sm': 12,
+      'narrow-sm-border': 12,
+      'below-breakpoint': 16,
+    };
+    for (const [testId, padding] of Object.entries(stacked)) {
+      await step(`${testId}: the action sits 8px under the title`, async () => {
+        const { top, title, action, end, border } = measure(testId);
+        await expectPx(action && action.top - title.bottom, 8, `${testId}: title to action`);
+        await expectPx(title.top - top, padding, `${testId}: padding above the title`);
+        await expectPx(action && end - border - action.bottom, padding, `${testId}: padding below the action`);
+      });
+    }
+
+    const oneLine = {
+      'narrow-title': 48,
+      'narrow-title-border': 48,
+      'at-breakpoint': 48,
+      wide: 48,
+      'wide-border': 48,
+      'wide-sm': 44,
+      'wide-sm-border': 44,
+    };
+    for (const [testId, height] of Object.entries(oneLine)) {
+      await step(`${testId}: the header is one ${height}px line`, async () => {
+        const { top, title, action, end } = measure(testId);
+        await expectPx(end - top, height, `${testId}: header height`);
+        const middle = (title.top + title.bottom) / 2;
+        await expectPx(middle - top, height / 2, `${testId}: title centre`);
+        if (action) {
+          await expectPx((action.top + action.bottom) / 2, middle, `${testId}: action centre`);
+          await expect(action.left).toBeGreaterThanOrEqual(title.right);
+        }
+      });
+    }
+  },
 };
