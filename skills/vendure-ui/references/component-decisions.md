@@ -34,6 +34,13 @@ Before you build one of these by hand, use the component. Then read its section 
 | An ID in a monospace `<span>` with a copy button beside it | `IdChip` | IdChip |
 | An `<Input>` with an icon on top of it through absolute positioning and extra padding | `InputGroup` | InputGroup and PasswordInput |
 | A password input with an eye button that switches the type to "text" | `PasswordInput` | InputGroup and PasswordInput |
+| A div that only sets a flex column and a gap between components | `Stack` | Layout primitives |
+| A div that only sets a flex row and a gap between components | `Inline` | Layout primitives |
+| A grid with its own breakpoints for equal columns | `Grid` | Layout primitives |
+| An empty `flex-1` div, or `ml-auto` on the last item | `Spacer` | Layout primitives |
+| A div that only adds padding | `Inset` | Layout primitives |
+| A heading or paragraph with hand-picked type classes | `Text` | Layout primitives |
+| A rounded div with a surface background for plain content | `Surface` | Layout primitives |
 | A list row with a bare "Open" link, or a chevron that is the only link | `ListRowLink`, `ListRowChevron` | ListRow |
 | A flex row of `<div>`s with a title, meta text and actions | `ListRow` | ListRow |
 | An amount formatted with `toFixed` and a currency symbol | `Money` | Money |
@@ -630,6 +637,38 @@ Components: `IssuedSecret`.
 - **Stored secrets are SecretValue:** A secret the user can load again later, such as an environment variable value, is a SecretValue. IssuedSecret is only for a value the system shows once.
 
 Related decisions: `secret-value`, `anonymized-token`, `confirm-dialog`.
+## Layout primitives
+
+Use Stack, Inline, Grid, Spacer, Inset, Text and Surface between and around components, each with a fixed set of values.
+
+Components: `Stack`, `Inline`, `Grid`, `Spacer`, `Inset`, `Text`, `Surface`.
+
+- **Around components, not inside them:** The primitives set the space between existing components. A component with its own parts keeps its layout: form fields go in Field and FieldGroup, card content in the Card parts, a page title and its actions in PageHeader, dialog actions in DialogFooter.
+- **One scale, named steps:** The steps are none, tight (4px), control (8px), item (12px), field (16px), group (24px) and section (32px). They set the gap of Stack, Inline and Grid and the padding of Inset. Stack, Grid and Inset start at field, Inline at control. No primitive takes a className or a style.
+- **Rows and columns:** Stack is a column that stretches its children, Inline is a row that centers them. Only Inline takes `wrap`. Spacer takes the free space of a row or a column; the gap stays on both sides of it.
+- **Grid follows its own width:** Grid takes 2, 3 or 4 `columns`. A column is 16rem or more, so a narrow Grid shows fewer columns and ends at one, also in a wide window. Do not add breakpoints.
+- **Text: element and role are two choices:** Text needs `as` for the HTML element, so set the heading level by the page outline, and takes `variant` heading, body or caption for the look. `subdued` marks secondary information. A page title is a PageHeaderTitle and a panel title is a CardTitle.
+- **Surface is a background, not a panel:** Surface takes `level` inset, surface or raised, and `bordered`. It has no padding: put an Inset inside. Content with a title, actions or rows is a Card.
+
+**Choose:**
+
+- `Stack`: The components sit under each other.
+- `Inline`: The components sit side by side.
+- `Grid`: Peers sit in equal columns.
+- `Spacer`: What follows belongs at the end of the row.
+- `Inset`: Content needs padding on all sides.
+- `Text`: A heading, a paragraph or a note that no component owns.
+- `Surface`: Content needs a background level and no component fits.
+
+**Instead of:**
+
+- A div that only sets a flex column and a gap between components: use `Stack`.
+- A div that only sets a flex row and a gap between components: use `Inline`.
+- A grid with its own breakpoints for equal columns: use `Grid`.
+- An empty `flex-1` div, or `ml-auto` on the last item: use `Spacer`.
+- A div that only adds padding: use `Inset`.
+- A heading or paragraph with hand-picked type classes: use `Text`.
+- A rounded div with a surface background for plain content: use `Surface`.
 ## ListHeader
 
 Use list-page chrome without duplicating PageHeader or the DataTable engine.

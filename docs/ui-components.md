@@ -154,6 +154,11 @@ behavior you need instead of rebuilding it from atoms.
 
 ### Molecules
 
+#### Layout
+`stack`, `inline`, `grid`, `spacer`, `inset`, `text`, `surface`
+
+> **Layout primitives.** Components that set the space, type and background around other components, each with a fixed set of values. None takes `className` or `style`, also not from a spread object. A component with its own parts (Field and FieldGroup, Card, PageHeader, DialogFooter) keeps its layout. See [Layout primitives](#layout-primitives).
+
 #### Application structure
 `app-shell`, `page-header`, `skip-link`, `arrow-link`, `search-trigger`
 
@@ -530,6 +535,104 @@ import { Badge } from "@vendure-io/ui/components/atoms/badge";
 ```
 
 > **Breaking change in ui v2:** Badge's `default` variant is neutral (neutral-subtle), not solid brand. Solid brand is an explicit opt-in via `variant="brand"` and follows the same one-primary-per-view rule as Button. The `secondary` variant was removed — it was visually identical to the new neutral default; migrate `variant="secondary"` to no variant. State colors belong to `StatusBadge` and its tones, not to Badge variants.
+
+### Layout primitives
+
+`gap` on Stack, Inline and Grid and `padding` on Inset share one scale:
+
+| Name | Tailwind step | Size |
+| --- | --- | --- |
+| `none` | 0 | 0 |
+| `tight` | 1 | 4px |
+| `control` | 2 | 8px |
+| `item` | 3 | 12px |
+| `field` | 4 | 16px |
+| `group` | 6 | 24px |
+| `section` | 8 | 32px |
+
+| Component | Props | Defaults |
+| --- | --- | --- |
+| `Stack` | `gap`, `align` (`start`, `center`, `end`, `stretch`) | `field`, `stretch` |
+| `Inline` | `gap`, `align`, `wrap` | `control`, `center`, no wrap |
+| `Grid` | `columns` (2, 3, 4), `gap` | 2, `field` |
+| `Spacer` | none | |
+| `Inset` | `padding` | `field` |
+| `Text` | `as` (`h1` to `h6`, `p`, `span`, `div`), `variant` (`heading`, `body`, `caption`), `subdued` | `as` is required; `body`, not subdued |
+| `Surface` | `level` (`inset`, `surface`, `raised`), `bordered` | `surface`, no border |
+
+Each renders one element and keeps the order of its children. Except Spacer, each passes other HTML attributes (`id`, `aria-*`, event handlers, `ref`) on to that element.
+
+- **Grid** follows its own width, not the window's. A column is 16rem or more, so a narrow Grid shows fewer columns and ends at one. Long words break.
+- **Spacer** takes the free space of a Stack or an Inline. It has no children and is hidden from assistive technology. The gap of its parent stays on both sides of it.
+- **Text** uses the type roles `text-style-section-title`, `text-style-body` and `text-style-caption`. `subdued` text is `muted-foreground`. A page title is a `PageHeaderTitle`, a panel title is a `CardTitle`.
+- **Surface** takes the `inset`, `surface` or `surface-raised` slot, and `raised` adds `shadow-control`. It has no padding: put an Inset inside. Content with a title, actions or rows is a `Card`.
+
+A composed example:
+
+```tsx
+import { Button } from "@vendure-io/ui/components/atoms/button";
+import { Grid } from "@vendure-io/ui/components/molecules/grid";
+import { Inline } from "@vendure-io/ui/components/molecules/inline";
+import { Inset } from "@vendure-io/ui/components/molecules/inset";
+import { Spacer } from "@vendure-io/ui/components/molecules/spacer";
+import { Stack } from "@vendure-io/ui/components/molecules/stack";
+import { Surface } from "@vendure-io/ui/components/molecules/surface";
+import { Text } from "@vendure-io/ui/components/molecules/text";
+
+<Surface bordered>
+  <Inset padding="group">
+    <Stack gap="group">
+      <Inline wrap>
+        <Text as="h2" variant="heading">Fulfilment</Text>
+        <Spacer />
+        <Button variant="outline">Export</Button>
+      </Inline>
+      <Grid columns={3}>
+        {figures.map((figure) => (
+          <Surface key={figure.label} level="raised" bordered>
+            <Inset>
+              <Stack gap="tight">
+                <Text as="p" variant="caption" subdued>{figure.label}</Text>
+                <Text as="p" variant="heading">{figure.value}</Text>
+              </Stack>
+            </Inset>
+          </Surface>
+        ))}
+      </Grid>
+    </Stack>
+  </Inset>
+</Surface>
+```
+
+A profile picture control: 16px between the picture and its column, 12px between the actions and the hint, 8px between the actions. With one action, leave out the second button: no gap stays behind.
+
+```tsx
+import { Avatar, AvatarFallback, AvatarImage } from "@vendure-io/ui/components/atoms/avatar";
+import { Button } from "@vendure-io/ui/components/atoms/button";
+import { Inline } from "@vendure-io/ui/components/molecules/inline";
+import { Stack } from "@vendure-io/ui/components/molecules/stack";
+import { Text } from "@vendure-io/ui/components/molecules/text";
+
+<Inline gap="field">
+  <Avatar size="lg">
+    <AvatarImage src={picture} alt="" />
+    <AvatarFallback>AJ</AvatarFallback>
+  </Avatar>
+  <Stack gap="item" align="start">
+    <Inline>
+      <Button variant="outline" size="sm" onClick={choosePicture}>
+        {picture ? "Change picture" : "Upload picture"}
+      </Button>
+      {picture ? (
+        <Button variant="ghost" size="sm" onClick={removePicture}>
+          Remove
+        </Button>
+      ) : null}
+    </Inline>
+    <Text as="p" variant="caption" subdued>JPG or PNG, up to 2 MB.</Text>
+  </Stack>
+</Inline>
+```
 
 ### CountBadge
 
