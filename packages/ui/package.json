@@ -2,7 +2,7 @@
   "name": "@vendure-io/ui",
   "version": "3.0.0-next.19",
   "description": "React component library for Vendure, built on shadcn/ui and Tailwind v4",
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "homepage": "https://github.com/vendurehq/design/tree/main/packages/ui",
   "repository": {
     "type": "git",

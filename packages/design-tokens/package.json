@@ -2,7 +2,7 @@
   "name": "@vendure-io/design-tokens",
   "version": "3.0.0-next.6",
   "description": "Design tokens and Tailwind v4 CSS theme for the Vendure design system",
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "homepage": "https://github.com/vendurehq/design/tree/main/packages/design-tokens",
   "repository": {
     "type": "git",
@@ -24,7 +24,8 @@
     "dist",
     "src/css",
     "README.md",
-    "LICENSE.md"
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "dependencies": {
     "tailwindcss": "^4.1.18",
