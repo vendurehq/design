@@ -31,6 +31,9 @@ const messages = {
   'no-native-disclosure': /Do not use native details and summary/g,
   'no-native-dialog': /Do not use a native dialog/g,
   'no-native-progress': /Do not use a native progress element/g,
+  'prefer-inline': /Use <Inline/g,
+  'prefer-stack': /Use <Stack/g,
+  'prefer-inset': /Use <Inset/g,
 } as const;
 
 beforeAll(async () => {

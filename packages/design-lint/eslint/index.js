@@ -12,6 +12,9 @@ import {
   fontStyleKey,
   forbiddenColor,
   keywordStyleValue,
+  layoutClass,
+  layoutMessage,
+  layoutPrimitives,
   nativeControls,
   observerCall,
   observerProp,
@@ -342,7 +345,7 @@ function attributeStrings(node, strings = []) {
 
 /**
  * A rule that reports a JSX element once.
- * @param {{ description: string; messages: Record<string, string>; check: (element: any) => { messageId: string; node: any } | null | undefined }} options
+ * @param {{ description: string; messages: Record<string, string>; check: (element: any, context: import('eslint').Rule.RuleContext) => { messageId: string; node: any; data?: Record<string, string> } | null | undefined }} options
  * @returns {import('eslint').Rule.RuleModule}
  */
 function elementRule({ description, messages, check }) {
@@ -352,7 +355,7 @@ function elementRule({ description, messages, check }) {
       return {
         /** @param {any} element */
         JSXOpeningElement(element) {
-          const problem = check(element);
+          const problem = check(element, context);
           if (problem) {
             context.report(problem);
           }
@@ -591,6 +594,59 @@ const noNativeDisclosure = nativeControlRule('no-native-disclosure');
 const noNativeDialog = nativeControlRule('no-native-dialog');
 const noNativeProgress = nativeControlRule('no-native-progress');
 
+/**
+ * A rule that suggests a layout primitive, from its entry in `layoutPrimitives`.
+ * It reads the source text of the attribute, as the Biome plugin does.
+ * @param {string} rule
+ */
+function layoutRule(rule) {
+  const primitive = layoutPrimitives[rule];
+  /** @param {string} pattern */
+  const whole = (pattern) => new RegExp(`^(?:${pattern})$`);
+  const attributePattern = whole(primitive.attribute);
+  const repeated = whole(primitive.repeated);
+  const required = primitive.required.map(whole);
+  const props = primitive.props.map(({ name, options, fallback }) => ({
+    name,
+    options: options.map(({ token, text }) => ({ pattern: whole(layoutClass(token)), text })),
+    fallback,
+  }));
+  return elementRule({
+    description: primitive.description,
+    messages: { preferPrimitive: layoutMessage(primitive, (name) => `{{${name}}}`) },
+    check(element, context) {
+      const [attribute] = element.attributes;
+      if (
+        jsxName(element.name) !== 'div' ||
+        element.selfClosing ||
+        element.attributes.length !== 1 ||
+        attribute.type !== 'JSXAttribute'
+      ) {
+        return null;
+      }
+      const text = context.sourceCode.getText(attribute);
+      if (
+        !attributePattern.test(text) ||
+        repeated.test(text) ||
+        !required.every((pattern) => pattern.test(text))
+      ) {
+        return null;
+      }
+      const data = Object.fromEntries(
+        props.map(({ name, options, fallback }) => [
+          name,
+          options.find(({ pattern }) => pattern.test(text))?.text ?? fallback,
+        ]),
+      );
+      return { messageId: 'preferPrimitive', node: attribute, data };
+    },
+  });
+}
+
+const preferInline = layoutRule('prefer-inline');
+const preferStack = layoutRule('prefer-stack');
+const preferInset = layoutRule('prefer-inset');
+
 // The recommended config refers to the plugin. Fill it after the plugin exists.
 /** @type {import('eslint').Linter.Config[]} */
 const recommended = [];
@@ -622,6 +678,9 @@ const plugin = {
     'no-native-disclosure': noNativeDisclosure,
     'no-native-dialog': noNativeDialog,
     'no-native-progress': noNativeProgress,
+    'prefer-inline': preferInline,
+    'prefer-stack': preferStack,
+    'prefer-inset': preferInset,
   },
   // TypeScript 7 cannot name the inferred type of `recommended` in declarations.
   configs: /** @type {{ recommended: import('eslint').Linter.Config[] }} */ ({ recommended }),
@@ -656,6 +715,10 @@ recommended.push({
     '@vendure-io/design/no-native-disclosure': 'error',
     '@vendure-io/design/no-native-dialog': 'error',
     '@vendure-io/design/no-native-progress': 'error',
+    // Suggestions: the div is valid code, so they warn.
+    '@vendure-io/design/prefer-inline': 'warn',
+    '@vendure-io/design/prefer-stack': 'warn',
+    '@vendure-io/design/prefer-inset': 'warn',
   },
 });
 
@@ -683,4 +746,7 @@ export {
   noRawRadius,
   noRawShadow,
   noRawSpacing,
+  preferInline,
+  preferInset,
+  preferStack,
 };

@@ -1,0 +1,35 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Suggests Stack for a div with children whose only attribute is a static
+// className, when each class has an equal in the props of Stack. Another
+// class, a variant, a step off the scale or two classes of one kind ends the match.
+JsxOpeningElement(name=$name, attributes=$attributes) where {
+  $name <: r"^div$",
+  $attributes <: [JsxAttribute() as $only],
+  $only <: r"className[ \t\r\n]*=[ \t\r\n]*(?:\"[ \t\r\n]*(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch)(?:[ \t\r\n]+(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch))*[ \t\r\n]*\"|'[ \t\r\n]*(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch)(?:[ \t\r\n]+(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch))*[ \t\r\n]*'|\{[ \t\r\n]*(?:\"[ \t\r\n]*(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch)(?:[ \t\r\n]+(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch))*[ \t\r\n]*\"|'[ \t\r\n]*(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch)(?:[ \t\r\n]+(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch))*[ \t\r\n]*'|`[ \t\r\n]*(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch)(?:[ \t\r\n]+(?:flex|flex-col|gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8|items-start|items-center|items-end|items-stretch))*[ \t\r\n]*`)[ \t\r\n]*\})",
+  not $only <: r"[\s\S]*[ \t\r\n'\"`](?:(?:flex)(?:[ \t\r\n'\"`][\s\S]*)?[ \t\r\n'\"`](?:flex)|(?:flex-col)(?:[ \t\r\n'\"`][\s\S]*)?[ \t\r\n'\"`](?:flex-col)|(?:gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8)(?:[ \t\r\n'\"`][\s\S]*)?[ \t\r\n'\"`](?:gap-0|gap-1|gap-2|gap-3|gap-4|gap-6|gap-8)|(?:items-start|items-center|items-end|items-stretch)(?:[ \t\r\n'\"`][\s\S]*)?[ \t\r\n'\"`](?:items-start|items-center|items-end|items-stretch))[ \t\r\n'\"`][\s\S]*",
+  $only <: r"[\s\S]*[ \t\r\n'\"`]flex[ \t\r\n'\"`][\s\S]*",
+  $only <: r"[\s\S]*[ \t\r\n'\"`]flex-col[ \t\r\n'\"`][\s\S]*",
+  or {
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-0[ \t\r\n'\"`][\s\S]*", $gap = " gap='none'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-1[ \t\r\n'\"`][\s\S]*", $gap = " gap='tight'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-2[ \t\r\n'\"`][\s\S]*", $gap = " gap='control'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-3[ \t\r\n'\"`][\s\S]*", $gap = " gap='item'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-4[ \t\r\n'\"`][\s\S]*", $gap = " gap='field'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-6[ \t\r\n'\"`][\s\S]*", $gap = " gap='group'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]gap-8[ \t\r\n'\"`][\s\S]*", $gap = " gap='section'" },
+    $gap = " gap='none'"
+  },
+  or {
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]items-start[ \t\r\n'\"`][\s\S]*", $align = " align='start'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]items-center[ \t\r\n'\"`][\s\S]*", $align = " align='center'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]items-end[ \t\r\n'\"`][\s\S]*", $align = " align='end'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]items-stretch[ \t\r\n'\"`][\s\S]*", $align = " align='stretch'" },
+    $align = " align='stretch'"
+  },
+  register_diagnostic(span=$only, message=`Use <Stack$gap$align> for this layout.`, severity="error")
+}
