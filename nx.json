@@ -5,10 +5,10 @@
   "cacheDirectory": ".nx/cache",
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": [
+    "sharedGlobals": ["toolchain", "{workspaceRoot}/bun.lock"],
+    "toolchain": [
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/bunfig.toml",
-      "{workspaceRoot}/bun.lock",
       { "runtime": "bun --version" }
     ],
     "production": [
@@ -19,7 +19,24 @@
       "!{projectRoot}/visual/**/*",
       "!{projectRoot}/playwright.config.ts"
     ],
-    "biome": ["{workspaceRoot}/biome.json", "{workspaceRoot}/packages/design-lint/biome/**/*"]
+    "biome": [
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/biome.json",
+      "{workspaceRoot}/packages/design-lint/biome/**/*",
+      {
+        "externalDependencies": [
+          "@biomejs/biome",
+          "@biomejs/cli-darwin-arm64",
+          "@biomejs/cli-darwin-x64",
+          "@biomejs/cli-linux-arm64",
+          "@biomejs/cli-linux-arm64-musl",
+          "@biomejs/cli-linux-x64",
+          "@biomejs/cli-linux-x64-musl",
+          "@biomejs/cli-win32-arm64",
+          "@biomejs/cli-win32-x64"
+        ]
+      }
+    ]
   },
   "targetDefaults": {
     "build": {
@@ -29,7 +46,7 @@
       "cache": true
     },
     "lint": {
-      "inputs": ["default", "biome"],
+      "inputs": ["{projectRoot}/**/*", "toolchain", "biome"],
       "cache": true
     },
     "check-types": {

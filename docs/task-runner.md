@@ -55,9 +55,10 @@ Nx keeps the cache in `.nx/cache` and its task database in `.nx/workspace-data`.
 A cached target runs again when one of these inputs changes:
 
 - a file in the package, or in a package that it depends on (`lint` reads only its own package). `build` does not read test files, Markdown files, `visual/` or `playwright.config.ts` (the `production` input).
-- `tsconfig.base.json`, `bunfig.toml` or `bun.lock`
+- `tsconfig.base.json` or `bunfig.toml`
+- `bun.lock`, but not for each `lint`, see [Lint and the lockfile](#lint-and-the-lockfile)
 - the Bun version (`bun --version`)
-- for `lint`: `biome.json` and `packages/design-lint/biome/`. The Storybook lint also reads `packages/ui/stories/`.
+- for `lint`: the root `package.json`, `biome.json`, `packages/design-lint/biome/` and the Biome packages in `bun.lock`. The Storybook lint also reads `packages/ui/stories/` and `packages/ui/package.json`.
 - the arguments of the command, for example `--stats-json`
 
 A failed target is not kept as a pass. A change to `docs/` or to another file outside the packages does not run a cached target again.
@@ -65,6 +66,22 @@ A failed target is not kept as a pass. A change to `docs/` or to another file ou
 `check-freshness` and `pack:check` read the Git state or write files, so they always run.
 
 To run a target without the cache, add `--skip-nx-cache`. To remove the cache of your checkout, delete `.nx/cache` and `.nx/workspace-data`.
+
+### Lint and the lockfile
+
+The `lint` tasks of `ui`, `design-tokens` and `storybook` run only Biome. They do not read `bun.lock` as a file, so a change to another package keeps their results. The `biome` input in `nx.json` names what can change a result:
+
+- `externalDependencies` lists `@biomejs/biome` and its platform packages. Nx takes the version, the integrity hash and the patch of each one from `bun.lock`. Nx 24 does not follow the dependencies of a listed package for Bun, so each platform package is in the list.
+- the root `package.json`, which holds overrides and patches. Biome also reads it, and the `package.json` of the linted files, to select rules.
+
+All other cached tasks read all of `bun.lock`:
+
+- `build`, `check-types` and `test` load many packages, and also type packages that no import names.
+- `design-lint:lint` uses the Biome that `packages/design-lint/package.json` declares. `bun.lock` can hold a second Biome version for it, and `externalDependencies` finds only the version of the root. `packages/design-lint/project.json` keeps the lockfile input. Do the same for a package that gets its own `@biomejs/biome` dependency.
+
+`nx affected` still selects each `lint` task when `bun.lock` changes. The task then takes its result from the cache if its inputs are the same.
+
+`scripts/nx-lint-inputs.test.ts` runs the lint tasks on copies of this workspace with a restored cache. It checks which tasks run again after a change to an unrelated package, a Biome package, a manifest or a source file. It also fails when the list and `bun.lock` name different Biome packages, or when another cached task stops reading `bun.lock`.
 
 ## CI
 
@@ -104,11 +121,11 @@ On a pull request, the `CI` job keeps the Nx cache between runs. A new push take
 
 Other data of `.nx/workspace-data`, such as the project graph and the file map, stays on the runner. The job has no secrets, and the cache holds no browser or Git data. The `ui` unit tests of `scripts/test-ui-changed.ts` do not use Nx, so they always run.
 
-`actions/cache` stores the folder when its entries changed. The key holds the runner OS and architecture, the pull request number, a hash of `bun.lock` and the run ID and attempt, so a run never changes an existing entry. A run takes the newest entry of the same pull request and lockfile. GitHub gives a pull request run access to the entries of its own merge ref and of the base branch. Other pull requests, and the workflows that run on `main` or on a tag, cannot read the entries of a pull request. Nothing writes entries for `main`, so the first run of a pull request starts empty. The nightly run does not restore or save the cache, so it runs all tasks.
+`actions/cache` stores the folder when its entries changed. The key holds the runner OS and architecture, the pull request number, a hash of `bun.lock` and the run ID and attempt, so a run never changes an existing entry. A run takes the newest entry of the same pull request and lockfile. If there is none, it takes the newest entry of the same pull request with another lockfile. That is safe because the task hashes hold the lockfile or the packages that the task uses: Nx runs a task again when they changed. GitHub gives a pull request run access to the entries of its own merge ref and of the base branch. Other pull requests, and the workflows that run on `main` or on a tag, cannot read the entries of a pull request. Nothing writes entries for `main`, so the first run of a pull request starts empty. The nightly run does not restore or save the cache, so it runs all tasks.
 
 `scripts/nx-ci-cache.ts restore` runs before Nx. It restores nothing, and Nx runs all selected tasks, when there is no entry, when the Nx version differs, when the database fails the SQLite integrity check, or when the folder does not hold exactly the manifest, the database and one entry folder and one terminal output file for each hash. The manifest must name the database `<NX_DB_NAME>-v<number>.db` and list each hash once, as a decimal number, because the hashes become paths. Then it also deletes the folder, so that the save step writes a complete copy.
 
-By default, Nx names the task database after the machine ID, so a new runner does not open a restored database. The job sets `NX_DB_NAME=ci`, so Nx opens `.nx/workspace-data/ci-v<schema>.db` on each runner. The schema number comes from Nx, so a new Nx version can change it. A new Nx version changes `bun.lock` and so the key.
+By default, Nx names the task database after the machine ID, so a new runner does not open a restored database. The job sets `NX_DB_NAME=ci`, so Nx opens `.nx/workspace-data/ci-v<schema>.db` on each runner. The schema number comes from Nx, so a new Nx version can change it. A new Nx version changes `bun.lock`, but the fallback can still find an entry of the old version. The version check of the restore then rejects it.
 
 The stored folder holds a few MB. The save and the restore each take a few seconds. The pull request that added the cache lists the measurements.
 
@@ -117,7 +134,7 @@ The stored folder holds a few MB. The save and the restore each take a few secon
 Limits:
 
 - The cache helps when a push does not change the inputs of a task. A push that changes `packages/ui/src` builds Storybook again.
-- A change to `bun.lock` starts with an empty cache.
+- After a change to `bun.lock`, only the `lint` tasks of `ui`, `design-tokens` and `storybook` can come from the cache. A change to a Biome package or to the root `package.json` runs them again too.
 - GitHub removes an entry after 7 days without use, and the oldest entries when the repository has more than 10 GB.
 - Each run with new entries writes one more cache entry of a few MB.
 

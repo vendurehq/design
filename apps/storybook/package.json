@@ -33,8 +33,10 @@
       },
       "lint": {
         "inputs": [
-          "default",
+          "{projectRoot}/**/*",
+          "toolchain",
           "biome",
+          "{workspaceRoot}/packages/ui/package.json",
           "{workspaceRoot}/packages/ui/stories/**/*"
         ]
       }
