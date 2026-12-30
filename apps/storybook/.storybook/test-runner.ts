@@ -456,11 +456,6 @@ const config: TestRunnerConfig = {
     );
     if (!injected) {
       await injectAxe(page);
-      // Placeholder text is a hint, not content: the v3 look sets it in
-      // `faint-foreground`, below 4.5:1. Fields mark it with `data-placeholder`
-      // (Select, Combobox and the date pickers; a native ::placeholder is never
-      // scanned), so the contrast rule skips it. All other text is still checked.
-      //
       // Base UI renders focus guards (`[data-base-ui-focus-guard]`) around some
       // popups, such as the open NavigationMenu. They are aria-hidden and
       // tabbable on purpose: they catch Tab at the popup edge and move focus into
@@ -469,7 +464,6 @@ const config: TestRunnerConfig = {
       // skips them.
       await configureAxe(page, {
         rules: [
-          { id: 'color-contrast', selector: '*:not([data-placeholder])' },
           {
             id: 'aria-hidden-focus',
             selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])',

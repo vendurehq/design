@@ -45,8 +45,8 @@ export const tokenGuidance = [
         body: 'Use foreground for primary text, foreground-secondary for supporting text such as descriptions and table values, and muted-foreground for the lowest emphasis. secondary-foreground is only the text on a secondary fill.',
       },
       {
-        title: 'Placeholders are fainter than muted text',
-        body: 'Use faint-foreground for placeholder text in a field, native or shown as text by a select, combobox or date picker. It is below 4.5:1, so never use it for text a user must read.',
+        title: 'Input hints are faint, picker prompts are muted',
+        body: 'Use faint-foreground for the native placeholder of an input or textarea, also in a search field. Use muted-foreground for the prompt that an empty select, combobox or date picker shows as text: the user reads it to know what to pick. faint-foreground is below 4.5:1, so never use it for text a user must read.',
       },
       {
         title: 'Brand marks are non-text',

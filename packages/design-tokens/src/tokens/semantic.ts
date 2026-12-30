@@ -53,8 +53,8 @@ export const lightTheme = {
   // and `secondary` fills (kbd, avatar fallback, chips) and on the `accent`
   // hover fill (menu and list rows), and holds 4.5:1 there.
   'muted-foreground': 'oklch(0.505 0.005 231)',
-  // Placeholder text: fainter than `muted-foreground`, a hint and not content.
-  // Below 4.5:1, so never for text a user must read.
+  // Input hints (a native `::placeholder`): fainter than `muted-foreground`, a
+  // hint and not content. Below 4.5:1, so never for text a user must read.
   'faint-foreground': neutral[400],
   accent: 'color-mix(in oklab, var(--foreground) 8.5%, transparent)',
   'accent-foreground': neutral[900],

@@ -114,7 +114,7 @@ function DatePicker(allProps: DatePickerProps) {
           <CalendarIcon />
           <span
             data-placeholder={selected ? undefined : ''}
-            className={cn('truncate', !selected && 'text-faint-foreground')}
+            className={cn('truncate', !selected && 'text-muted-foreground')}
           >
             {selected ? formatDateLabel(selected, locale) : placeholderText}
           </span>

@@ -132,7 +132,7 @@ function DateRangePicker(allProps: DateRangePickerProps) {
           <CalendarRangeIcon />
           <span
             data-placeholder={hasValue ? undefined : ''}
-            className={cn('truncate', !hasValue && 'text-faint-foreground')}
+            className={cn('truncate', !hasValue && 'text-muted-foreground')}
           >
             {selected.from
               ? formatDateRangeLabel(selected.from, selected.to, locale)

@@ -456,8 +456,15 @@ for (const [themeName, theme] of Object.entries(themes)) {
         });
       }
 
-      // Placeholder text sits on the field fill (`field`). It is a hint, not
-      // content, so it reads fainter than muted text but stays visible.
+      // The prompt of an empty picker is muted text on the field fill (`field`).
+      test(`muted-foreground on field over ${surface} >= 4.5`, () => {
+        expect(contrastOf(theme, 'muted-foreground', 'field', surface)).toBeGreaterThanOrEqual(
+          MIN_CONTRAST,
+        );
+      });
+
+      // An input hint (a native ::placeholder) also sits on the field fill. It
+      // is not content, so it reads fainter than muted text but stays visible.
       test(`faint-foreground on field over ${surface} is fainter than muted-foreground, >= 2`, () => {
         const faint = contrastOf(theme, 'faint-foreground', 'field', surface);
         expect(faint).toBeLessThan(contrastOf(theme, 'muted-foreground', 'field', surface));

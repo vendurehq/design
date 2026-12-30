@@ -497,14 +497,14 @@ export const FieldLook: Story = {
       await expect(Math.round(select.getBoundingClientRect().right - chevron.getBoundingClientRect().right)).toBe(10);
     }
 
-    // A placeholder shown as text is as faint as a native one.
-    probe.className = 'text-faint-foreground';
-    const faint = getComputedStyle(probe).color;
-    for (const placeholder of [
+    // The prompt of an empty picker is muted text.
+    probe.className = 'text-muted-foreground';
+    const muted = getComputedStyle(probe).color;
+    for (const prompt of [
       canvas.getByText('Currency'),
       canvas.getByText('Pick a date'),
     ]) {
-      await expect(getComputedStyle(placeholder).color).toBe(faint);
+      await expect(getComputedStyle(prompt).color).toBe(muted);
     }
 
     // An invalid control in an InputGroup turns the group's hairline red and

@@ -97,7 +97,7 @@ All colors use the OKLCH color space for perceptual uniformity.
 - `secondary`, `secondary-foreground` — Secondary actions
 - `muted`, `muted-foreground` — Muted/disabled elements
 - `field` — The fill of a text field: Input, Textarea, Select, Combobox, NativeSelect, InputGroup, InputOTP and the date pickers (`bg-field`). In light mode it is lighter than `muted` (the foreground at 3%, against 5.5%), so an enabled field on a white card does not read as disabled. In dark mode it is the `muted` value. A disabled field is the same fill at half opacity
-- `faint-foreground` — Placeholder text in a field: a native `::placeholder` (`placeholder:text-faint-foreground`), and the placeholder that Select, Combobox and the date pickers show as text. It is fainter than `muted-foreground` and below 4.5:1, so never use it for text a user must read. Mark placeholder text with `data-placeholder`; the Storybook a11y scan skips it for contrast
+- `faint-foreground` — Input hints: a native `::placeholder` (`placeholder:text-faint-foreground`) in an input, textarea or search field. It is fainter than `muted-foreground` and below 4.5:1, so never use it for text a user must read. The prompt that an empty Select, Combobox or date picker shows as text is not a hint: it uses `muted-foreground`
 - `accent`, `accent-foreground` — The hover step for a control that already rests on `muted`, such as an IdChip
 - `destructive`, `destructive-foreground` — Destructive/error states
 - `success`, `success-foreground` — Success states
