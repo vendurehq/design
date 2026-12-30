@@ -123,7 +123,6 @@ Some files cannot use the design-system scales. Exclude them by path in your lin
 | Email template | Mail clients do not support CSS variables reliably, and the theme stylesheet is not loaded. Styles are literal and inline. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font`. Add `no-native-title`, `no-hand-built-description-list` or another `no-native-*` rule only when a template needs the raw element. |
 | Generated image, such as an Open Graph image or a badge | The renderer draws outside the page, without the theme stylesheet. | `no-raw-colors`, `no-raw-font-sizes`, `no-raw-radius`, `no-raw-shadow`, `no-raw-spacing`, `no-raw-font` |
 | Artwork, such as a brand logo or an illustration with fixed colors | The colors are part of the picture and do not follow the theme. | `no-raw-colors` |
-
 | Page that must work without client JavaScript, such as a static error page | The design-system controls need JavaScript. | The `no-native-*` rule of each native control on the page |
 | Wrapper that builds a control on the native element, such as a design-system package | It renders the element that the rules reject in other files. | The `no-native-*` rule of that element |
 

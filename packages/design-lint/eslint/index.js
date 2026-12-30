@@ -550,7 +550,11 @@ function staticString(value) {
  * @param {string} rule
  */
 function nativeControlRule(rule) {
-  const { description, parts } = nativeControls[rule];
+  const { description } = nativeControls[rule];
+  const parts = nativeControls[rule].parts.map((part) => ({
+    ...part,
+    element: new RegExp(part.element),
+  }));
   return elementRule({
     description,
     messages: Object.fromEntries(parts.map(({ message }, index) => [`native${index}`, message])),
@@ -560,7 +564,7 @@ function nativeControlRule(rule) {
         return null;
       }
       for (const [index, part] of parts.entries()) {
-        if (!new RegExp(part.element).test(name)) {
+        if (!part.element.test(name)) {
           continue;
         }
         const attribute = part.attribute && jsxAttribute(element, part.attribute);
