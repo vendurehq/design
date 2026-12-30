@@ -49,6 +49,12 @@
 - `@vendure-io/design-lint/biome/no-raw-shadow-warn` → `./biome/no-raw-shadow-warn.grit`
 - `@vendure-io/design-lint/biome/no-raw-spacing` → `./biome/no-raw-spacing.grit`
 - `@vendure-io/design-lint/biome/no-raw-spacing-warn` → `./biome/no-raw-spacing-warn.grit`
+- `@vendure-io/design-lint/biome/prefer-inline` → `./biome/prefer-inline.grit`
+- `@vendure-io/design-lint/biome/prefer-inline-warn` → `./biome/prefer-inline-warn.grit`
+- `@vendure-io/design-lint/biome/prefer-inset` → `./biome/prefer-inset.grit`
+- `@vendure-io/design-lint/biome/prefer-inset-warn` → `./biome/prefer-inset-warn.grit`
+- `@vendure-io/design-lint/biome/prefer-stack` → `./biome/prefer-stack.grit`
+- `@vendure-io/design-lint/biome/prefer-stack-warn` → `./biome/prefer-stack-warn.grit`
 - `@vendure-io/design-lint/eslint` → `./eslint/index.js`
 
 ## `@vendure-io/design-lint`
@@ -85,6 +91,9 @@ declare const noNativeRange: import("eslint").Rule.RuleModule;
 declare const noNativeDisclosure: import("eslint").Rule.RuleModule;
 declare const noNativeDialog: import("eslint").Rule.RuleModule;
 declare const noNativeProgress: import("eslint").Rule.RuleModule;
+declare const preferInline: import("eslint").Rule.RuleModule;
+declare const preferStack: import("eslint").Rule.RuleModule;
+declare const preferInset: import("eslint").Rule.RuleModule;
 declare const plugin: {
     meta: {
         name: string;
@@ -112,13 +121,16 @@ declare const plugin: {
         'no-native-disclosure': import("eslint").Rule.RuleModule;
         'no-native-dialog': import("eslint").Rule.RuleModule;
         'no-native-progress': import("eslint").Rule.RuleModule;
+        'prefer-inline': import("eslint").Rule.RuleModule;
+        'prefer-stack': import("eslint").Rule.RuleModule;
+        'prefer-inset': import("eslint").Rule.RuleModule;
     };
     configs: {
         recommended: import('eslint').Linter.Config[];
     };
 };
 export default plugin;
-export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, preferInline, preferInset, preferStack, };
 ```
 
 ## `@vendure-io/design-lint/eslint`
@@ -155,6 +167,9 @@ declare const noNativeRange: import("eslint").Rule.RuleModule;
 declare const noNativeDisclosure: import("eslint").Rule.RuleModule;
 declare const noNativeDialog: import("eslint").Rule.RuleModule;
 declare const noNativeProgress: import("eslint").Rule.RuleModule;
+declare const preferInline: import("eslint").Rule.RuleModule;
+declare const preferStack: import("eslint").Rule.RuleModule;
+declare const preferInset: import("eslint").Rule.RuleModule;
 declare const plugin: {
     meta: {
         name: string;
@@ -182,11 +197,14 @@ declare const plugin: {
         'no-native-disclosure': import("eslint").Rule.RuleModule;
         'no-native-dialog': import("eslint").Rule.RuleModule;
         'no-native-progress': import("eslint").Rule.RuleModule;
+        'prefer-inline': import("eslint").Rule.RuleModule;
+        'prefer-stack': import("eslint").Rule.RuleModule;
+        'prefer-inset': import("eslint").Rule.RuleModule;
     };
     configs: {
         recommended: import('eslint').Linter.Config[];
     };
 };
 export default plugin;
-export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, };
+export { noCommandInPopover, noDialogWidthClass, noHandBuiltDescriptionList, noHandDrawnSpinnerOrKbd, noHandDrawnTimelineMarker, noHandRoundedAvatar, noNativeCheckbox, noNativeDatalist, noNativeDateInput, noNativeDialog, noNativeDisclosure, noNativeProgress, noNativeRadio, noNativeRange, noNativeSelect, noNativeTitle, noRawColors, noRawFont, noRawFontSizes, noRawRadius, noRawShadow, noRawSpacing, preferInline, preferInset, preferStack, };
 ```

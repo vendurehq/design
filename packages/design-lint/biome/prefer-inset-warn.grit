@@ -1,0 +1,26 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// AUTO-GENERATED — do not edit manually. Run `bun scripts/generate-grit.ts`.
+// Mirrors eslint/index.js.
+//
+// Suggests Inset for a div with children whose only attribute is a static
+// className, when each class has an equal in the props of Inset. Another
+// class, a variant, a step off the scale or two classes of one kind ends the match.
+JsxOpeningElement(name=$name, attributes=$attributes) where {
+  $name <: r"^div$",
+  $attributes <: [JsxAttribute() as $only],
+  $only <: r"className[ \t\r\n]*=[ \t\r\n]*(?:\"[ \t\r\n]*(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n]+(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))*[ \t\r\n]*\"|'[ \t\r\n]*(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n]+(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))*[ \t\r\n]*'|\{[ \t\r\n]*(?:\"[ \t\r\n]*(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n]+(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))*[ \t\r\n]*\"|'[ \t\r\n]*(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n]+(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))*[ \t\r\n]*'|`[ \t\r\n]*(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n]+(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))*[ \t\r\n]*`)[ \t\r\n]*\})",
+  not $only <: r"[\s\S]*[ \t\r\n'\"`](?:(?:p-0|p-1|p-2|p-3|p-4|p-6|p-8)(?:[ \t\r\n'\"`][\s\S]*)?[ \t\r\n'\"`](?:p-0|p-1|p-2|p-3|p-4|p-6|p-8))[ \t\r\n'\"`][\s\S]*",
+  or {
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-0[ \t\r\n'\"`][\s\S]*", $padding = " padding='none'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-1[ \t\r\n'\"`][\s\S]*", $padding = " padding='tight'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-2[ \t\r\n'\"`][\s\S]*", $padding = " padding='control'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-3[ \t\r\n'\"`][\s\S]*", $padding = " padding='item'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-4[ \t\r\n'\"`][\s\S]*", $padding = " padding='field'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-6[ \t\r\n'\"`][\s\S]*", $padding = " padding='group'" },
+    and { $only <: r"[\s\S]*[ \t\r\n'\"`]p-8[ \t\r\n'\"`][\s\S]*", $padding = " padding='section'" },
+    $padding = " padding='none'"
+  },
+  register_diagnostic(span=$only, message=`Use <Inset$padding> for this layout.`, severity="warn")
+}

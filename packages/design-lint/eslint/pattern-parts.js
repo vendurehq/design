@@ -294,3 +294,115 @@ export const nativeControls = {
     ],
   },
 };
+
+// The rules that suggest a layout primitive. One table drives both engines. The
+// names and steps are those of packages/ui/src/lib/layout-variants.ts.
+export const layoutSpaces = {
+  none: 0,
+  tight: 1,
+  control: 2,
+  item: 3,
+  field: 4,
+  group: 6,
+  section: 8,
+};
+export const layoutAligns = ['start', 'center', 'end', 'stretch'];
+
+// A prop of the primitive: the text to print for each class, and the text to
+// print when none of the classes is there. A flex row or column without an
+// items- class stretches its children, also where the default of the primitive
+// is another alignment, so each message prints the gap and the alignment.
+/** @typedef {{ name: string; options: { token: string; text: string }[]; fallback: string }} LayoutProp */
+
+/** @param {string} name @param {string} utility @returns {LayoutProp} */
+const spaceProp = (name, utility) => ({
+  name,
+  options: Object.entries(layoutSpaces).map(([space, step]) => ({
+    token: `${utility}-${step}`,
+    text: ` ${name}='${space}'`,
+  })),
+  fallback: ` ${name}='none'`,
+});
+
+/** @type {LayoutProp} */
+const alignProp = {
+  name: 'align',
+  options: layoutAligns.map((align) => ({ token: `items-${align}`, text: ` align='${align}'` })),
+  fallback: " align='stretch'",
+};
+
+/** @type {LayoutProp} */
+const wrapProp = {
+  name: 'wrap',
+  options: [{ token: 'flex-wrap', text: ' wrap' }],
+  fallback: '',
+};
+
+const layoutSpace = '[ \\t\\r\\n]';
+const layoutEdge = `[ \\t\\r\\n${quotes}]`;
+const anyText = '[\\s\\S]*';
+
+/**
+ * The pattern of a className attribute that holds the class.
+ * @param {string} token
+ */
+export const layoutClass = (token) => `${anyText}${layoutEdge}${token}${layoutEdge}${anyText}`;
+
+/**
+ * @param {{ component: string; description: string; required: string[]; optional?: string[]; props: LayoutProp[] }} options
+ */
+function layoutPrimitive({ component, description, required, optional = [], props }) {
+  const tokens = props.flatMap(({ options }) => options.map(({ token }) => token));
+  const classes = `(?:${[...required, ...optional, ...tokens].join('|')})`;
+  const list = `${layoutSpace}*${classes}(?:${layoutSpace}+${classes})*${layoutSpace}*`;
+  const quoted = `"${list}"|'${list}'`;
+  // Two classes of one group compete, such as gap-2 and gap-4.
+  const groups = [
+    ...[...required, ...optional].map((token) => [token]),
+    ...props.map(({ options }) => options.map(({ token }) => token)),
+  ].map((group) => `(?:${group.join('|')})`);
+  const repeated = groups
+    .map((group) => `${group}(?:${layoutEdge}${anyText})?${layoutEdge}${group}`)
+    .join('|');
+  return {
+    component,
+    description,
+    // Each pattern must match the whole text of the attribute, in both engines.
+    attribute: `className${layoutSpace}*=${layoutSpace}*(?:${quoted}|\\{${layoutSpace}*(?:${quoted}|\`${list}\`)${layoutSpace}*\\})`,
+    repeated: layoutClass(`(?:${repeated})`),
+    required: required.map(layoutClass),
+    props,
+  };
+}
+
+/** @type {Record<string, ReturnType<typeof layoutPrimitive>>} */
+export const layoutPrimitives = {
+  'prefer-inline': layoutPrimitive({
+    component: 'Inline',
+    description: 'Suggest Inline instead of a div that is only a flex row.',
+    required: ['flex'],
+    optional: ['flex-row'],
+    props: [spaceProp('gap', 'gap'), alignProp, wrapProp],
+  }),
+  'prefer-stack': layoutPrimitive({
+    component: 'Stack',
+    description: 'Suggest Stack instead of a div that is only a flex column.',
+    required: ['flex', 'flex-col'],
+    props: [spaceProp('gap', 'gap'), alignProp],
+  }),
+  'prefer-inset': layoutPrimitive({
+    component: 'Inset',
+    description: 'Suggest Inset instead of a div that is only uniform padding.',
+    required: [],
+    props: [spaceProp('padding', 'p')],
+  }),
+};
+
+/**
+ * The message of a layout rule, with a placeholder for each prop. It names no
+ * import path: a Dashboard extension imports from another package than an app.
+ * @param {ReturnType<typeof layoutPrimitive>} primitive
+ * @param {(name: string) => string} placeholder
+ */
+export const layoutMessage = ({ component, props }, placeholder) =>
+  `Use <${component}${props.map(({ name }) => placeholder(name)).join('')}> for this layout.`;

@@ -1528,7 +1528,7 @@ The old API no longer works, or it gives a different result. Change each call si
 
 `design-lint` has its own version. It ships with the 3.0 tokens.
 
-- `configs.recommended` turns on 22 rules. 1.0 had only `no-raw-colors`. All report errors, except `no-hand-drawn-timeline-marker`, which warns. The [package README](../packages/design-lint/README.md) lists them and the files to exclude. Fix the reported code, or turn a rule off in your config. Nine of the rules reject a native control, such as `select` or `<input type="date">`, and name the component to use. ([design#454], [design#476])
+- `configs.recommended` turns on 25 rules. 1.0 had only `no-raw-colors`. All report errors, except `no-hand-drawn-timeline-marker`, `prefer-inline`, `prefer-stack` and `prefer-inset`, which warn. The three `prefer-*` rules suggest a layout primitive for a `div` that only sets a layout. The [package README](../packages/design-lint/README.md) lists them and the files to exclude. Fix the reported code, or turn a rule off in your config. Nine of the rules reject a native control, such as `select` or `<input type="date">`, and name the component to use. ([design#454], [design#476])
 
 ### Deprecated in 3.0, removed in 4.0
 

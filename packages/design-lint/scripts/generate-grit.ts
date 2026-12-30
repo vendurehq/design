@@ -14,6 +14,9 @@ import {
   fontStyleKey,
   forbiddenColor,
   keywordStyleValue,
+  layoutClass,
+  layoutMessage,
+  layoutPrimitives,
   type NativeControlPart,
   nativeControls,
   observerCall,
@@ -399,6 +402,42 @@ or {
 }
 `;
 
+// Biome matches a regex against the whole text of the attribute, like the ESLint rule.
+const gritRegex = (pattern: string) => `r"${pattern.replaceAll('"', '\\"')}"`;
+
+// The rules of the layoutPrimitives table in eslint/pattern-parts.js. The message
+// is a snippet, in backticks: only a snippet can hold a variable.
+const layoutGrit = (primitive: (typeof layoutPrimitives)[string], severity: Severity) => {
+  const props = primitive.props.map(
+    ({ name, options, fallback }) => `or {
+    ${options
+      .map(
+        ({ token, text }) =>
+          `and { $only <: ${gritRegex(layoutClass(token))}, $${name} = "${text}" }`,
+      )
+      .join(',\n    ')},
+    $${name} = "${fallback}"
+  }`,
+  );
+  const conditions = [
+    '$name <: r"^div$"',
+    '$attributes <: [JsxAttribute() as $only]',
+    `$only <: ${gritRegex(primitive.attribute)}`,
+    `not $only <: ${gritRegex(primitive.repeated)}`,
+    ...primitive.required.map((pattern) => `$only <: ${gritRegex(pattern)}`),
+    ...props,
+    `register_diagnostic(span=$only, message=\`${layoutMessage(primitive, (name) => `$${name}`)}\`, severity="${severity}")`,
+  ];
+  return `${elementHeader}
+// Suggests ${primitive.component} for a div with children whose only attribute is a static
+// className, when each class has an equal in the props of ${primitive.component}. Another
+// class, a variant, a step off the scale or two classes of one kind ends the match.
+JsxOpeningElement(name=$name, attributes=$attributes) where {
+  ${conditions.join(',\n  ')}
+}
+`;
+};
+
 for (const severity of ['error', 'warn'] as const) {
   const suffix = severity === 'warn' ? '-warn' : '';
   const write = (rule: string, content: string) =>
@@ -440,5 +479,8 @@ for (const severity of ['error', 'warn'] as const) {
   await write('no-dialog-width-class', dialogWidthGrit(severity));
   for (const [rule, { parts }] of Object.entries(nativeControls)) {
     await write(rule, nativeControlGrit(parts, severity));
+  }
+  for (const [rule, primitive] of Object.entries(layoutPrimitives)) {
+    await write(rule, layoutGrit(primitive, severity));
   }
 }

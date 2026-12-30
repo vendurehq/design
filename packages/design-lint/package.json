@@ -56,7 +56,13 @@
     "./biome/no-native-dialog": "./biome/no-native-dialog.grit",
     "./biome/no-native-dialog-warn": "./biome/no-native-dialog-warn.grit",
     "./biome/no-native-progress": "./biome/no-native-progress.grit",
-    "./biome/no-native-progress-warn": "./biome/no-native-progress-warn.grit"
+    "./biome/no-native-progress-warn": "./biome/no-native-progress-warn.grit",
+    "./biome/prefer-inline": "./biome/prefer-inline.grit",
+    "./biome/prefer-inline-warn": "./biome/prefer-inline-warn.grit",
+    "./biome/prefer-stack": "./biome/prefer-stack.grit",
+    "./biome/prefer-stack-warn": "./biome/prefer-stack-warn.grit",
+    "./biome/prefer-inset": "./biome/prefer-inset.grit",
+    "./biome/prefer-inset-warn": "./biome/prefer-inset-warn.grit"
   },
   "files": [
     "eslint",
@@ -83,6 +89,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@types/estree": "^1.0.8",
-    "eslint": "^9.0.0"
+    "eslint": "^9.0.0",
+    "oxlint": "^1.99.0"
   }
 }

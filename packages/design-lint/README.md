@@ -31,7 +31,13 @@ It also ships rules that reject a native control that has a design-system compon
 - `no-native-dialog`: `Dialog` or `AlertDialog`, not `dialog`.
 - `no-native-progress`: `Progress`, not `progress`.
 
-The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, which it turns on as a warning. The rules take no options: keep file ignore lists in your own configuration. See [Exceptions](#exceptions) for the files that need one.
+It also ships rules that suggest a layout primitive for a `div` that only sets a layout. They are warnings:
+
+- `prefer-inline`: `Inline`, not a `div` that is only a flex row.
+- `prefer-stack`: `Stack`, not a `div` that is only a flex column.
+- `prefer-inset`: `Inset`, not a `div` that is only uniform padding.
+
+The recommended ESLint config turns every rule on as an error, except `no-hand-drawn-timeline-marker`, `prefer-inline`, `prefer-stack` and `prefer-inset`, which it turns on as warnings. The rules take no options: keep file ignore lists in your own configuration. See [Exceptions](#exceptions) for the files that need one.
 
 ## ESLint
 
@@ -46,6 +52,41 @@ export default [
     ignores: ['src/theme/**'],
   },
 ];
+```
+
+To report a layout rule as an error, set its severity after the recommended config. The other rules keep their severity:
+
+```js
+export default [
+  ...vendureDesign.configs.recommended,
+  {
+    rules: {
+      '@vendure-io/design/prefer-inline': 'error',
+      '@vendure-io/design/prefer-stack': 'error',
+      '@vendure-io/design/prefer-inset': 'error',
+    },
+  },
+];
+```
+
+`eslint --max-warnings 0` fails on a warning. If you use it, set the layout rules to `off` until the code is migrated.
+
+## Oxlint
+
+Oxlint loads the ESLint plugin as a JS plugin. The recommended config is an ESLint config, so list each rule with its severity in `.oxlintrc.json`:
+
+```json
+{
+  "jsPlugins": [
+    { "name": "@vendure-io/design", "specifier": "@vendure-io/design-lint/eslint" }
+  ],
+  "rules": {
+    "@vendure-io/design/no-raw-colors": "error",
+    "@vendure-io/design/prefer-inline": "warn",
+    "@vendure-io/design/prefer-stack": "warn",
+    "@vendure-io/design/prefer-inset": "warn"
+  }
+}
 ```
 
 ## Biome
@@ -76,12 +117,15 @@ Add the GritQL plugins to `biome.json`:
     "./node_modules/@vendure-io/design-lint/biome/no-native-range.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-native-disclosure.grit",
     "./node_modules/@vendure-io/design-lint/biome/no-native-dialog.grit",
-    "./node_modules/@vendure-io/design-lint/biome/no-native-progress.grit"
+    "./node_modules/@vendure-io/design-lint/biome/no-native-progress.grit",
+    "./node_modules/@vendure-io/design-lint/biome/prefer-inline-warn.grit",
+    "./node_modules/@vendure-io/design-lint/biome/prefer-stack-warn.grit",
+    "./node_modules/@vendure-io/design-lint/biome/prefer-inset-warn.grit"
   ]
 }
 ```
 
-Take `no-hand-drawn-timeline-marker` in its warning variant: it is a heuristic with the odd false positive.
+Take `no-hand-drawn-timeline-marker` in its warning variant: it is a heuristic with the odd false positive. Take the layout rules in their warning variant too: they are suggestions. To report a layout rule as an error, load the plugin without `-warn`, such as `prefer-inline.grit`.
 
 The default plugin reports violations as errors. For gradual adoption, use the warning-level variant instead:
 
@@ -300,3 +344,44 @@ The rule rejects a `dialog` element. Use `Dialog` from `@vendure-io/ui/component
 ### no-native-progress
 
 The rule rejects a `progress` element. Use `Progress` from `@vendure-io/ui/components/atoms/progress` for the progress of a task. Set `value` to `null` when the amount is unknown. The `meter` element is not checked.
+
+### Layout rules
+
+`prefer-inline`, `prefer-stack` and `prefer-inset` suggest a layout primitive of `@vendure-io/ui` 3.0. Turn them off if your version of `@vendure-io/ui` does not have the primitives. They share these limits:
+
+- They match a `div` with children whose only attribute is `className`. They do not report another element, a self-closing `div`, or a `div` with a second attribute, such as `id`, `key`, `role`, `style` or a spread object.
+- They read a static `className`: a string, or an expression that holds only a string or a template without an expression. They do not report a `cn()` call, a condition, a variable or an expression with a comment or parentheses.
+- Each class must have an equal in the props of the primitive. The order of the classes does not matter. One other class ends the match: a color or a size, a variant such as `md:flex-row`, an `!important` class, `justify-*`, `space-x-*`, `space-y-*`, `grid`, `gap-x-*`, `gap-y-*` or `items-baseline`.
+- The step must be on the layout scale: `0`, `1`, `2`, `3`, `4`, `6` or `8`. They do not report `gap-1.5`, `gap-5` or `p-[16px]`.
+- Two classes of one kind, such as `gap-2 gap-4`, are not reported.
+- They do not change the code. The primitives take no `className` or `style`.
+
+The three rules report the same code with the same message in ESLint, Oxlint and Biome. The Biome plugins need Biome 2.3.9 or later.
+
+The message names the component and its props, but no import path, because the path depends on the code:
+
+| Code | Import |
+| --- | --- |
+| App or package that uses `@vendure-io/ui` directly | `@vendure-io/ui/components/molecules/inline`, `/stack` or `/inset` |
+| Dashboard extension | The public exports of `@vendure/dashboard`. Do not import from `@vendure-io/ui`. If the installed version does not export the primitive, turn the rule off. |
+
+### prefer-inline
+
+The rule suggests `Inline` for `flex`, with or without `flex-row`, a `gap-*`, an `items-*` and `flex-wrap`. The message prints the props that keep the layout:
+
+| Classes | Replacement |
+| --- | --- |
+| `flex items-center gap-2` | `<Inline gap='control' align='center'>` |
+| `flex gap-2` | `<Inline gap='control' align='stretch'>` |
+| `flex flex-wrap items-start gap-4` | `<Inline gap='field' align='start' wrap>` |
+| `flex` | `<Inline gap='none' align='stretch'>` |
+
+A flex row without an `items-*` class stretches its children, but the default of `Inline` is `center`. A flex row without a `gap-*` class has no gap, but the default of `Inline` is `control`. Thus the message always prints `gap` and `align`. You can omit a prop that has the default value.
+
+### prefer-stack
+
+The rule suggests `Stack` for `flex flex-col`, with or without a `gap-*` and an `items-*`. `flex flex-col gap-4` becomes `<Stack gap='field' align='stretch'>`, and `flex flex-col` becomes `<Stack gap='none' align='stretch'>`. `Stack` does not wrap, so a column with `flex-wrap` is not reported.
+
+### prefer-inset
+
+The rule suggests `Inset` for one `p-*` class. `p-4` becomes `<Inset padding='field'>`. Padding that is not the same on all sides, such as `px-4 py-2` or `p-4 pt-0`, is not reported.
