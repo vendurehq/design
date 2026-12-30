@@ -82,6 +82,7 @@
   --color-viz-4: var(--viz-4);
   --color-viz-5: var(--viz-5);
   --color-background: var(--background);
+  --color-website-background: var(--website-background);
   --color-foreground: var(--foreground);
   --color-foreground-secondary: var(--foreground-secondary);
   --color-surface: var(--surface);

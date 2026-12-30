@@ -27,7 +27,7 @@ The soft rendering of a tone — tinted background, readable foreground, matchin
 _Avoid_: soft, light, pastel
 
 **Surface**:
-A background level, ordered `background` < `surface` < `surface-raised`. `overlay` shares the `surface-raised` fill; the overlay shadow, not lightness, lifts floating content. Contrast between surfaces, not borders, is what separates content.
+A background level, ordered `background` < `surface` < `surface-raised`. `overlay` shares the `surface-raised` fill; the overlay shadow, not lightness, lifts floating content. Contrast between surfaces, not borders, is what separates content. `website-background` is not a surface: it is the website page, below the product windows shown on it.
 _Avoid_: elevation, layer
 
 **Intensity**:
@@ -52,8 +52,12 @@ The canonical mapping of entity states (pending, active, failed…) to tones. Th
 _Avoid_: state map, badge mapping, status config
 
 **Consumer**:
-An app or plugin that imports the design system (dashboard, Cloud, portals, EE plugins).
+An app or plugin that imports the design system (dashboard, Cloud, portals, EE plugins, the website).
 _Avoid_: downstream app, client
+
+**Website**:
+The vendure.io marketing site. A consumer that ships dark only. The website-only tokens, the display type styles and `website-background`, are for it; product screens never use them.
+_Avoid_: marketing site, landing page
 
 **Graduate**:
 To move a component from a consumer into the design system once a second consumer needs it.
