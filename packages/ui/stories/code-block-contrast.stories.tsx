@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, waitFor } from 'storybook/test';
 import { CodeBlock } from '../src/components/molecules/code-block.tsx';
 import { githubLightReplacements } from '../src/lib/syntax-colors.ts';
+import { type Channels, contrast, paint } from './contrast.ts';
 
 // One line with each color that CodeBlock replaces in the light theme: a
 // keyword, a parameter, a tag and a comment.
@@ -60,32 +61,6 @@ const WORD_NOTATIONS = `// [!code word:const]
 // [!code word:b]
 // [!code word:gross]`;
 const HIGHLIGHTED_WORDS = ['const', 'amount', 'b', 'amount', 'b', 'gross'];
-
-type Channels = [number, number, number];
-
-// Paints the colors over each other, as the browser does, and reads the result.
-function paint(colors: string[]): Channels {
-  const context = document.createElement('canvas').getContext('2d');
-  if (!context) throw new Error('No canvas to measure the colors on');
-  for (const color of colors) {
-    context.fillStyle = color;
-    context.fillRect(0, 0, 1, 1);
-  }
-  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
-  return [r, g, b];
-}
-
-function contrast(one: Channels, other: Channels) {
-  const luminance = (channels: Channels) => {
-    const [r, g, b] = channels.map((channel) => {
-      const value = channel / 255;
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    }) as Channels;
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
-  return (light + 0.05) / (dark + 0.05);
-}
 
 // The fills behind an element, from the code block to the element itself.
 function fillBehind(element: Element): Channels {

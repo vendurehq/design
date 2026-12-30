@@ -78,23 +78,25 @@ describe('v3 field look', () => {
   });
 
   test('a native placeholder is fainter than muted text', () => {
-    for (const file of ['atoms/input.tsx', 'atoms/textarea.tsx']) {
+    // combobox.tsx: the search input of ComboboxChips.
+    for (const file of ['atoms/input.tsx', 'atoms/textarea.tsx', 'atoms/combobox.tsx']) {
       const code = source(file);
-      expect(code).toContain('placeholder:text-faint-foreground');
-      expect(code).not.toContain('placeholder:text-muted-foreground');
+      // The lookbehind leaves out `data-placeholder:`, a prompt shown as text.
+      expect(code).toMatch(/(?<!data-)placeholder:text-faint-foreground/);
+      expect(code).not.toMatch(/(?<!data-)placeholder:text-muted-foreground/);
     }
   });
 
-  test('a placeholder shown as text is as faint as a native one', () => {
+  test('a picker prompt is muted text, which a user can read', () => {
     for (const file of ['atoms/select.tsx', 'atoms/combobox.tsx']) {
       const code = source(file);
-      expect(code).toContain('data-placeholder:text-faint-foreground');
-      expect(code).not.toContain('data-placeholder:text-muted-foreground');
+      expect(code).toContain('data-placeholder:text-muted-foreground');
+      expect(code).not.toContain('data-placeholder:text-faint-foreground');
     }
-    // The pickers mark their placeholder, so the a11y scan can tell it apart.
     for (const file of ['molecules/date-picker.tsx', 'molecules/date-range-picker.tsx', 'molecules/date-time-picker.tsx']) {
       const code = source(file);
-      expect(code).toContain("'text-faint-foreground'");
+      expect(code).toContain("'text-muted-foreground'");
+      expect(code).not.toContain('faint-foreground');
       expect(code).toContain('data-placeholder={');
     }
   });

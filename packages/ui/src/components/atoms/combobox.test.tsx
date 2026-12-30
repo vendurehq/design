@@ -25,7 +25,7 @@ describe('ComboboxTrigger field styling', () => {
       'focus-visible:-outline-offset-2',
       'focus-visible:outline-ring',
       'aria-invalid:inset-ring-destructive',
-      'data-placeholder:text-faint-foreground',
+      'data-placeholder:text-muted-foreground',
     ]) {
       expect(classes).toContain(token);
     }
