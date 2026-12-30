@@ -83,6 +83,8 @@ All other cached tasks read all of `bun.lock`:
 
 `scripts/nx-lint-inputs.test.ts` runs the lint tasks on copies of this workspace with a restored cache. It checks which tasks run again after a change to an unrelated package, a Biome package, a manifest or a source file. It also fails when the list and `bun.lock` name different Biome packages, or when another cached task stops reading `bun.lock`.
 
+These tests start Nx many times, so CI runs them only in a full run: a change to `nx.json`, the root `package.json` or a CI script, and the nightly run. The comparison of the list with `bun.lock` always runs. A change to the inputs in `apps/storybook/package.json` or `packages/design-lint/project.json` alone does not start them, so run them locally: `bun test ./scripts/nx-lint-inputs.test.ts`.
+
 ## CI
 
 The `CI` job in `.github/workflows/ci.yml` runs one Nx command for lint, type checks, build, tests and the package smoke test.

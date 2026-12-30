@@ -30,9 +30,14 @@ const replace = (from: string | RegExp, to: string) => (text: string) => {
 const newIntegrity = (name: string) =>
   replace(new RegExp(`(\\n    "${name}": \\[.*"sha512-)[^"]+`), '$1changed');
 
+// These tests start Nx many times. Their result depends on Nx and on the Nx config,
+// so CI skips them for a pull request whose scope is `affected`: a change to
+// nx.json or to the Nx version selects the full run. See select-ci-scope.ts.
+const skip = process.env.NX_SCOPE === 'affected';
+
 // A later CI run of the same pull request with another commit: a copy of this
 // workspace, and a cache that nx-ci-cache.ts restored from the first run.
-describe('lint takes its result from a restored cache', () => {
+describe.skipIf(skip)('lint takes its result from a restored cache', () => {
   let dir: string;
   let stage: string;
   let files: string[];
@@ -151,28 +156,32 @@ test('the biome input lists each Biome package of bun.lock', () => {
   expect(externalDependencies).toEqual(locked);
 });
 
-test('each other stored task reads bun.lock', async () => {
-  const nx = async (...args: string[]) => {
-    const run = Bun.spawn(['bunx', 'nx', 'show', ...args], {
-      cwd: ROOT,
-      env: { ...process.env, NX_DAEMON: 'false' },
-      stderr: 'ignore',
-    });
-    return { output: await new Response(run.stdout).text(), exitCode: await run.exited };
-  };
-  const withoutLockfile = async (project: string) => {
-    const { output } = await nx('project', `@vendure-io/${project}`, '--json');
-    const targets = Object.keys(JSON.parse(output).targets).filter((t) => SAFE_TARGETS.has(t));
-    expect(targets.length).toBeGreaterThan(1);
-    const found: string[] = [];
-    for (const target of targets) {
-      const task = `${project}:${target}`;
-      const inputs = await nx('target', 'inputs', `@vendure-io/${task}`, '--json');
-      expect(inputs.exitCode).toBe(0);
-      if (!JSON.parse(inputs.output).files.includes('bun.lock')) found.push(task);
-    }
-    return found;
-  };
-  const projects = ['design-lint', 'design-tokens', 'storybook', 'ui'];
-  expect((await Promise.all(projects.map(withoutLockfile))).flat()).toEqual(NO_LOCKFILE);
-}, 120_000);
+test.skipIf(skip)(
+  'each other stored task reads bun.lock',
+  async () => {
+    const nx = async (...args: string[]) => {
+      const run = Bun.spawn(['bunx', 'nx', 'show', ...args], {
+        cwd: ROOT,
+        env: { ...process.env, NX_DAEMON: 'false' },
+        stderr: 'ignore',
+      });
+      return { output: await new Response(run.stdout).text(), exitCode: await run.exited };
+    };
+    const withoutLockfile = async (project: string) => {
+      const { output } = await nx('project', `@vendure-io/${project}`, '--json');
+      const targets = Object.keys(JSON.parse(output).targets).filter((t) => SAFE_TARGETS.has(t));
+      expect(targets.length).toBeGreaterThan(1);
+      const found: string[] = [];
+      for (const target of targets) {
+        const task = `${project}:${target}`;
+        const inputs = await nx('target', 'inputs', `@vendure-io/${task}`, '--json');
+        expect(inputs.exitCode).toBe(0);
+        if (!JSON.parse(inputs.output).files.includes('bun.lock')) found.push(task);
+      }
+      return found;
+    };
+    const projects = ['design-lint', 'design-tokens', 'storybook', 'ui'];
+    expect((await Promise.all(projects.map(withoutLockfile))).flat()).toEqual(NO_LOCKFILE);
+  },
+  120_000,
+);

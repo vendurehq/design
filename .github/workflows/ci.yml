@@ -106,7 +106,10 @@ jobs:
       - name: Check generated files and skill references
         run: bun run check-freshness
 
+      # An affected scope skips the slow Nx input tests: no Nx config changed.
       - name: Test the CI selection
+        env:
+          NX_SCOPE: ${{ steps.scope.outputs.mode }}
         run: bun test ./scripts/
 
       # Only the nightly run of v3: main has no API report. The commands are
