@@ -2682,6 +2682,18 @@ export const PinnedFirstColumn: Story = {
   },
 };
 
+/** The cell that draws the selected-row bar of a row: its first cell. */
+const barCell = (row: HTMLElement) => row.firstElementChild as HTMLElement;
+
+/** A pseudo-element of a row takes a column, so no row has one. */
+async function expectNoRowPseudoElements(canvasElement: HTMLElement) {
+  for (const row of canvasElement.querySelectorAll('tr')) {
+    for (const part of ['::before', '::after']) {
+      await expect(getComputedStyle(row, part).content).toBe('none');
+    }
+  }
+}
+
 /**
  * Scrolled: the pinned cells stay at the edge. A click on a cell that scrolled
  * under them opens the item; the checkbox still selects, and the selected-row
@@ -2733,15 +2745,9 @@ export const PinnedFirstColumnScrolled: Story = {
       await waitFor(() => expect(checkbox()).toHaveAttribute('aria-checked', 'true'));
       await expect(location.hash).toBe('');
       const selectedRow = checkbox().closest('tr') as HTMLTableRowElement;
-      // The row's own bar would scroll away with the row; the first pinned
-      // cell draws it instead.
-      await expect(getComputedStyle(selectedRow, '::before').display).toBe('none');
+      await expectNoRowPseudoElements(canvasElement);
       const cell = selectedRow.firstElementChild as HTMLElement;
       await waitFor(() => expect(getComputedStyle(cell, '::before').opacity).toBe('1'));
-      // The row's hidden bar still computes the bar colour.
-      await expect(getComputedStyle(cell, '::before').backgroundColor).toBe(
-        getComputedStyle(selectedRow, '::before').backgroundColor,
-      );
       await expect(Math.abs(startOffset(cell, container))).toBeLessThanOrEqual(PIXEL_TOLERANCE);
       await userEvent.click(checkbox());
       await waitFor(() => expect(checkbox()).toHaveAttribute('aria-checked', 'false'));
@@ -3227,8 +3233,8 @@ export const SelectionMotion: Story = {
     const canvas = within(canvasElement);
     const rows = () => [...canvasElement.querySelectorAll<HTMLElement>('tbody tr')];
     const clips = (row: HTMLElement) => [
-      getComputedStyle(row, '::before').clipPath,
-      getComputedStyle(row, '::after').clipPath,
+      getComputedStyle(barCell(row), '::before').clipPath,
+      getComputedStyle(barCell(row), '::after').clipPath,
     ];
     const FULL = ['inset(0px 0px calc(50% - 0.5px))', 'inset(calc(50% - 0.5px) 0px 0px)'];
 
@@ -3248,8 +3254,8 @@ export const SelectionMotion: Story = {
       row.append(probe);
       const brand = getComputedStyle(probe).backgroundColor;
       probe.remove();
-      await expect(getComputedStyle(row, '::before').backgroundColor).toBe(brand);
-      await expect(getComputedStyle(row, '::after').backgroundColor).toBe(brand);
+      await expect(getComputedStyle(barCell(row), '::before').backgroundColor).toBe(brand);
+      await expect(getComputedStyle(barCell(row), '::after').backgroundColor).toBe(brand);
     });
 
     await step('each unselected row starts its bar where it touches a selection', async () => {
@@ -3270,7 +3276,7 @@ export const SelectionMotion: Story = {
       const [below, selected, gap, , above, , alone] = rows() as HTMLElement[];
       const look = (row: HTMLElement) =>
         ['::before', '::after'].map((part) => {
-          const style = getComputedStyle(row, part);
+          const style = getComputedStyle(barCell(row), part);
           return `${style.opacity} ${style.scale}`;
         });
       await waitFor(() => {
@@ -3289,7 +3295,7 @@ export const SelectionMotion: Story = {
     // 100ms transition before the first check.
     const clearing = (row: HTMLElement) =>
       ['::before', '::after'].map((part) => {
-        const style = getComputedStyle(row, part);
+        const style = getComputedStyle(barCell(row), part);
         const properties = style.transitionProperty.split(', ');
         const ms = (list: string, property: string) => {
           const value = list.split(', ')[properties.indexOf(property)] ?? '0s';
@@ -3360,11 +3366,20 @@ const renderCustomRippleRow: NonNullable<DataTableProps<Order>['renderRow']> = (
   </TableRow>
 );
 
-function RippleTable({ count, custom = false }: { count: number; custom?: boolean }) {
+function RippleTable({
+  count,
+  custom = false,
+  pinFirstColumn,
+}: {
+  count: number;
+  custom?: boolean;
+  pinFirstColumn?: boolean;
+}) {
   const [selection, setSelection] = useState<RowSelectionState>({});
   const rows = useMemo(() => pagedOrders.concat(pagedOrders).slice(0, count), [count]);
   return (
     <DataTable<Order>
+      pinFirstColumn={pinFirstColumn}
       rows={rows}
       renderRow={custom ? renderCustomRippleRow : undefined}
       columns={columns}
@@ -3393,7 +3408,7 @@ function RippleTable({ count, custom = false }: { count: number; custom?: boolea
 // (The clip of a bar that clears alone waits for the fade at rest too.)
 const rippleStarts = (canvasElement: HTMLElement) =>
   [...canvasElement.querySelectorAll<HTMLElement>('tbody tr')].map((row) => {
-    const style = getComputedStyle(row, '::before');
+    const style = getComputedStyle(barCell(row), '::before');
     const fade = style.transitionProperty.split(', ').indexOf('opacity');
     const delay = style.transitionDelay.split(', ')[fade] ?? '0s';
     return delay.endsWith('ms') ? Number.parseFloat(delay) : Number.parseFloat(delay) * 1000;
@@ -3406,6 +3421,14 @@ const playSelectAllRipple: Story['play'] = async ({ canvasElement, step, paramet
   const canvas = within(canvasElement);
   const expectedCustomRows = parameters.customRows as number | undefined;
   const table = canvasElement.querySelector('table[data-slot=table]') as HTMLElement;
+  const columnWidths = () =>
+    [...canvasElement.querySelectorAll('thead th')].map((cell) => cell.getBoundingClientRect().width);
+  await document.fonts.ready;
+  const widthsAtRest = columnWidths();
+  const expectSameColumns = async () => {
+    await expectNoRowPseudoElements(canvasElement);
+    await expect(columnWidths()).toEqual(widthsAtRest);
+  };
   const expectRipple = (starts: number[], ceiling: number) => {
     expect(starts[0]).toBe(0);
     expect(starts[1]).toBeGreaterThan(0);
@@ -3430,17 +3453,28 @@ const playSelectAllRipple: Story['play'] = async ({ canvasElement, step, paramet
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all rows' }));
     await expect(table).toHaveAttribute('data-select-ripple', 'select');
     expectRipple(rippleStarts(canvasElement), 200);
+    await expectSameColumns();
+    // After the ripple each row shows its whole bar.
+    await waitFor(() => expect(table).not.toHaveAttribute('data-select-ripple'));
+    for (const row of canvasElement.querySelectorAll<HTMLElement>('tbody tr')) {
+      await expect(getComputedStyle(barCell(row), '::before').clipPath).toBe('inset(0px 0px calc(50% - 0.5px))');
+      await expect(getComputedStyle(barCell(row), '::after').clipPath).toBe('inset(calc(50% - 0.5px) 0px 0px)');
+      await expect(getComputedStyle(barCell(row), '::before').opacity).toBe('1');
+    }
+    await expectSameColumns();
   });
 
   await step('clear all ripples down in half the time', async () => {
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all rows' }));
     await expect(table).toHaveAttribute('data-select-ripple', 'clear');
     expectRipple(rippleStarts(canvasElement), 100);
+    await expectSameColumns();
   });
 
   await step('the ripple ends, and a row click is not delayed', async () => {
     await waitFor(() => expect(table).not.toHaveAttribute('data-select-ripple'));
     await expect(Math.max(...rippleStarts(canvasElement))).toBe(0);
+    await expectSameColumns();
   });
 
   if (expectedCustomRows != null) {
@@ -3455,6 +3489,12 @@ const playSelectAllRipple: Story['play'] = async ({ canvasElement, step, paramet
 export const SelectAllRipple10: Story = {
   name: 'Select all ripple · 10 rows',
   render: () => <RippleTable count={10} />,
+  play: playSelectAllRipple,
+};
+
+export const SelectAllRipplePinned: Story = {
+  name: 'Select all ripple · pinned first column',
+  render: () => <RippleTable count={10} pinFirstColumn />,
   play: playSelectAllRipple,
 };
 
@@ -3614,8 +3654,8 @@ export const RowBarHeights: Story = {
     await step('on every selected row the two halves overlap by at least 1px', async () => {
       for (const row of rows.filter((r) => r.dataset.state === 'selected')) {
         const height = row.getBoundingClientRect().height;
-        const top = getComputedStyle(row, '::before').clipPath.match(/^inset\((.+)\)$/)?.[1];
-        const bottom = getComputedStyle(row, '::after').clipPath.match(/^inset\((.+)\)$/)?.[1];
+        const top = getComputedStyle(barCell(row), '::before').clipPath.match(/^inset\((.+)\)$/)?.[1];
+        const bottom = getComputedStyle(barCell(row), '::after').clipPath.match(/^inset\((.+)\)$/)?.[1];
         // Computed form of `inset(a b c d)` drops repeated values: read the
         // top edge of the bottom half and the bottom edge of the top half.
         const edges = (inset: string) => {

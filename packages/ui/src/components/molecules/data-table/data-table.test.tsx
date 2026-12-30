@@ -1905,25 +1905,34 @@ describe('DataTable pinFirstColumn', () => {
     expect(hostCount(customRows(false, true))).toBe(0);
   });
 
-  test('the select cell takes the selection ripple on the bar it draws', () => {
-    const selectCell = (pinned: boolean) =>
-      html(
-        <DataTable
-          pinFirstColumn={pinned}
-          rows={rows}
-          columns={columns}
-          getRowId={(row) => row.id}
-          rowSelection={selectable}
-        />,
-      )
-        .split('<tbody')[1]
-        ?.match(/<td [^>]*data-column-id="select"[^>]*>/)?.[0]
-        .replaceAll('&gt;', '>')
-        .replaceAll('&amp;', '&') ?? '';
-    const ripple =
-      'in-data-[select-ripple=select]:[tr:not([data-state=selected])>&]:before:[clip-path:inset(0_0_100%_0)]!';
-    expect(selectCell(true)).toContain(ripple);
-    expect(selectCell(false)).not.toContain(ripple);
+  test('the row ripples the bar its first cell draws, pinned or not', () => {
+    for (const pinned of [false, true]) {
+      const row =
+        html(
+          <DataTable
+            pinFirstColumn={pinned}
+            rows={rows}
+            columns={columns}
+            getRowId={(row) => row.id}
+            rowSelection={selectable}
+          />,
+        )
+          .split('<tbody')[1]
+          ?.match(/<tr [^>]*class="([^"]*)"/)?.[1]
+          ?.replaceAll('&gt;', '>')
+          .replaceAll('&amp;', '&') ?? '';
+      expect(row).toContain(
+        'in-data-[select-ripple=select]:not-data-[state=selected]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)]!',
+      );
+      // A pseudo-element of the row itself would take a column.
+      expect(
+        row
+          .split(' ')
+          .filter(
+            (name) => /(^|:)(before|after):/.test(name) && !name.includes('[&>:first-child]:'),
+          ),
+      ).toEqual([]);
+    }
   });
 
   test('ctx.cellProps carries the pin mark to a custom row', () => {

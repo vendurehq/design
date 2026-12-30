@@ -473,27 +473,18 @@ const SELECT_CHECKBOX_HIT_CLASS = 'after:hidden';
 // starts from its top edge with no transition, so it does not first slide
 // from its middle; that start is set, and the style flushed, before the
 // selection changes (useSelectAllRipple). Only `clip-path`, `opacity`, `scale` and the
-// row's existing colour transition move; nothing changes layout.
+// row's existing colour transition move; nothing changes layout. The row's first
+// cell draws the bar (see atoms/table), so the bar's rules target that cell.
 const SELECT_RIPPLE_TABLE_CLASS =
   '[--select-ripple-length:var(--transition-duration-fast)] data-[select-ripple=select]:[--select-ripple-length:var(--transition-duration-normal)]';
 const SELECT_RIPPLE_ROW_CLASS = cn(
   '[--row-ripple-delay:calc(var(--select-ripple-length)*var(--ripple-at,0))] [--row-ripple-span:calc(var(--select-ripple-length)*var(--ripple-span,0))]',
   'in-data-select-ripple:[transition-delay:var(--row-ripple-delay)]',
-  'in-data-[select-ripple=select]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]! in-data-[select-ripple=select]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]!',
-  'in-data-[select-ripple=clear]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]! in-data-[select-ripple=clear]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]!',
-  'in-data-[select-ripple=select]:not-data-[state=selected]:before:[clip-path:inset(0_0_100%_0)]! in-data-[select-ripple=select]:not-data-[state=selected]:after:[clip-path:inset(0_0_100%_0)]!',
-  'in-data-[select-ripple=select]:not-data-[state=selected]:before:[transition:none]! in-data-[select-ripple=select]:not-data-[state=selected]:after:[transition:none]!',
-  'in-data-[select-ripple=clear]:not-data-[state=selected]:before:[clip-path:inset(100%_0_0_0)]! in-data-[select-ripple=clear]:not-data-[state=selected]:after:[clip-path:inset(100%_0_0_0)]!',
-);
-// Pinned (`pinFirstColumn`), the first cell draws the selected-row bar (see
-// Table), so the select cell takes the row's ripple on its own bar: the same
-// rules, reading the row's state and delay.
-const SELECT_RIPPLE_PINNED_BAR_CLASS = cn(
-  'in-data-[select-ripple=select]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]! in-data-[select-ripple=select]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]!',
-  'in-data-[select-ripple=clear]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]! in-data-[select-ripple=clear]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]!',
-  'in-data-[select-ripple=select]:[tr:not([data-state=selected])>&]:before:[clip-path:inset(0_0_100%_0)]! in-data-[select-ripple=select]:[tr:not([data-state=selected])>&]:after:[clip-path:inset(0_0_100%_0)]!',
-  'in-data-[select-ripple=select]:[tr:not([data-state=selected])>&]:before:[transition:none]! in-data-[select-ripple=select]:[tr:not([data-state=selected])>&]:after:[transition:none]!',
-  'in-data-[select-ripple=clear]:[tr:not([data-state=selected])>&]:before:[clip-path:inset(100%_0_0_0)]! in-data-[select-ripple=clear]:[tr:not([data-state=selected])>&]:after:[clip-path:inset(100%_0_0_0)]!',
+  'in-data-[select-ripple=select]:[&>:first-child]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]! in-data-[select-ripple=select]:[&>:first-child]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-moderate)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-moderate)_var(--ease-out)_var(--row-ripple-delay)]!',
+  'in-data-[select-ripple=clear]:[&>:first-child]:before:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]! in-data-[select-ripple=clear]:[&>:first-child]:after:[transition:clip-path_var(--row-ripple-span)_linear_var(--row-ripple-delay),opacity_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay),scale_var(--transition-duration-fast)_var(--ease-soft)_var(--row-ripple-delay)]!',
+  'in-data-[select-ripple=select]:not-data-[state=selected]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)]! in-data-[select-ripple=select]:not-data-[state=selected]:[&>:first-child]:after:[clip-path:inset(0_0_100%_0)]!',
+  'in-data-[select-ripple=select]:not-data-[state=selected]:[&>:first-child]:before:[transition:none]! in-data-[select-ripple=select]:not-data-[state=selected]:[&>:first-child]:after:[transition:none]!',
+  'in-data-[select-ripple=clear]:not-data-[state=selected]:[&>:first-child]:before:[clip-path:inset(100%_0_0_0)]! in-data-[select-ripple=clear]:not-data-[state=selected]:[&>:first-child]:after:[clip-path:inset(100%_0_0_0)]!',
 );
 // The row checkbox keeps its own transitions (the fill, the mark revealed with
 // it, the fade in) and only takes the row's delay. Row checkboxes are never
@@ -1213,7 +1204,6 @@ function DataTable<TData>({
       columnClass(columnId),
       bodyCellClass,
       endColumnIds.has(columnId) ? endPullClass : startPullClass,
-      pinFirstColumn && generatedColumn(columnId) === 'select' && SELECT_RIPPLE_PINNED_BAR_CLASS,
     ),
     style: columnIndentStyle(columnId),
   });

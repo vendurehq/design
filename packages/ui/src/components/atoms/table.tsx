@@ -62,47 +62,20 @@ const scrollCue = [
 // end fade stays. The pinned cell stacks above the container's focus ring,
 // so while the container has keyboard focus the pinned cells draw their part
 // of the ring (inline-start side, and top and bottom on the first and last row).
-// The selected-row bar of a row sits on the row's start edge, which scrolls
-// away. While pinned, the first cell draws the bar instead (pinnedBar below,
-// the same recipe as selectedBar on the cell's own pseudo-elements) and the
-// row's bar is hidden.
+// The first cell of a row draws its selected-row bar (see selectedBar), so the
+// bar stays on the pinned edge.
 // Tailwind reads class names from this source as written, so each one is
 // spelled out in full.
 const pinnedColumn = [
   "[&[data-pin-first-column]]:isolate",
   "[&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:sticky [&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:start-0 [&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:z-12 [&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:[background-color:var(--table-surface,var(--card))] [&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:[background-image:linear-gradient(var(--table-row-fill,transparent),var(--table-row-fill,transparent))]",
   "[&[data-pin-first-column]_tr>[data-pinned]:not(:first-child)]:z-11",
-  "[&[data-pin-first-column]_tr]:before:hidden [&[data-pin-first-column]_tr]:after:hidden",
   "[&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:[box-shadow:var(--table-pin-edge),var(--table-pin-ring-x,inset_0_0_0_transparent),var(--table-pin-ring-top,inset_0_0_0_transparent),var(--table-pin-ring-bottom,inset_0_0_0_transparent)] [--table-pin-edge:inset_0_0_0_transparent] data-overflow-start:[--table-pin-edge:inset_-1px_0_0_var(--input)] rtl:data-overflow-start:[--table-pin-edge:inset_1px_0_0_var(--input)]",
   "motion-safe:[&[data-pin-first-column]_tr>:is(:first-child,[data-pinned])]:[transition:box-shadow_var(--transition-duration-fast)_var(--ease-soft)]",
   "[&[data-pin-first-column]]:[--table-fade-start:0px]",
   "[&[data-pin-first-column]:focus-visible]:[--table-pin-ring-x:inset_2px_0_0_var(--ring)] rtl:[&[data-pin-first-column]:focus-visible]:[--table-pin-ring-x:inset_-2px_0_0_var(--ring)]",
   "[&[data-pin-first-column]:focus-visible_table>:is(thead,tbody,tfoot):not(:is(thead,tbody,tfoot)~*)>tr:first-child]:[--table-pin-ring-top:inset_0_2px_0_var(--ring)]",
   "[&[data-pin-first-column]:focus-visible_table>:is(thead,tbody,tfoot):not(:has(~:is(thead,tbody,tfoot)))>tr:last-child]:[--table-pin-ring-bottom:inset_0_-2px_0_var(--ring)]",
-].join(" ")
-
-// The selected-row bar on the first pinned cell: selectedBar's recipe, with
-// each row state read from the cell's row.
-const pinnedBar = [
-  "[&[data-pin-first-column]_tr>:first-child]:before:pointer-events-none [&[data-pin-first-column]_tr>:first-child]:before:absolute [&[data-pin-first-column]_tr>:first-child]:before:inset-y-0 [&[data-pin-first-column]_tr>:first-child]:before:start-0 [&[data-pin-first-column]_tr>:first-child]:before:w-0.5 [&[data-pin-first-column]_tr>:first-child]:before:bg-brand-indicator",
-  "[&[data-pin-first-column]_tr>:first-child]:after:pointer-events-none [&[data-pin-first-column]_tr>:first-child]:after:absolute [&[data-pin-first-column]_tr>:first-child]:after:inset-y-0 [&[data-pin-first-column]_tr>:first-child]:after:start-0 [&[data-pin-first-column]_tr>:first-child]:after:w-0.5 [&[data-pin-first-column]_tr>:first-child]:after:bg-brand-indicator",
-  "[&[data-pin-first-column]_tr>:first-child]:before:[clip-path:inset(50%_0_50%_0)] [&[data-pin-first-column]_tr>:first-child]:after:[clip-path:inset(50%_0_50%_0)]",
-  "[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:[clip-path:inset(0_0_100%_0)] [&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:after:[clip-path:inset(0_0_100%_0)]",
-  "[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:before:[clip-path:inset(100%_0_0_0)] [&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:[clip-path:inset(100%_0_0_0)]",
-  "[&[data-pin-first-column]_[data-state=selected]+tr[data-next-selected]>:first-child]:before:[clip-path:inset(0_0_100%_0)] [&[data-pin-first-column]_[data-state=selected]+tr[data-next-selected]>:first-child]:after:[clip-path:inset(100%_0_0_0)]",
-  "[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]! [&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!",
-  "[&[data-pin-first-column]_tr>:first-child]:before:origin-left [&[data-pin-first-column]_tr>:first-child]:after:origin-left rtl:[&[data-pin-first-column]_tr>:first-child]:before:origin-right rtl:[&[data-pin-first-column]_tr>:first-child]:after:origin-right",
-  "motion-safe:[&[data-pin-first-column]_tr>:first-child]:before:opacity-0 motion-safe:[&[data-pin-first-column]_tr>:first-child]:after:opacity-0 motion-safe:[&[data-pin-first-column]_tr>:first-child]:before:[scale:0.5_1] motion-safe:[&[data-pin-first-column]_tr>:first-child]:after:[scale:0.5_1]",
-  "motion-safe:[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:opacity-100 motion-safe:[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:after:opacity-100 motion-safe:[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:[scale:none] motion-safe:[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:after:[scale:none]",
-  "motion-safe:[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:before:opacity-100 motion-safe:[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:opacity-100 motion-safe:[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:before:[scale:none] motion-safe:[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:[scale:none]",
-  "motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:opacity-100 motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:opacity-100 motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:[scale:none] motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:[scale:none]",
-  "[&[data-pin-first-column]_tr>:first-child]:before:[--bar-clip-duration:0s] [&[data-pin-first-column]_tr>:first-child]:after:[--bar-clip-duration:0s] [&[data-pin-first-column]_tr>:first-child]:before:[--bar-clip-delay:var(--transition-duration-fast)] [&[data-pin-first-column]_tr>:first-child]:after:[--bar-clip-delay:var(--transition-duration-fast)]",
-  "[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:[--bar-clip-duration:var(--transition-duration-moderate)] [&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:after:[--bar-clip-duration:var(--transition-duration-moderate)] [&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:[--bar-clip-delay:0s] [&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:after:[--bar-clip-delay:0s] [&[data-pin-first-column]_tr[data-next-selected]>:first-child]:before:[--bar-clip-duration:var(--transition-duration-moderate)] [&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:[--bar-clip-duration:var(--transition-duration-moderate)] [&[data-pin-first-column]_tr[data-next-selected]>:first-child]:before:[--bar-clip-delay:0s] [&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:[--bar-clip-delay:0s]",
-  "[&[data-pin-first-column]_tr>:first-child]:before:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)] [&[data-pin-first-column]_tr>:first-child]:after:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)]",
-  "motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)] motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)]",
-  "motion-reduce:[&[data-pin-first-column]_tr>:first-child]:before:opacity-0 motion-reduce:[&[data-pin-first-column]_tr>:first-child]:after:opacity-0 motion-reduce:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:opacity-100 motion-reduce:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:opacity-100",
-  "motion-reduce:[&[data-pin-first-column]_tr>:first-child]:before:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)] motion-reduce:[&[data-pin-first-column]_tr>:first-child]:after:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)]",
-  "motion-reduce:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)] motion-reduce:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)]",
 ].join(" ")
 
 // When the table is wider than its container, the container scrolls and must
@@ -170,7 +143,7 @@ function Table({
       data-slot="table-container"
       tabIndex={scrollable ? 0 : undefined}
       data-pin-first-column={pinFirstColumn ? "" : undefined}
-      className={`focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring relative w-full overflow-x-auto rounded-[inherit] outline-none ${scrollCue} ${pinnedColumn} ${pinnedBar}`}
+      className={`focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring relative w-full overflow-x-auto rounded-[inherit] outline-none ${scrollCue} ${pinnedColumn}`}
     >
       <table
         data-slot="table"
@@ -288,8 +261,11 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 // stay distinct from the lighter muted/50 hover.
 //
 // The bar draws itself and knows its neighbours. It is two pseudo-elements of
-// the row, both full height and absolute (so neither becomes a table cell):
-// ::before shows the top half and ::after the bottom half, each through a
+// the row's first cell, not of the row: a browser wraps a row's own
+// pseudo-element in an anonymous cell, also an absolute one, and that cell
+// takes a column. The bar is placed against the row, or against the cell when
+// the cell is pinned. Both halves are full height and absolute: ::before
+// shows the top half and ::after the bottom half, each through a
 // clip-path inset. A selected row shows both halves. An unselected row
 // collapses each half to the point the bar grows from, so selecting animates
 // the clip from there (`moderate`, `ease-out`) and deselecting plays it back:
@@ -322,28 +298,27 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 // table then drops frames. At rest
 // the bar is the same as without the motion: opacity 1, no scale. Under
 // reduced motion the bar is whole and only fades: the clip jumps on select and
-// waits for the fade on deselect. With `pinFirstColumn` the first cell draws
-// the bar instead (pinnedBar), so it stays on the pinned edge.
+// waits for the fade on deselect.
 const selectedBar = [
-  "before:pointer-events-none before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-brand-indicator",
-  "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-0.5 after:bg-brand-indicator",
-  "before:[clip-path:inset(50%_0_50%_0)] after:[clip-path:inset(50%_0_50%_0)]",
-  "[[data-state=selected]+&]:before:[clip-path:inset(0_0_100%_0)] [[data-state=selected]+&]:after:[clip-path:inset(0_0_100%_0)]",
-  "data-next-selected:before:[clip-path:inset(100%_0_0_0)] data-next-selected:after:[clip-path:inset(100%_0_0_0)]",
-  "[[data-state=selected]+&[data-next-selected]]:before:[clip-path:inset(0_0_100%_0)] [[data-state=selected]+&[data-next-selected]]:after:[clip-path:inset(100%_0_0_0)]",
-  "data-[state=selected]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]! data-[state=selected]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!",
-  "before:origin-left after:origin-left rtl:before:origin-right rtl:after:origin-right",
-  "motion-safe:before:opacity-0 motion-safe:after:opacity-0 motion-safe:before:[scale:0.5_1] motion-safe:after:[scale:0.5_1]",
-  "motion-safe:[[data-state=selected]+&]:before:opacity-100 motion-safe:[[data-state=selected]+&]:after:opacity-100 motion-safe:[[data-state=selected]+&]:before:[scale:none] motion-safe:[[data-state=selected]+&]:after:[scale:none]",
-  "motion-safe:data-next-selected:before:opacity-100 motion-safe:data-next-selected:after:opacity-100 motion-safe:data-next-selected:before:[scale:none] motion-safe:data-next-selected:after:[scale:none]",
-  "motion-safe:data-[state=selected]:before:opacity-100 motion-safe:data-[state=selected]:after:opacity-100 motion-safe:data-[state=selected]:before:[scale:none] motion-safe:data-[state=selected]:after:[scale:none]",
-  "before:[--bar-clip-duration:0s] after:[--bar-clip-duration:0s] before:[--bar-clip-delay:var(--transition-duration-fast)] after:[--bar-clip-delay:var(--transition-duration-fast)]",
-  "[[data-state=selected]+&]:before:[--bar-clip-duration:var(--transition-duration-moderate)] [[data-state=selected]+&]:after:[--bar-clip-duration:var(--transition-duration-moderate)] [[data-state=selected]+&]:before:[--bar-clip-delay:0s] [[data-state=selected]+&]:after:[--bar-clip-delay:0s] data-next-selected:before:[--bar-clip-duration:var(--transition-duration-moderate)] data-next-selected:after:[--bar-clip-duration:var(--transition-duration-moderate)] data-next-selected:before:[--bar-clip-delay:0s] data-next-selected:after:[--bar-clip-delay:0s]",
-  "before:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)] after:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)]",
-  "motion-safe:data-[state=selected]:before:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)] motion-safe:data-[state=selected]:after:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)]",
-  "motion-reduce:before:opacity-0 motion-reduce:after:opacity-0 motion-reduce:data-[state=selected]:before:opacity-100 motion-reduce:data-[state=selected]:after:opacity-100",
-  "motion-reduce:before:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)] motion-reduce:after:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)]",
-  "motion-reduce:data-[state=selected]:before:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)] motion-reduce:data-[state=selected]:after:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)]",
+  "[&>:first-child]:before:pointer-events-none [&>:first-child]:before:absolute [&>:first-child]:before:inset-y-0 [&>:first-child]:before:start-0 [&>:first-child]:before:w-0.5 [&>:first-child]:before:bg-brand-indicator",
+  "[&>:first-child]:after:pointer-events-none [&>:first-child]:after:absolute [&>:first-child]:after:inset-y-0 [&>:first-child]:after:start-0 [&>:first-child]:after:w-0.5 [&>:first-child]:after:bg-brand-indicator",
+  "[&>:first-child]:before:[clip-path:inset(50%_0_50%_0)] [&>:first-child]:after:[clip-path:inset(50%_0_50%_0)]",
+  "[[data-state=selected]+&]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)] [[data-state=selected]+&]:[&>:first-child]:after:[clip-path:inset(0_0_100%_0)]",
+  "data-next-selected:[&>:first-child]:before:[clip-path:inset(100%_0_0_0)] data-next-selected:[&>:first-child]:after:[clip-path:inset(100%_0_0_0)]",
+  "[[data-state=selected]+&[data-next-selected]]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)] [[data-state=selected]+&[data-next-selected]]:[&>:first-child]:after:[clip-path:inset(100%_0_0_0)]",
+  "data-[state=selected]:[&>:first-child]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]! data-[state=selected]:[&>:first-child]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!",
+  "[&>:first-child]:before:origin-left [&>:first-child]:after:origin-left rtl:[&>:first-child]:before:origin-right rtl:[&>:first-child]:after:origin-right",
+  "motion-safe:[&>:first-child]:before:opacity-0 motion-safe:[&>:first-child]:after:opacity-0 motion-safe:[&>:first-child]:before:[scale:0.5_1] motion-safe:[&>:first-child]:after:[scale:0.5_1]",
+  "motion-safe:[[data-state=selected]+&]:[&>:first-child]:before:opacity-100 motion-safe:[[data-state=selected]+&]:[&>:first-child]:after:opacity-100 motion-safe:[[data-state=selected]+&]:[&>:first-child]:before:[scale:none] motion-safe:[[data-state=selected]+&]:[&>:first-child]:after:[scale:none]",
+  "motion-safe:data-next-selected:[&>:first-child]:before:opacity-100 motion-safe:data-next-selected:[&>:first-child]:after:opacity-100 motion-safe:data-next-selected:[&>:first-child]:before:[scale:none] motion-safe:data-next-selected:[&>:first-child]:after:[scale:none]",
+  "motion-safe:data-[state=selected]:[&>:first-child]:before:opacity-100 motion-safe:data-[state=selected]:[&>:first-child]:after:opacity-100 motion-safe:data-[state=selected]:[&>:first-child]:before:[scale:none] motion-safe:data-[state=selected]:[&>:first-child]:after:[scale:none]",
+  "[&>:first-child]:before:[--bar-clip-duration:0s] [&>:first-child]:after:[--bar-clip-duration:0s] [&>:first-child]:before:[--bar-clip-delay:var(--transition-duration-fast)] [&>:first-child]:after:[--bar-clip-delay:var(--transition-duration-fast)]",
+  "[[data-state=selected]+&]:[&>:first-child]:before:[--bar-clip-duration:var(--transition-duration-moderate)] [[data-state=selected]+&]:[&>:first-child]:after:[--bar-clip-duration:var(--transition-duration-moderate)] [[data-state=selected]+&]:[&>:first-child]:before:[--bar-clip-delay:0s] [[data-state=selected]+&]:[&>:first-child]:after:[--bar-clip-delay:0s] data-next-selected:[&>:first-child]:before:[--bar-clip-duration:var(--transition-duration-moderate)] data-next-selected:[&>:first-child]:after:[--bar-clip-duration:var(--transition-duration-moderate)] data-next-selected:[&>:first-child]:before:[--bar-clip-delay:0s] data-next-selected:[&>:first-child]:after:[--bar-clip-delay:0s]",
+  "[&>:first-child]:before:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)] [&>:first-child]:after:[transition:clip-path_var(--bar-clip-duration)_var(--ease-out)_var(--bar-clip-delay),opacity_var(--transition-duration-fast)_var(--ease-soft),scale_var(--transition-duration-fast)_var(--ease-soft)]",
+  "motion-safe:data-[state=selected]:[&>:first-child]:before:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)] motion-safe:data-[state=selected]:[&>:first-child]:after:[transition:clip-path_var(--transition-duration-moderate)_var(--ease-out),opacity_var(--transition-duration-moderate)_var(--ease-soft),scale_var(--transition-duration-moderate)_var(--ease-out)]",
+  "motion-reduce:[&>:first-child]:before:opacity-0 motion-reduce:[&>:first-child]:after:opacity-0 motion-reduce:data-[state=selected]:[&>:first-child]:before:opacity-100 motion-reduce:data-[state=selected]:[&>:first-child]:after:opacity-100",
+  "motion-reduce:[&>:first-child]:before:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)] motion-reduce:[&>:first-child]:after:[transition:opacity_var(--transition-duration-fast)_var(--ease-soft),clip-path_0s_linear_var(--transition-duration-fast)]",
+  "motion-reduce:data-[state=selected]:[&>:first-child]:before:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)] motion-reduce:data-[state=selected]:[&>:first-child]:after:[transition:opacity_var(--transition-duration-moderate)_var(--ease-soft)]",
 ].join(" ")
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {

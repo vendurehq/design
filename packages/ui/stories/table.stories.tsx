@@ -420,3 +420,77 @@ export const PinnedFirstColumnRightToLeft: Story = {
   },
   render: () => <OverflowPanels dir="rtl" pinFirstColumn />,
 };
+
+const columnCases = [
+  { name: 'One flexible column', widths: ['96px', undefined, '128px'] },
+  { name: 'Equal widths share the surplus', widths: ['96px', '96px', '96px'] },
+  { name: 'Percentages', widths: ['25%', '50%', '25%'] },
+];
+
+function columnWidths(table: Element) {
+  return [...table.querySelectorAll('tr:first-child > *')].map((cell) => cell.getBoundingClientRect().width);
+}
+
+/**
+ * Column widths match a plain `<table>` with the same cells, in fixed and in
+ * automatic layout. The selected-row bar takes no column of its own.
+ */
+export const ColumnWidths: Story = {
+  play: async ({ canvasElement, step }) => {
+    await document.fonts.ready;
+    for (const group of canvasElement.querySelectorAll<HTMLElement>('[data-case]')) {
+      await step(group.dataset.case as string, async () => {
+        const [table, plain] = group.querySelectorAll('table');
+        const expected = columnWidths(plain as Element);
+        const actual = columnWidths(table as Element);
+        await expect(actual).toHaveLength(expected.length);
+        for (const [index, width] of actual.entries()) {
+          await expect(Math.abs(width - (expected[index] as number))).toBeLessThanOrEqual(0.5);
+        }
+      });
+    }
+    // The reported case: 600px minus the two explicit columns.
+    const [table] = canvasElement.querySelectorAll('[data-case="fixed: One flexible column"] table');
+    await expect(columnWidths(table as Element).map(Math.round)).toEqual([96, 376, 128]);
+  },
+  render: () => (
+    <div className="flex w-[600px] flex-col gap-6">
+      {([
+        { layout: 'fixed', pinned: false },
+        { layout: 'auto', pinned: false },
+        { layout: 'fixed', pinned: true },
+        { layout: 'auto', pinned: true },
+      ] as const).flatMap(({ layout, pinned }) =>
+        columnCases.map(({ name, widths }) => (
+          <div
+            key={`${layout}-${pinned}-${name}`}
+            data-case={`${layout}${pinned ? ' pinned' : ''}: ${name}`}
+            className="flex flex-col gap-2"
+          >
+            <p className="text-sm font-medium">{`${name}, ${layout} layout${pinned ? ', pinned' : ''}`}</p>
+            <Table pinFirstColumn={pinned} style={{ tableLayout: layout }}>
+              <TableBody>
+                {['INV-001', 'INV-002', 'INV-003'].map((id, row) => (
+                  <TableRow key={id} data-state={row === 1 ? 'selected' : undefined}>
+                    {widths.map((width, index) => (
+                      <TableCell key={index} style={{ width }}>{index === 0 ? id : 'Paid'}</TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <table aria-hidden="true" className="w-full text-sm" style={{ tableLayout: layout }}>
+              <tbody>
+                <tr>
+                  {widths.map((width, index) => (
+                    <td key={index} className="px-2 whitespace-nowrap" style={{ width }}>{index === 0 ? 'INV-001' : 'Paid'}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )),
+      )}
+    </div>
+  ),
+};
