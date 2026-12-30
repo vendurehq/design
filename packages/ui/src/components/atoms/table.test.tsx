@@ -14,17 +14,19 @@ describe('TableRow selected state', () => {
         </tbody>
       </table>,
     );
-    const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+    const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&').replaceAll('&gt;', '>').split(/\s+/);
     expect(tokens).toEqual(
       expect.arrayContaining([
         'hover:bg-muted/50',
         'data-[state=selected]:bg-muted',
-        'before:bg-brand-indicator',
-        'after:bg-brand-indicator',
-        'data-[state=selected]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]!',
-        'data-[state=selected]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!',
+        '[&>:first-child]:before:bg-brand-indicator',
+        '[&>:first-child]:after:bg-brand-indicator',
+        'data-[state=selected]:[&>:first-child]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]!',
+        'data-[state=selected]:[&>:first-child]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!',
       ]),
     );
+    // The row itself draws none: its pseudo-elements would take a column each.
+    expect(tokens.filter((token) => /(^|:)(before|after):/.test(token) && !token.includes('[&>:first-child]:'))).toEqual([]);
     // A box-shadow cannot grow from an edge; the bar is drawn by the pseudo-elements.
     expect(tokens.some((token) => token.includes('shadow-[inset'))).toBe(false);
     expect(tokens).not.toContain('data-[state=selected]:bg-accent');
@@ -47,18 +49,18 @@ describe('TableRow selection bar origin', () => {
         </tbody>
       </table>,
     );
-    const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&').split(/\s+/);
+    const tokens = (html.match(/class="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&').replaceAll('&gt;', '>').split(/\s+/);
     expect(tokens).toEqual(
       expect.arrayContaining([
         // Alone: from the middle.
-        'before:[clip-path:inset(50%_0_50%_0)]',
+        '[&>:first-child]:before:[clip-path:inset(50%_0_50%_0)]',
         // A selected row above: from the top.
-        '[[data-state=selected]+&]:before:[clip-path:inset(0_0_100%_0)]',
+        '[[data-state=selected]+&]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)]',
         // A selected row below: from the bottom.
-        'data-next-selected:after:[clip-path:inset(100%_0_0_0)]',
+        'data-next-selected:[&>:first-child]:after:[clip-path:inset(100%_0_0_0)]',
         // Both: each half from its own end.
-        '[[data-state=selected]+&[data-next-selected]]:before:[clip-path:inset(0_0_100%_0)]',
-        '[[data-state=selected]+&[data-next-selected]]:after:[clip-path:inset(100%_0_0_0)]',
+        '[[data-state=selected]+&[data-next-selected]]:[&>:first-child]:before:[clip-path:inset(0_0_100%_0)]',
+        '[[data-state=selected]+&[data-next-selected]]:[&>:first-child]:after:[clip-path:inset(100%_0_0_0)]',
       ]),
     );
     // No :has() on the row state: in Chromium it restyles every row and cell
@@ -196,46 +198,6 @@ describe('Table pinFirstColumn', () => {
     // The other cells are not isolated: a row-wide link layer in one of them
     // must stay under the controls of every cell.
     expect(list.filter((token) => token.endsWith(':isolate'))).toEqual(['[&[data-pin-first-column]]:isolate']);
-  });
-
-  test('the first pinned cell draws the selected-row bar, and the row does not', () => {
-    const list = tokens(renderToStaticMarkup(<Table pinFirstColumn />));
-    expect(list).toEqual(
-      expect.arrayContaining([
-        '[&[data-pin-first-column]_tr]:before:hidden',
-        '[&[data-pin-first-column]_tr]:after:hidden',
-        '[&[data-pin-first-column]_tr>:first-child]:before:absolute',
-        '[&[data-pin-first-column]_tr>:first-child]:before:start-0',
-        '[&[data-pin-first-column]_tr>:first-child]:before:bg-brand-indicator',
-        '[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:[clip-path:inset(0_0_calc(50%_-_0.5px)_0)]!',
-        '[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:[clip-path:inset(calc(50%_-_0.5px)_0_0_0)]!',
-        '[&[data-pin-first-column]_[data-state=selected]+tr>:first-child]:before:[clip-path:inset(0_0_100%_0)]',
-        '[&[data-pin-first-column]_tr[data-next-selected]>:first-child]:after:[clip-path:inset(100%_0_0_0)]',
-        'motion-safe:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:before:opacity-100',
-        'motion-reduce:[&[data-pin-first-column]_tr[data-state=selected]>:first-child]:after:opacity-100',
-        'rtl:[&[data-pin-first-column]_tr>:first-child]:before:origin-right',
-      ]),
-    );
-  });
-
-  test('the cell bar is the row bar, state for state', () => {
-    // Every utility of the row's bar has its twin on the first pinned cell.
-    const row = renderToStaticMarkup(
-      <table>
-        <tbody>
-          <TableRow />
-        </tbody>
-      </table>,
-    )
-      .replaceAll('&amp;', '&')
-      .match(/<tr [^>]*class="([^"]*)"/)?.[1]
-      ?.split(/\s+/)
-      .filter((token) => /(^|:)(before|after):/.test(token)) ?? [];
-    const cell = tokens(renderToStaticMarkup(<Table pinFirstColumn />)).filter((token) =>
-      /:first-child\]:(before|after):/.test(token),
-    );
-    expect(row.length).toBeGreaterThan(30);
-    expect(cell).toHaveLength(row.length);
   });
 
   test('shows an edge only while scrolled, on the inline-end side, and drops the start fade', () => {
